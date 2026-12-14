@@ -1,0 +1,218 @@
+import type { AcousticPhase, ModRackState, PhaseEvent, ProviderSample, SwitchProfile, SwitchType } from '../types/switch';
+import { hasValidAudioMagicBytes, unwrapProxyToCdnUrl } from '../utils/cdnUrl';
+import { getCachedAudioBytes, putCachedAudioBytes } from '../utils/idbCache';
+import { analyzeSwitchAudioBuffer } from './audioBufferAnalyzer';
+import { computeSampleModPitch } from './dspCoefficients';
+import { applyModFilterChain, buildAcousticGraph, type AcousticGraphNodes } from './dspGraph';
+import { triggerPolyphonicPadHit } from './padVoice';
+import { getProviderRigBias, synthesizeDownstroke, synthesizeUpstroke, TYPING_BURST_PATTERN, type KeyRole } from './synthVoices';
+
+export type { KeyRole };
+type PhaseListener = (event: PhaseEvent) => void;
+type AnalysisListener = (switchId: string, patch: Partial<SwitchProfile>) => void;
+const FFT_BANDS = [80, 140, 220, 340, 520, 800, 1200, 1800, 2400, 3600, 5200, 7500];
+
+class AcousticStudioEngine {
+  private ctx: AudioContext | null = null;
+  private nodes: AcousticGraphNodes | null = null;
+  private sampleCache = new Map<string, AudioBuffer>();
+  private loadingSamples = new Set<string>();
+  private analyzedIds = new Set<string>();
+  private listeners = new Set<PhaseListener>();
+  private analysisListeners = new Set<AnalysisListener>();
+  private scheduledTimers: number[] = [];
+  private eventCounter = 0;
+  private currentMods: ModRackState | null = null;
+
+  private ensureContext(): AudioContext {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.nodes = buildAcousticGraph(this.ctx);
+      if (this.currentMods) applyModFilterChain(this.ctx, this.nodes, this.currentMods);
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => { /* ignore autoplay restriction */ });
+    }
+    return this.ctx;
+  }
+
+  public applyMods(mods: ModRackState) {
+    this.currentMods = mods;
+    if (this.ctx && this.nodes) applyModFilterChain(this.ctx, this.nodes, mods);
+  }
+
+  public getAnalyser(): AnalyserNode | null { return this.nodes?.analyser ?? null; }
+
+  public captureSpectrumSnapshot(): number[] | null {
+    if (!this.ctx || !this.nodes) return null;
+    const analyser = this.nodes.analyser;
+    const bins = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+    analyser.getByteFrequencyData(bins);
+    const binHz = this.ctx.sampleRate / analyser.fftSize;
+    return FFT_BANDS.map((hz) => {
+      const center = Math.max(1, Math.min(bins.length - 2, Math.round(hz / binHz)));
+      const peak = Math.max(bins[center - 1], bins[center], bins[center + 1]);
+      return Math.max(10, Math.min(98, Math.round((peak / 255) * 95 + 10)));
+    });
+  }
+
+  public subscribePhases(listener: PhaseListener): () => void {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  }
+
+  public subscribeAnalysis(listener: AnalysisListener): () => void {
+    this.analysisListeners.add(listener);
+    return () => { this.analysisListeners.delete(listener); };
+  }
+
+  private emitPhase(phase: AcousticPhase, travelMm: number, forceGf: number, label: string, sourceMode: 'sample' | 'dsp', switchName: string, switchType?: SwitchType) {
+    this.listeners.forEach((cb) => cb({ id: ++this.eventCounter, phase, timestamp: performance.now(), travelMm, forceGf, label, sourceMode, switchName, switchType }));
+  }
+
+  private maybeAnalyzeBuffer(sw: SwitchProfile | undefined, buffer: AudioBuffer) {
+    if (!sw || sw.audioAnalyzed || this.analyzedIds.has(sw.id)) return;
+    this.analyzedIds.add(sw.id);
+    const patch = analyzeSwitchAudioBuffer(sw, buffer);
+    if (patch) this.analysisListeners.forEach((cb) => cb(sw.id, patch));
+  }
+
+  public async prefetchProviderSample(provider?: ProviderSample, sw?: SwitchProfile) {
+    if (!provider?.audioUrl) return;
+    const resolvedUrl = unwrapProxyToCdnUrl(provider.audioUrl);
+    const existing = this.sampleCache.get(resolvedUrl);
+    if (existing) { this.maybeAnalyzeBuffer(sw, existing); return; }
+    if (this.loadingSamples.has(resolvedUrl)) return;
+    this.loadingSamples.add(resolvedUrl);
+    try {
+      const OfflineCtx = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+      const decoder = this.ctx || new OfflineCtx(1, 44100, 44100);
+      const cachedBytes = await getCachedAudioBytes(resolvedUrl);
+      if (cachedBytes) {
+        const decoded = await decoder.decodeAudioData(cachedBytes.slice(0));
+        this.sampleCache.set(resolvedUrl, decoded);
+        this.maybeAnalyzeBuffer(sw, decoded);
+        return;
+      }
+
+      const res = await fetch(resolvedUrl);
+      if (res.ok && (!res.url || res.url.startsWith('https://'))) {
+        const cl = Number(res.headers.get('content-length') || 0);
+        if (cl <= 5 * 1024 * 1024) {
+          const bytes = await res.arrayBuffer();
+          if (hasValidAudioMagicBytes(bytes)) {
+            void putCachedAudioBytes(resolvedUrl, bytes.slice(0));
+            const decoded = await decoder.decodeAudioData(bytes);
+            if (decoded.duration <= 12) {
+              this.sampleCache.set(resolvedUrl, decoded);
+              this.maybeAnalyzeBuffer(sw, decoded);
+            }
+          }
+        }
+      }
+    } catch { /* fallback to DSP */ } finally { this.loadingSamples.delete(resolvedUrl); }
+  }
+
+  public triggerDownstroke(sw: SwitchProfile, mods: ModRackState, provider?: ProviderSample, keyRole: KeyRole = 'alpha') {
+    const ctx = this.ensureContext();
+    this.applyMods(mods);
+    const sampleUrl = provider?.audioUrl ? unwrapProxyToCdnUrl(provider.audioUrl) : undefined;
+    const cached = sampleUrl ? this.sampleCache.get(sampleUrl) : undefined;
+    if (cached) this.maybeAnalyzeBuffer(sw, cached);
+    else if (sampleUrl) void this.prefetchProviderSample(provider, sw);
+    const rig = getProviderRigBias(provider);
+    const keyRolePitch = keyRole === 'space' ? 0.72 : keyRole === 'modifier' ? 0.86 : 0.97 + Math.random() * 0.06;
+    const modPitch = computeSampleModPitch(mods, sw);
+    const sourceMode: 'sample' | 'dsp' = cached ? 'sample' : 'dsp';
+
+    this.emitPhase('pre-travel', 0.4, Math.round(sw.actuationForce * 0.65), 'Stem Pre-Travel', sourceMode, sw.name, sw.type);
+    this.scheduleTimer(() => {
+      const actLabel = sw.type === 'clicky' ? 'Click Bar / Jacket Snap' : sw.type === 'tactile' ? 'Tactile Leaf Bump' : 'Actuation Crossing';
+      this.emitPhase('actuation', sw.preTravel, sw.actuationForce, actLabel, sourceMode, sw.name, sw.type);
+    }, Math.round((sw.preTravel / sw.totalTravel) * 32));
+    this.scheduleTimer(() => this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, 'Housing Bottom-Out', sourceMode, sw.name, sw.type), 46);
+
+    if (cached && cached.duration > 0.01 && this.nodes) {
+      const src = ctx.createBufferSource();
+      src.buffer = cached;
+      src.playbackRate.value = Math.max(0.5, Math.min(1.8, keyRolePitch * modPitch));
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(1.15 * rig.gainMult, ctx.currentTime);
+      src.connect(g).connect(this.nodes.inputBus);
+      src.start(ctx.currentTime);
+      src.stop(ctx.currentTime + Math.min(0.42, cached.duration));
+      return;
+    }
+    if (this.nodes) synthesizeDownstroke(ctx, this.nodes, sw, mods, rig.pitchMult * keyRolePitch, rig.brightnessOffset, keyRole);
+  }
+
+  public triggerUpstroke(sw: SwitchProfile, mods: ModRackState, provider?: ProviderSample, keyRole: KeyRole = 'alpha') {
+    const ctx = this.ensureContext();
+    this.applyMods(mods);
+    const rig = getProviderRigBias(provider);
+    const keyRolePitch = keyRole === 'space' ? 0.76 : keyRole === 'modifier' ? 0.88 : 0.98 + Math.random() * 0.05;
+    this.emitPhase('top-out', 0, Math.round(sw.actuationForce * 0.45), 'Top-Out Return', 'dsp', sw.name, sw.type);
+    if (this.nodes) synthesizeUpstroke(ctx, this.nodes, sw, mods, rig.pitchMult * keyRolePitch, rig.brightnessOffset, keyRole);
+  }
+
+  public stopActiveSequences() {
+    this.scheduledTimers.forEach((id) => window.clearTimeout(id));
+    this.scheduledTimers = [];
+  }
+
+  private scheduleTimer(fn: () => void, delayMs: number) {
+    const id = window.setTimeout(() => {
+      this.scheduledTimers = this.scheduledTimers.filter((t) => t !== id);
+      fn();
+    }, delayMs);
+    this.scheduledTimers.push(id);
+  }
+
+  public playAuditionCycle(sw: SwitchProfile, mods: ModRackState, provider?: ProviderSample, keyRole: KeyRole = 'alpha') {
+    this.stopActiveSequences();
+    this.triggerDownstroke(sw, mods, provider, keyRole);
+    this.scheduleTimer(() => {
+      this.triggerUpstroke(sw, mods, provider, keyRole);
+      this.scheduleTimer(() => this.emitPhase('idle', 0, 0, 'Rest Position', 'dsp', sw.name, sw.type), 95);
+    }, 115);
+  }
+
+  public playTypingBurst(sw: SwitchProfile, mods: ModRackState, provider?: ProviderSample) {
+    this.stopActiveSequences();
+    if (provider?.audioUrl) void this.prefetchProviderSample(provider, sw);
+    TYPING_BURST_PATTERN.forEach((step, idx) => {
+      this.scheduleTimer(() => {
+        this.triggerDownstroke(sw, mods, provider, step.role);
+        this.scheduleTimer(() => {
+          this.triggerUpstroke(sw, mods, provider, step.role);
+          if (idx === TYPING_BURST_PATTERN.length - 1) this.scheduleTimer(() => this.emitPhase('idle', 0, 0, 'Rest Position', 'dsp', sw.name, sw.type), 90);
+        }, step.hold);
+      }, step.delay);
+    });
+  }
+
+  public getAudioContext(): AudioContext {
+    return this.ensureContext();
+  }
+
+  public triggerPadHit(
+    sw: SwitchProfile,
+    mods: ModRackState,
+    keyRole: KeyRole = 'alpha',
+    pitchOffset = 1,
+    gainBoost = 1
+  ) {
+    const ctx = this.ensureContext();
+    const provider = sw.providers[0];
+    const sampleUrl = provider?.audioUrl ? unwrapProxyToCdnUrl(provider.audioUrl) : undefined;
+    const cached = sampleUrl ? this.sampleCache.get(sampleUrl) : undefined;
+    if (!cached && sampleUrl) void this.prefetchProviderSample(provider, sw);
+    if (this.nodes) {
+      triggerPolyphonicPadHit(ctx, this.nodes, sw, mods, provider, keyRole, cached, pitchOffset, gainBoost);
+      this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, `Pad · ${sw.name}`, cached ? 'sample' : 'dsp', sw.name, sw.type);
+    }
+  }
+}
+
+export const acousticEngine = new AcousticStudioEngine();

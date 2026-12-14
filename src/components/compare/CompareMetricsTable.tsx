@@ -1,0 +1,107 @@
+import { useIsDarkTheme } from '../../hooks/useThemeMode';
+import type { ModRackState, ProviderSample, SwitchProfile } from '../../types/switch';
+import { deriveEffectiveTelemetry } from '../../utils/acousticTelemetry';
+import { getReadableSlotColor } from '../../utils/compareSlots';
+import { computeMechanicalCalculus } from '../../utils/mechanicalMath';
+import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
+import { computeDerivedRatings } from '../../utils/switchProfiler';
+
+export interface MetricsSlotItem {
+  uid: string;
+  label: string;
+  color: string;
+  sw: SwitchProfile;
+  provider?: ProviderSample;
+  mods: ModRackState;
+  modSummary: string;
+}
+
+interface CompareMetricsTableProps {
+  items: MetricsSlotItem[];
+  isAdvanced?: boolean;
+}
+
+export function CompareMetricsTable({ items, isAdvanced = false }: CompareMetricsTableProps) {
+  const isDark = useIsDarkTheme();
+  const ratingsList = items.map((it) => (it.sw.ratings?.quietness !== undefined ? it.sw.ratings : computeDerivedRatings(it.sw)));
+  const intels = items.map((it) => deriveSwitchIntelligence(it.sw));
+
+  const rows: Array<{ label: string; values: string[]; mono?: boolean }> = [
+    { label: 'Tier & Overall Score', values: ratingsList.map((r) => `Tier ${r.tierGrade ?? 'A'} · ${r.overall}/100`), mono: true },
+    { label: 'Quiet / Speed / Comfort', values: ratingsList.map((r) => `${r.quietness ?? 65} / ${r.speed ?? 72} / ${r.comfort ?? 74}`), mono: true },
+    { label: 'Est. Loudness', values: intels.map((n) => `~${n.estDba} dBA (${n.roomVerdict})`), mono: true },
+    { label: 'Curve Geometry', values: intels.map((n) => n.curveShapeLabel) },
+    { label: 'Recording Source', values: items.map((it) => it.provider?.providerName || 'DSP') },
+    { label: 'Mod Setup', values: items.map((it) => it.modSummary) },
+    { label: 'Actuation Force', values: items.map((it) => `${it.sw.actuationForce} gf`), mono: true },
+    {
+      label: 'Bottom-Out Force',
+      values: items.map((it) => `${!it.mods.bypassed && it.mods.springSwapWeight ? it.mods.springSwapWeight : it.sw.bottomOutForce} gf`),
+      mono: true,
+    },
+    { label: 'Fundamental Pitch', values: items.map((it) => `${it.sw.acousticSignature.fundamentalHz} Hz`), mono: true },
+    { label: 'Total Travel', values: items.map((it) => `${it.sw.totalTravel.toFixed(1)} mm`), mono: true },
+    { label: 'Housing / Stem', values: items.map((it) => `${it.sw.stemMaterial} / ${it.sw.bottomHousing}`) },
+  ];
+
+  if (isAdvanced) {
+    const mechs = items.map((it) => computeMechanicalCalculus(it.sw, !it.mods.bypassed ? it.mods.springSwapWeight : null));
+    const teles = items.map((it) => deriveEffectiveTelemetry(it.sw, it.mods));
+    rows.push(
+      { label: 'Bottom-Out Mode', values: items.map((it) => `${it.sw.acousticSignature.bottomOutHz} Hz`), mono: true },
+      { label: 'Click / Snap Peak', values: items.map((it) => `${it.sw.acousticSignature.clickHz} Hz`), mono: true },
+      { label: 'Decay Window', values: items.map((it) => `${it.sw.acousticSignature.decayMs} ms`), mono: true },
+      { label: 'Spectral Centroid', values: teles.map((t) => (t ? `${t.spectralCentroidHz} Hz` : '—')), mono: true },
+      { label: 'Crest Factor', values: teles.map((t) => (t ? `${t.crestFactorDb} dB` : '—')), mono: true },
+      { label: 'Spring Rate (k)', values: mechs.map((m) => `${m.springRateGfPerMm} gf/mm`), mono: true },
+      { label: 'Linearity R²', values: mechs.map((m) => `${m.linearityR2}`), mono: true },
+      { label: 'Act / Total Work', values: mechs.map((m) => `${m.actuationWorkMj} / ${m.totalWorkMj} mJ`), mono: true },
+      { label: 'Tactile Drop ΔF', values: mechs.map((m) => `${m.tactileDropGf} gf (${m.tactileDropPct}%)`), mono: true }
+    );
+  }
+
+  return (
+    <div className="bg-surface border border-line rounded-lg overflow-hidden">
+      <div className="sm:hidden divide-y divide-line">
+        {rows.map((r) => (
+          <div key={r.label} className="p-3.5 space-y-2 text-xs">
+            <div className="font-medium text-muted">{r.label}</div>
+            <div className="grid grid-cols-2 gap-2">
+              {items.map((it, idx) => (
+                <div key={it.uid} className="p-2 rounded bg-canvas border border-line-soft min-w-0">
+                  <div className="text-[10px] leading-snug" style={{ color: getReadableSlotColor(it.color, isDark) }}>{it.label} · {it.sw.name}</div>
+                  <div className={`${r.mono ? 'font-mono tabular-nums' : ''} text-ink mt-0.5 leading-snug`}>{r.values[idx]}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden sm:block overflow-x-auto">
+        <table className="w-full text-xs text-left">
+          <thead className="bg-canvas border-b border-line text-muted">
+            <tr>
+              <th className="py-2.5 px-4 font-medium">Metric</th>
+              {items.map((it) => (
+                <th key={it.uid} className="py-2.5 px-4 font-medium" style={{ color: getReadableSlotColor(it.color, isDark) }}>
+                  {it.label} · {it.sw.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-soft font-mono tabular-nums text-ink">
+            {rows.map((r) => (
+              <tr key={r.label}>
+                <td className="py-2.5 px-4 font-sans text-muted">{r.label}</td>
+                {items.map((it, idx) => (
+                  <td key={it.uid} className={`py-2.5 px-4 ${r.mono ? '' : 'font-sans'}`}>{r.values[idx]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,97 @@
+import { useMemo } from 'react';
+import { Download } from 'lucide-react';
+import type { SwitchProfile } from '../../types/switch';
+import { computeMechanicalCalculus } from '../../utils/mechanicalMath';
+import { ForceCurveChart } from '../ForceCurveChart';
+
+interface AdvancedMechanicsTabProps {
+  sw: SwitchProfile;
+  springSwapWeight: number | null;
+}
+
+export function AdvancedMechanicsTab({ sw, springSwapWeight }: AdvancedMechanicsTabProps) {
+  const calc = useMemo(() => computeMechanicalCalculus(sw, springSwapWeight), [sw, springSwapWeight]);
+
+  const exportCsv = () => {
+    const header = 'travel_mm,force_gf,stiffness_gf_per_mm\n';
+    const rows = calc.slopeSeries.map((r) => `${r.mm},${r.gf},${r.slopeGfMm}`).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${sw.id}-force-curve.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const kpis: Array<[string, string]> = [
+    ['Preload Force', `${calc.preloadGf} gf`],
+    ['Spring Rate (k)', `${calc.springRateGfPerMm} gf/mm`],
+    ['Actuation Work', `${calc.actuationWorkMj} mJ`],
+    ['Total Stroke Work', `${calc.totalWorkMj} mJ`],
+    ['Early Tactile Peak', `${calc.peakEarlyGf} gf`],
+    ['Tactile Drop ΔF', calc.tactileDropGf > 0 ? `${calc.tactileDropGf} gf (${calc.tactileDropPct}%)` : '0 gf (Linear)'],
+    ['Bump Span / Ratio', calc.bumpSpanMm > 0 ? `${calc.bumpSpanMm} mm · ${calc.travelRatioPct}%` : `Linear · ${calc.travelRatioPct}%`],
+    ['Snapback Index', `${calc.snapbackIndex} / 100`],
+    ['Linearity R²', `${calc.linearityR2} ${calc.hysteresisGf !== null ? `· Δ${calc.hysteresisGf}gf hyst` : ''}`],
+    ['Impact Ek / v', `${calc.kineticEnergyMj} mJ · ${calc.impactVelocityMs} m/s`],
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+        {kpis.map(([label, val]) => (
+          <div key={label} className="p-2.5 rounded bg-canvas border border-line-soft">
+            <div className="text-[11px] text-subtle">{label}</div>
+            <div className="font-mono tabular-nums text-ink font-medium mt-0.5">{val}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-6 bg-canvas border border-line rounded-md p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-ink">Force-Displacement Integral Curve</span>
+            <span className="font-mono text-[11px] text-amber-accent">{calc.totalWorkMj} mJ total work</span>
+          </div>
+          <ForceCurveChart primary={sw} springSwapWeight={springSwapWeight} height={175} />
+        </div>
+
+        <div className="lg:col-span-6 bg-canvas border border-line rounded-md p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-ink">Sampled Travel Table ({calc.slopeSeries.length} pts)</span>
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="px-2.5 py-1 text-[11px] font-medium rounded border border-line-strong bg-surface text-cyan-accent hover:border-cyan-accent flex items-center gap-1"
+            >
+              <Download className="w-3 h-3" /> Export CSV
+            </button>
+          </div>
+          <div className="max-h-44 overflow-y-auto border border-line-soft rounded">
+            <table className="w-full text-[11px] font-mono tabular-nums text-left">
+              <thead className="bg-surface text-muted sticky top-0">
+                <tr>
+                  <th className="py-1.5 px-2.5">Travel (mm)</th>
+                  <th className="py-1.5 px-2.5">Force (gf)</th>
+                  <th className="py-1.5 px-2.5">Slope dF/dx</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-soft text-ink-3">
+                {calc.slopeSeries.map((row) => (
+                  <tr key={row.mm}>
+                    <td className="py-1 px-2.5">{row.mm.toFixed(2)}</td>
+                    <td className="py-1 px-2.5 text-amber-accent">{row.gf}</td>
+                    <td className={`py-1 px-2.5 ${row.slopeGfMm < 0 ? 'text-cyan-accent' : 'text-muted'}`}>
+                      {row.slopeGfMm > 0 ? `+${row.slopeGfMm}` : row.slopeGfMm} gf/mm
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

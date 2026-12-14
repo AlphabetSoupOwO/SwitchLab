@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SwitchLab — Mechanical Switch Sound Studio & Repository</title>
+    <meta
+      name="description"
+      content="Mechanical keyboard switch sound repository and acoustic studio with live public source scraping, real-time DSP mod rack, provider-matched comparisons, phase visualizers, and a switch finder quiz."
+    />
+    <meta property="og:title" content="SwitchLab — Mechanical Switch Sound Studio & Repository" />
+    <meta
+      property="og:description"
+      content="Audition mechanical keyboard switches, modulate acoustics with PE foam, lube, and plates in real time, compare side-by-side by provider, and visualize click and bottom-out phases."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0B0D10" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('switchlab_theme_v1');
+          var isDark = t !== 'light';
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-canvas text-ink antialiased selection:bg-[#F59E0B]/30">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

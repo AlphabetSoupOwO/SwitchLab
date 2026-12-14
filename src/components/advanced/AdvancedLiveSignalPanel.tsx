@@ -1,0 +1,144 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, RotateCcw } from 'lucide-react';
+import { acousticEngine } from '../../audio/acousticEngine';
+import { FFT_32_BAND_HZ } from '../../audio/telemetryMath';
+import type { ModRackState, PhaseEvent, SwitchProfile } from '../../types/switch';
+import { deriveEffectiveTelemetry, hzToMusicalNote, hzToWavelengthMm } from '../../utils/acousticTelemetry';
+
+interface AdvancedLiveSignalPanelProps {
+  sw: SwitchProfile;
+  mods: ModRackState;
+  recentEvents: PhaseEvent[];
+}
+
+export function AdvancedLiveSignalPanel({ sw, mods, recentEvents }: AdvancedLiveSignalPanelProps) {
+  const [live32, setLive32] = useState<number[] | null>(null);
+  const [peakHold32, setPeakHold32] = useState<number[]>(() => new Array(32).fill(0));
+  const modeled = useMemo(() => deriveEffectiveTelemetry(sw, mods), [sw, mods]);
+  const latestEvent = recentEvents[0];
+
+  useEffect(() => {
+    let rafId = 0;
+    let bins: Uint8Array<ArrayBuffer> | null = null;
+    const tick = () => {
+      const analyser = acousticEngine.getAnalyser();
+      if (analyser) {
+        if (!bins || bins.length !== analyser.frequencyBinCount) {
+          bins = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+        }
+        analyser.getByteFrequencyData(bins);
+        const nyquist = analyser.context.sampleRate / 2;
+        const binHz = nyquist / bins.length;
+        const sampled = FFT_32_BAND_HZ.map((hz) => {
+          const c = Math.max(1, Math.min(bins!.length - 2, Math.round(hz / binHz)));
+          const v = Math.max(bins![c - 1], bins![c], bins![c + 1]);
+          return Math.round((v / 255) * 100);
+        });
+        const maxVal = Math.max(...sampled);
+        if (maxVal > 4) {
+          setLive32(sampled);
+          setPeakHold32((prev) => prev.map((p, i) => Math.max(p, sampled[i])));
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  const displayBins = live32 || modeled.fftBins32;
+  const peakBandIdx = displayBins.reduce((best, val, i, arr) => (val > arr[best] ? i : best), 0);
+  const peakHz = FFT_32_BAND_HZ[peakBandIdx] || sw.acousticSignature.fundamentalHz;
+
+  return (
+    <div className="bg-surface border border-[#06B6D4]/30 rounded-lg p-3.5 sm:p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-line">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <Activity className="w-4 h-4 text-cyan-accent shrink-0" />
+          <h3 className="text-xs sm:text-sm font-semibold text-ink">32-Band Log-FFT &amp; Spectral Telemetry</h3>
+          <span className="font-mono text-[11px] text-cyan-accent shrink-0">
+            {modeled.sourceKind === 'measured-wav' ? 'Measured WAV' : modeled.sourceKind === 'measured-browser' ? 'Measured Audio' : 'DSP Model'}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono tabular-nums">
+          <span className="text-muted">Peak <strong className="text-amber-accent">{peakHz} Hz</strong> ({hzToMusicalNote(peakHz)} · λ {hzToWavelengthMm(peakHz)}mm)</span>
+          <button
+            type="button"
+            onClick={() => { setLive32(null); setPeakHold32(new Array(32).fill(0)); }}
+            className="px-2 py-1 rounded border border-line-strong bg-canvas text-muted hover:text-ink flex items-center gap-1"
+            title="Clear peak-hold trace"
+          >
+            <RotateCcw className="w-3 h-3" /> Reset Peak
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div className="lg:col-span-8 bg-canvas border border-line rounded-md p-2.5 flex flex-col justify-between">
+          <div className="h-24 flex items-end gap-[2px]">
+            {displayBins.map((val, idx) => {
+              const hold = peakHold32[idx] || 0;
+              const hz = FFT_32_BAND_HZ[idx];
+              const barColor =
+                hz < 250
+                  ? 'bg-[#D97706] dark:bg-[#F59E0B]'
+                  : hz < 1200
+                    ? 'bg-[#0284C7] dark:bg-[#38BDF8]'
+                    : hz < 4000
+                      ? 'bg-[#0891B2] dark:bg-[#06B6D4]'
+                      : 'bg-[#0E7490] dark:bg-[#A5F3FC]';
+              return (
+                <div key={hz} className="relative flex-1 h-full flex items-end" title={`${hz} Hz: ${val}% (Peak hold ${hold}%)`}>
+                  {hold > 4 && (
+                    <div className="absolute left-0 right-0 h-[2px] bg-[#D97706]/85 dark:bg-[#F59E0B]/80" style={{ bottom: `${Math.min(98, hold)}%` }} />
+                  )}
+                  <div className={`w-full rounded-t-[1px] transition-all duration-75 opacity-85 ${barColor}`} style={{ height: `${Math.max(4, val)}%` }} />
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between text-[10px] font-mono text-subtle pt-1.5 border-t border-line-soft mt-1.5 tabular-nums">
+            <span>60 Hz</span><span>250 Hz</span><span>650 Hz</span><span>1.8 kHz</span><span>4.5 kHz</span><span>12 kHz</span>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
+          <div className="p-2 rounded bg-canvas border border-line">
+            <div className="text-[10px] text-subtle">Centroid / Rolloff</div>
+            <div className="text-ink font-semibold mt-0.5">{modeled.spectralCentroidHz} / {modeled.spectralRolloffHz} Hz</div>
+          </div>
+          <div className="p-2 rounded bg-canvas border border-line">
+            <div className="text-[10px] text-subtle">Crest / HNR</div>
+            <div className="text-cyan-accent font-semibold mt-0.5">{modeled.crestFactorDb} dB · {modeled.harmonicToNoiseDb} dB</div>
+          </div>
+          <div className="p-2 rounded bg-canvas border border-line">
+            <div className="text-[10px] text-subtle">Attack / RT60</div>
+            <div className="text-ink font-semibold mt-0.5">{modeled.attackTimeMs} ms · {modeled.decay60Ms} ms</div>
+          </div>
+          <div className="p-2 rounded bg-canvas border border-line">
+            <div className="text-[10px] text-subtle">ZCR / Flatness</div>
+            <div className="text-amber-accent font-semibold mt-0.5">{modeled.zeroCrossingRateHz} Hz · {modeled.spectralFlatness}</div>
+          </div>
+          <div className="col-span-2 p-2 rounded bg-canvas border border-line space-y-1">
+            <div className="flex justify-between text-[10px] text-subtle">
+              <span>Energy Distribution</span>
+              <span>{latestEvent ? `${latestEvent.travelMm.toFixed(1)}mm / ${latestEvent.forceGf}gf` : `${modeled.sampleRateHz / 1000} kHz`}</span>
+            </div>
+            <div className="flex h-1.5 rounded-sm overflow-hidden bg-panel">
+              <div className="bg-[#D97706] dark:bg-[#F59E0B]" style={{ width: `${modeled.bandEnergyPct.subBass}%` }} title={`Sub-Bass <250Hz: ${modeled.bandEnergyPct.subBass}%`} />
+              <div className="bg-[#0284C7] dark:bg-[#38BDF8]" style={{ width: `${modeled.bandEnergyPct.body}%` }} title={`Body 250-1.2kHz: ${modeled.bandEnergyPct.body}%`} />
+              <div className="bg-[#0891B2] dark:bg-[#06B6D4]" style={{ width: `${modeled.bandEnergyPct.presence}%` }} title={`Presence 1.2-4kHz: ${modeled.bandEnergyPct.presence}%`} />
+              <div className="bg-[#0E7490] dark:bg-[#A5F3FC]" style={{ width: `${modeled.bandEnergyPct.air}%` }} title={`Air 4k+Hz: ${modeled.bandEnergyPct.air}%`} />
+            </div>
+            <div className="flex justify-between text-[10px] text-muted">
+              <span>Sub {modeled.bandEnergyPct.subBass}%</span>
+              <span>Body {modeled.bandEnergyPct.body}%</span>
+              <span>Pres {modeled.bandEnergyPct.presence}%</span>
+              <span>Air {modeled.bandEnergyPct.air}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

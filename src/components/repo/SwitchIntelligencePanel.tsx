@@ -1,0 +1,99 @@
+import { Check, Wand2 } from 'lucide-react';
+import { DEFAULT_MOD_RACK } from '../../data/modPresets';
+import type { ComplexityLevel, ModRackState, SwitchProfile } from '../../types/switch';
+import type { ModPrescription, SwitchIntelligence } from '../../utils/switchIntelligence';
+import type { CatalogPercentiles } from '../../utils/switchPercentiles';
+
+interface SwitchIntelligencePanelProps {
+  sw: SwitchProfile;
+  intel: SwitchIntelligence;
+  percentiles: CatalogPercentiles;
+  complexity: ComplexityLevel;
+  mods: ModRackState;
+  onApplyMods?: (next: ModRackState, sw: SwitchProfile) => void;
+}
+
+export function SwitchIntelligencePanel({
+  sw, intel, percentiles, complexity, mods, onApplyMods,
+}: SwitchIntelligencePanelProps) {
+  if (complexity === 'simple') return null;
+  const isStudioPlus = complexity === 'pro' || complexity === 'advanced';
+  const visibleUseCases = isStudioPlus ? intel.useCases : intel.useCases.slice(0, 3);
+  const visiblePrescriptions = isStudioPlus ? intel.prescriptions : intel.prescriptions.slice(0, 1);
+
+  const applyPrescription = (rx: ModPrescription) => {
+    if (!onApplyMods) return;
+    onApplyMods({ ...DEFAULT_MOD_RACK, ...mods, ...rx.modsPatch, bypassed: false }, sw);
+  };
+
+  return (
+    <div className="p-3 sm:p-3.5 rounded-md bg-canvas border border-line space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-ink">Autonomous Switch Conclusions</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-muted">
+          <span className="text-amber-accent font-medium">~{intel.estDba} dBA ({intel.roomVerdict})</span>
+          {isStudioPlus && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="text-cyan-accent">{intel.curveShapeLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{intel.fatigueClass} ({intel.energyPer1000KeysJ} J / 1k keys)</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <p className="text-xs text-ink-3 leading-relaxed">
+        {intel.polymerVerdict}
+        {isStudioPlus && (
+          <span className="text-muted">
+            {' '}Compared with {percentiles.peerCount} {percentiles.peerLabel}, it is heavier than {percentiles.heavierThanPct}% and deeper in pitch than {percentiles.deeperPitchThanPct}%.
+            {intel.isLongPole ? ' Shortened long-pole travel sharpens bottom-out focus.' : ''}
+            {intel.isSpeedTrigger ? ' Early actuation distance rewards rapid double-taps.' : ''}
+          </span>
+        )}
+      </p>
+
+      <div className={`grid grid-cols-1 min-[440px]:grid-cols-2 ${isStudioPlus ? '@2xl/workspace:grid-cols-5' : '@2xl/workspace:grid-cols-3'} gap-2`}>
+        {visibleUseCases.map((uc) => (
+          <div key={uc.id} className="p-2 rounded bg-surface border border-line-soft space-y-1">
+            <div className="flex items-center justify-between gap-1 text-[11px]">
+              <span className="font-medium text-ink truncate">{uc.label}</span>
+              <span className="font-mono tabular-nums font-semibold text-amber-accent">{uc.score}</span>
+            </div>
+            <div className="text-[10px] text-subtle leading-snug">{uc.note}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-2 pt-1 border-t border-line-soft">
+        <div className="text-[11px] font-medium text-muted">
+          {isStudioPlus ? 'Diagnosed Mod Prescriptions' : 'Top Suggested Mod'}
+        </div>
+        <div className={`grid grid-cols-1 ${visiblePrescriptions.length > 1 ? '@2xl/workspace:grid-cols-3' : ''} gap-2`}>
+          {visiblePrescriptions.map((rx) => (
+            <div key={rx.id} className="p-2.5 rounded bg-surface border border-line-soft flex flex-col justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-ink">{rx.title}</span>
+                  <span className="font-mono text-[10px] text-cyan-accent shrink-0">{rx.impactLabel}</span>
+                </div>
+                <p className="text-[11px] text-muted leading-snug">{rx.reason}</p>
+              </div>
+              {onApplyMods && (
+                <button
+                  type="button"
+                  onClick={() => applyPrescription(rx)}
+                  className="self-start px-2.5 py-1 text-[11px] font-medium rounded border border-[#B45309]/50 dark:border-[#F59E0B]/50 bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1 whitespace-nowrap"
+                >
+                  {mods.bypassed ? <Wand2 className="w-3 h-3" /> : <Check className="w-3 h-3" />}
+                  Apply Suggested Build
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
