@@ -1,8 +1,15 @@
+import { type CSSProperties } from 'react';
 import { ArrowLeftRight, Volume2 } from 'lucide-react';
 import type { KeyRole } from '../audio/acousticEngine';
 import { BEATMAKER_FLAVORS, type BeatmakerPadConfig } from '../data/beatmakerKits';
 import type { SwitchProfile } from '../types/switch';
 import { SwitchGlyph } from './SwitchGlyph';
+
+const PAD_TOUCH_STYLE: CSSProperties = {
+  WebkitTouchCallout: 'none',
+  WebkitUserSelect: 'none',
+  WebkitTapHighlightColor: 'transparent',
+};
 
 interface BeatmakerPadCardProps {
   pad: BeatmakerPadConfig;
@@ -17,9 +24,18 @@ interface BeatmakerPadCardProps {
 export function BeatmakerPadCard({
   pad, sw, isFlashing, onTrigger, onChangeFlavor, onChangeRole, onOpenSwap,
 }: BeatmakerPadCardProps) {
+  const handlePadDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    if (e.pointerType === 'touch') {
+      try { navigator.vibrate?.(5); } catch { /* ignore unsupported */ }
+    }
+    onTrigger();
+  };
+
   return (
     <div
-      className={`rounded-lg border p-3 transition-transform duration-75 flex flex-col justify-between gap-2.5 ${
+      className={`rounded-lg border p-3 transition-transform duration-75 flex flex-col justify-between gap-2.5 select-none touch-pan-y ${
         isFlashing
           ? 'scale-[0.985] border-[#F59E0B] bg-surface-active shadow-md'
           : 'border-line bg-surface hover:border-line-strong'
@@ -28,11 +44,10 @@ export function BeatmakerPadCard({
       <div className="flex items-start justify-between gap-2">
         <button
           type="button"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            onTrigger();
-          }}
-          className="flex items-center gap-2.5 text-left min-w-0 flex-1 rounded focus-visible:outline-2 focus-visible:outline-[#F59E0B]"
+          style={PAD_TOUCH_STYLE}
+          onContextMenu={(e) => e.preventDefault()}
+          onPointerDown={handlePadDown}
+          className="flex items-center gap-2.5 text-left min-w-0 flex-1 rounded touch-none focus-visible:outline-2 focus-visible:outline-[#F59E0B]"
         >
           <span
             className="w-8 h-8 rounded-md font-mono text-sm font-bold flex items-center justify-center shrink-0 text-[#0B0D10]"
@@ -51,9 +66,11 @@ export function BeatmakerPadCard({
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onPointerDown={(e) => { e.preventDefault(); onTrigger(); }}
+            style={PAD_TOUCH_STYLE}
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={handlePadDown}
             aria-label={`Trigger pad ${pad.slot}`}
-            className="p-1.5 min-w-[34px] min-h-[34px] rounded border border-line bg-canvas text-amber-accent hover:border-[#F59E0B] flex items-center justify-center"
+            className="p-1.5 min-w-[38px] min-h-[38px] sm:min-w-[34px] sm:min-h-[34px] rounded border border-line bg-canvas text-amber-accent hover:border-[#F59E0B] touch-none flex items-center justify-center"
           >
             <Volume2 className="w-3.5 h-3.5" />
           </button>
@@ -62,7 +79,7 @@ export function BeatmakerPadCard({
             onClick={onOpenSwap}
             title={`Swap switch on Key ${pad.slot}`}
             aria-label={`Swap switch on Key ${pad.slot}`}
-            className="p-1.5 min-w-[34px] min-h-[34px] rounded border border-line bg-canvas text-muted hover:text-ink flex items-center justify-center"
+            className="p-1.5 min-w-[38px] min-h-[38px] sm:min-w-[34px] sm:min-h-[34px] rounded border border-line bg-canvas text-muted hover:text-ink flex items-center justify-center"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
           </button>
@@ -71,8 +88,10 @@ export function BeatmakerPadCard({
 
       <button
         type="button"
-        onPointerDown={(e) => { e.preventDefault(); onTrigger(); }}
-        className="w-full py-2.5 px-3 rounded border border-line-soft bg-canvas flex items-center justify-between gap-2 hover:border-[#F59E0B]/50 active:translate-y-0.5 transition-all select-none touch-manipulation"
+        style={PAD_TOUCH_STYLE}
+        onContextMenu={(e) => e.preventDefault()}
+        onPointerDown={handlePadDown}
+        className="w-full py-3 sm:py-2.5 px-3 rounded border border-line-soft bg-canvas flex items-center justify-between gap-2 hover:border-[#F59E0B]/50 active:translate-y-0.5 transition-all select-none touch-none"
       >
         <div className="flex items-center gap-2 min-w-0">
           <SwitchGlyph sw={sw} size={26} detailed />

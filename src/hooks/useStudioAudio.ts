@@ -28,6 +28,8 @@ export function useStudioAudio(
   const idleTimerRef = useRef<number | null>(null);
   const nextSlotTimeRef = useRef<number>(0);
   const manualHoldCountRef = useRef<number>(0);
+  const lastStemDownAtRef = useRef<number>(0);
+  const pendingUpstrokeRef = useRef<number | null>(null);
 
   const clearVisualTimers = useCallback(() => {
     queueTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -35,6 +37,10 @@ export function useStudioAudio(
     if (idleTimerRef.current) {
       window.clearTimeout(idleTimerRef.current);
       idleTimerRef.current = null;
+    }
+    if (pendingUpstrokeRef.current) {
+      window.clearTimeout(pendingUpstrokeRef.current);
+      pendingUpstrokeRef.current = null;
     }
   }, []);
 
@@ -128,6 +134,11 @@ export function useStudioAudio(
 
   const handleStemDown = useCallback(
     (swOverride?: SwitchProfile, role: KeyRole = 'alpha') => {
+      if (pendingUpstrokeRef.current) {
+        window.clearTimeout(pendingUpstrokeRef.current);
+        pendingUpstrokeRef.current = null;
+      }
+      lastStemDownAtRef.current = performance.now();
       manualHoldCountRef.current += 1;
       if (manualHoldCountRef.current === 1) {
         acousticEngine.stopActiveSequences();
@@ -146,7 +157,18 @@ export function useStudioAudio(
     (swOverride?: SwitchProfile, role: KeyRole = 'alpha') => {
       manualHoldCountRef.current = Math.max(0, manualHoldCountRef.current - 1);
       const target = swOverride || activeSwitch;
-      acousticEngine.triggerUpstroke(target, mods, getProviderFor(target), role);
+      const elapsed = performance.now() - lastStemDownAtRef.current;
+      const minStrokeMs = 76;
+      const runUpstroke = () => {
+        pendingUpstrokeRef.current = null;
+        acousticEngine.triggerUpstroke(target, mods, getProviderFor(target), role);
+      };
+      if (manualHoldCountRef.current === 0 && elapsed < minStrokeMs) {
+        if (pendingUpstrokeRef.current) window.clearTimeout(pendingUpstrokeRef.current);
+        pendingUpstrokeRef.current = window.setTimeout(runUpstroke, Math.round(minStrokeMs - elapsed));
+        return;
+      }
+      runUpstroke();
     },
     [activeSwitch, mods, getProviderFor]
   );

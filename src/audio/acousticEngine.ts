@@ -21,10 +21,31 @@ class AcousticStudioEngine {
   private listeners = new Set<PhaseListener>();
   private analysisListeners = new Set<AnalysisListener>();
   private scheduledTimers: number[] = [];
+  private phaseTimers: number[] = [];
   private eventCounter = 0;
   private currentMods: ModRackState | null = null;
+  private unlockBound = false;
+
+  private bindTouchUnlock() {
+    if (this.unlockBound || typeof window === 'undefined') return;
+    this.unlockBound = true;
+    const unlock = () => {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => { /* ignore autoplay restriction */ });
+      }
+      if (this.ctx && this.ctx.state === 'running') {
+        window.removeEventListener('touchstart', unlock, true);
+        window.removeEventListener('touchend', unlock, true);
+        window.removeEventListener('pointerup', unlock, true);
+      }
+    };
+    window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+    window.addEventListener('touchend', unlock, { capture: true, passive: true });
+    window.addEventListener('pointerup', unlock, { capture: true, passive: true });
+  }
 
   private ensureContext(): AudioContext {
+    this.bindTouchUnlock();
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AudioCtx();
@@ -114,9 +135,23 @@ class AcousticStudioEngine {
     } catch { /* fallback to DSP */ } finally { this.loadingSamples.delete(resolvedUrl); }
   }
 
+  private clearPhaseTimers() {
+    this.phaseTimers.forEach((id) => window.clearTimeout(id));
+    this.phaseTimers = [];
+  }
+
+  private schedulePhaseTimer(fn: () => void, delayMs: number) {
+    const id = window.setTimeout(() => {
+      this.phaseTimers = this.phaseTimers.filter((t) => t !== id);
+      fn();
+    }, delayMs);
+    this.phaseTimers.push(id);
+  }
+
   public triggerDownstroke(sw: SwitchProfile, mods: ModRackState, provider?: ProviderSample, keyRole: KeyRole = 'alpha') {
     const ctx = this.ensureContext();
     this.applyMods(mods);
+    this.clearPhaseTimers();
     const sampleUrl = provider?.audioUrl ? unwrapProxyToCdnUrl(provider.audioUrl) : undefined;
     const cached = sampleUrl ? this.sampleCache.get(sampleUrl) : undefined;
     if (cached) this.maybeAnalyzeBuffer(sw, cached);
@@ -127,11 +162,11 @@ class AcousticStudioEngine {
     const sourceMode: 'sample' | 'dsp' = cached ? 'sample' : 'dsp';
 
     this.emitPhase('pre-travel', 0.4, Math.round(sw.actuationForce * 0.65), 'Stem Pre-Travel', sourceMode, sw.name, sw.type);
-    this.scheduleTimer(() => {
+    this.schedulePhaseTimer(() => {
       const actLabel = sw.type === 'clicky' ? 'Click Bar / Jacket Snap' : sw.type === 'tactile' ? 'Tactile Leaf Bump' : 'Actuation Crossing';
       this.emitPhase('actuation', sw.preTravel, sw.actuationForce, actLabel, sourceMode, sw.name, sw.type);
     }, Math.round((sw.preTravel / sw.totalTravel) * 32));
-    this.scheduleTimer(() => this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, 'Housing Bottom-Out', sourceMode, sw.name, sw.type), 46);
+    this.schedulePhaseTimer(() => this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, 'Housing Bottom-Out', sourceMode, sw.name, sw.type), 46);
 
     if (cached && cached.duration > 0.01 && this.nodes) {
       const src = ctx.createBufferSource();
@@ -150,6 +185,7 @@ class AcousticStudioEngine {
   public triggerUpstroke(sw: SwitchProfile, mods: ModRackState, provider?: ProviderSample, keyRole: KeyRole = 'alpha') {
     const ctx = this.ensureContext();
     this.applyMods(mods);
+    this.clearPhaseTimers();
     const rig = getProviderRigBias(provider);
     const keyRolePitch = keyRole === 'space' ? 0.76 : keyRole === 'modifier' ? 0.88 : 0.98 + Math.random() * 0.05;
     this.emitPhase('top-out', 0, Math.round(sw.actuationForce * 0.45), 'Top-Out Return', 'dsp', sw.name, sw.type);
@@ -159,6 +195,7 @@ class AcousticStudioEngine {
   public stopActiveSequences() {
     this.scheduledTimers.forEach((id) => window.clearTimeout(id));
     this.scheduledTimers = [];
+    this.clearPhaseTimers();
   }
 
   private scheduleTimer(fn: () => void, delayMs: number) {

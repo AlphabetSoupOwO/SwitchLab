@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dices, Disc3 } from 'lucide-react';
 import { acousticEngine } from '../audio/acousticEngine';
 import {
-  BEATMAKER_ACCENTS, BEATMAKER_FLAVORS, BEATMAKER_KITS, STARTER_GROOVES,
-  resolveKitPads, type BeatmakerPadConfig,
+  BEATMAKER_ACCENTS, BEATMAKER_FLAVORS, BEATMAKER_KITS, MAX_BEATMAKER_STEPS, STARTER_GROOVES,
+  createEmptyPattern, duplicateBarInPattern, resizePattern, resolveKitPads, type BeatmakerPadConfig,
 } from '../data/beatmakerKits';
 import { DEFAULT_MOD_RACK } from '../data/modPresets';
 import type { ModRackState, SwitchProfile } from '../types/switch';
@@ -23,12 +23,18 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
   const [padCount, setPadCount] = useState<4 | 5 | 6>(6);
   const [flashingSlots, setFlashingSlots] = useState<Set<number>>(new Set());
   const [swapSlot, setSwapSlot] = useState<number | null>(null);
+  const [grooveId, setGrooveId] = useState(STARTER_GROOVES[0].id);
   const [bpm, setBpm] = useState(STARTER_GROOVES[0].bpm);
+  const [stepCount, setStepCount] = useState(STARTER_GROOVES[0].steps[0]?.length || 16);
   const [playingSeq, setPlayingSeq] = useState(false);
   const [currentStep, setCurrentStep] = useState(-1);
   const [pattern, setPattern] = useState<number[][]>(() => STARTER_GROOVES[0].steps.map((r) => [...r]));
+
   const patternRef = useRef(pattern);
   patternRef.current = pattern;
+  const stepCountRef = useRef(stepCount);
+  stepCountRef.current = stepCount;
+  const stepIndexRef = useRef(-1);
   const flashTimersRef = useRef<number[]>([]);
 
   const visiblePads = useMemo(() => pads.slice(0, padCount), [pads, padCount]);
@@ -52,6 +58,15 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
     [visiblePads, getPadSwitch, getPadMods]
   );
 
+  const fireStepRef = useRef((step: number) => {
+    void step;
+  });
+  fireStepRef.current = (step: number) => {
+    visiblePads.forEach((pad, idx) => {
+      if (patternRef.current[idx]?.[step]) triggerPad(pad.slot);
+    });
+  };
+
   useEffect(() => () => flashTimersRef.current.forEach((id) => window.clearTimeout(id)), []);
 
   useEffect(() => {
@@ -68,18 +83,21 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
   }, [padCount, triggerPad]);
 
   useEffect(() => {
-    if (!playingSeq) { setCurrentStep(-1); return; }
+    if (!playingSeq) { stepIndexRef.current = -1; setCurrentStep(-1); return; }
     const stepMs = Math.round((60 / bpm / 4) * 1000);
-    let step = 0;
-    setCurrentStep(0);
-    visiblePads.forEach((pad, idx) => { if (patternRef.current[idx]?.[0]) triggerPad(pad.slot); });
+    if (stepIndexRef.current < 0 || stepIndexRef.current >= stepCountRef.current) {
+      stepIndexRef.current = 0;
+      setCurrentStep(0);
+      fireStepRef.current(0);
+    }
     const id = window.setInterval(() => {
-      step = (step + 1) % 16;
-      setCurrentStep(step);
-      visiblePads.forEach((pad, idx) => { if (patternRef.current[idx]?.[step]) triggerPad(pad.slot); });
+      const next = (stepIndexRef.current + 1) % stepCountRef.current;
+      stepIndexRef.current = next;
+      setCurrentStep(next);
+      fireStepRef.current(next);
     }, stepMs);
     return () => window.clearInterval(id);
-  }, [playingSeq, bpm, visiblePads, triggerPad]);
+  }, [playingSeq, bpm]);
 
   const applyKit = (nextKitId: string) => {
     const kit = BEATMAKER_KITS.find((k) => k.id === nextKitId) || BEATMAKER_KITS[0];
@@ -103,7 +121,21 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
     );
   };
 
+  const handleResizeSteps = (nextSteps: number) => {
+    const clamped = Math.max(16, Math.min(MAX_BEATMAKER_STEPS, nextSteps));
+    setStepCount(clamped);
+    setPattern((prev) => resizePattern(prev, clamped));
+  };
+
+  const handleDuplicateBar = (sourceBar: number) => {
+    const neededSteps = Math.min(MAX_BEATMAKER_STEPS, Math.max(stepCount, (sourceBar + 2) * 16));
+    const targetBar = Math.min(Math.ceil(neededSteps / 16) - 1, sourceBar + 1);
+    setStepCount(neededSteps);
+    setPattern((prev) => duplicateBarInPattern(resizePattern(prev, neededSteps), sourceBar, targetBar));
+  };
+
   const swapPad = swapSlot ? pads.find((p) => p.slot === swapSlot) : undefined;
+  const activeKit = BEATMAKER_KITS.find((k) => k.id === kitId);
 
   return (
     <div className="space-y-4">
@@ -112,9 +144,7 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
           <Disc3 className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
           <div>
             <div className="text-xs font-semibold text-ink">Keyboard Soundboard · Finger-Drum with Keys 1–{padCount}</div>
-            <p className="text-[11px] text-muted">
-              Each pad runs an independent switch + mod DSP voice. Press number keys 1–{padCount} or tap pads (Space toggles groove).
-            </p>
+            <p className="text-[11px] text-muted">{activeKit?.description || 'Press number keys 1–6 or tap pads (Space toggles groove).'}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -147,13 +177,21 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
       </div>
 
       <BeatmakerSequencer
-        visiblePads={visiblePads} pattern={pattern} bpm={bpm} playingSeq={playingSeq} currentStep={currentStep}
+        visiblePads={visiblePads} pattern={pattern} stepCount={stepCount} grooveId={grooveId}
+        bpm={bpm} playingSeq={playingSeq} currentStep={currentStep}
         onTogglePlay={() => setPlayingSeq((p) => !p)}
         onSelectGroove={(id) => {
           const g = STARTER_GROOVES.find((gr) => gr.id === id);
-          if (g) { setBpm(g.bpm); setPattern(g.steps.map((r) => [...r])); }
+          if (g) {
+            setGrooveId(g.id);
+            setBpm(g.bpm);
+            setStepCount(g.steps[0]?.length || 16);
+            setPattern(g.steps.map((r) => [...r]));
+          }
         }}
-        onClear={() => setPattern(Array.from({ length: 6 }, () => Array(16).fill(0)))}
+        onResizeSteps={handleResizeSteps}
+        onDuplicateBar={handleDuplicateBar}
+        onClear={() => setPattern(createEmptyPattern(stepCount))}
         onChangeBpm={setBpm}
         onToggleStep={(rIdx, sIdx) => setPattern((prev) => prev.map((r, ri) => (ri === rIdx ? r.map((v, si) => (si === sIdx ? (v ? 0 : 1) : v)) : r)))}
       />
