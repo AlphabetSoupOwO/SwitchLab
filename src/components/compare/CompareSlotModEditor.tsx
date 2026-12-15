@@ -82,10 +82,10 @@ export function CompareSlotModEditor({
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
         <select
           aria-label={`Mod setup for Slot ${slotLabel}`} value={selectValue} onChange={(e) => handleSelectChange(e.target.value)}
-          className="flex-1 min-w-0 px-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded text-ink-3"
+          className="w-full sm:w-auto sm:flex-1 max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded text-ink-3 truncate"
         >
           <option value="__global__">Follow Global Sound Modulator</option>
           <option value="__stock__">Stock (Unmodded / Bypassed)</option>
@@ -100,11 +100,11 @@ export function CompareSlotModEditor({
 
         <button
           type="button" onClick={() => setOpen((p) => !p)}
-          className={`px-3 sm:px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border flex items-center gap-1 whitespace-nowrap transition-colors ${
+          className={`px-3 sm:px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
             open ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint' : 'border-line bg-canvas text-ink-3 hover:border-line-strong'
           }`}
         >
-          <Sliders className="w-3 h-3" /> Tune {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          <Sliders className="w-3 h-3 shrink-0" /> Tune {open ? <ChevronUp className="w-3 h-3 shrink-0" /> : <ChevronDown className="w-3 h-3 shrink-0" />}
         </button>
       </div>
 

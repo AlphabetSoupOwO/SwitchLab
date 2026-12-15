@@ -1,37 +1,44 @@
 import { ArrowLeft, AudioLines, CheckCircle2, GitCompare, Layers, Volume2 } from 'lucide-react';
 import type { QuizAnswers, QuizMatch, SwitchProfile } from '../../types/switch';
 import { SwitchGlyph } from '../SwitchGlyph';
+import { QuizCompactMatchRow } from './QuizCompactMatchRow';
 
 interface QuizMatchPickStageProps {
   totalSwitches: number;
   answers: QuizAnswers;
   topThree: QuizMatch[];
+  valuePicks: QuizMatch[];
+  wackyPicks: QuizMatch[];
   onEditAnswers: () => void;
   onCompareTopTwo: (swA: SwitchProfile, swB: SwitchProfile) => void;
   onAudition: (sw: SwitchProfile) => void;
   onTypingBurst?: (sw: SwitchProfile) => void;
   onSelectSwitch: (sw: SwitchProfile) => void;
+  onRerollWacky?: () => void;
 }
 
 export function QuizMatchPickStage({
   totalSwitches,
   answers,
   topThree,
+  valuePicks,
+  wackyPicks,
   onEditAnswers,
   onCompareTopTwo,
   onAudition,
   onTypingBurst,
   onSelectSwitch,
+  onRerollWacky,
 }: QuizMatchPickStageProps) {
   return (
-    <div className="pt-6 space-y-5">
+    <div className="pt-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="text-xs font-mono text-amber-accent mb-1">PART 1 OF 2 · PICK YOUR SWITCH</div>
-          <h3 className="text-lg font-semibold text-ink">Top Matches — Audition &amp; Select One to Tune Mods</h3>
+          <h3 className="text-lg font-semibold text-ink">Top 3 Best Matches — Plus Value &amp; Wildcard Picks</h3>
           <p className="text-xs text-muted">
-            Scored across {totalSwitches} switches for <span className="capitalize text-amber-accent">{answers.soundGoal}</span> sound,{' '}
-            <span className="capitalize">{answers.feelType}</span> feel, and {answers.environment} desk.
+            Scored across {totalSwitches} switches using your 10-point profile (<span className="capitalize text-amber-accent">{answers.soundGoal}</span> ·{' '}
+            <span className="capitalize">{answers.feelType}</span> · {answers.weightClass} · {answers.boardContext.replace('-', ' ')} · {answers.environment}).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -68,7 +75,7 @@ export function QuizMatchPickStage({
                 <div className="flex items-start gap-3 min-w-0">
                   <SwitchGlyph sw={sw} size={42} />
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono text-xs text-amber-accent tabular-nums">#{idx + 1} · {match.score}% Match</div>
+                    <div className="font-mono text-xs text-amber-accent tabular-nums">#{idx + 1} Best Match · {match.score}% Fit</div>
                     <h4 className="text-sm font-bold text-ink leading-snug line-clamp-2 break-words" title={sw.name}>{sw.name}</h4>
                   </div>
                 </div>
@@ -119,6 +126,27 @@ export function QuizMatchPickStage({
           );
         })}
       </div>
+
+      <QuizCompactMatchRow
+        kind="value"
+        title="Value Picks — Close Match, Better Tier Value"
+        subtitle="Closely mirrors your feel, weight, and sound targets in a lower cost tier ($–$$)."
+        matches={valuePicks}
+        onAudition={onAudition}
+        onTypingBurst={onTypingBurst}
+        onSelectSwitch={onSelectSwitch}
+      />
+
+      <QuizCompactMatchRow
+        kind="wacky"
+        title="Wacky Calculated Wildcards — Unexpected Twists You Might Love"
+        subtitle="Intentionally breaks away from one of your preferences while keeping an ergonomic hook calculated for your build."
+        matches={wackyPicks}
+        onAudition={onAudition}
+        onTypingBurst={onTypingBurst}
+        onSelectSwitch={onSelectSwitch}
+        onReroll={onRerollWacky}
+      />
     </div>
   );
 }

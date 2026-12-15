@@ -61,8 +61,8 @@ export function PlaygroundModTaster({ activeSwitch, mods, onApplyMods }: Playgro
   };
 
   return (
-    <div className="pt-3 border-t border-line space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="pt-3 border-t border-line space-y-2.5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}

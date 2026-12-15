@@ -3,11 +3,14 @@ import { AudioLines, ChevronDown, ChevronUp, Dices, Star, Volume2 } from 'lucide
 import { acousticEngine } from '../../audio/acousticEngine';
 import type { SurpriseModRecipe } from '../../data/surpriseModPool';
 import type { BaselineId, ComplexityLevel, ModRackState, ProviderSample, SwitchProfile } from '../../types/switch';
+import type { DuplicateClusterInfo } from '../../utils/switchDeduplicator';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { computeCatalogPercentiles } from '../../utils/switchPercentiles';
+import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
 import { AdvancedSwitchDossier } from '../advanced/AdvancedSwitchDossier';
 import { BaselineDeltaStrip } from '../BaselineDeltaStrip';
+import { BuildCostStrip } from '../BuildCostStrip';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
 import { SwitchGlyph } from '../SwitchGlyph';
 import { RepositorySurpriseBanner } from './RepositorySurpriseBanner';
@@ -20,6 +23,7 @@ interface RepositorySpotlightProps {
   allSwitches: SwitchProfile[];
   activeSwitch: SwitchProfile;
   activeProvider?: ProviderSample;
+  dedupeCluster?: DuplicateClusterInfo;
   similarSwitches: SwitchProfile[];
   mods: ModRackState;
   baselineId: BaselineId;
@@ -29,6 +33,7 @@ interface RepositorySpotlightProps {
   isCompareB: boolean;
   showTechDetails: boolean;
   activeSurprise?: SurpriseModRecipe | null;
+  showCostPredictor?: boolean;
   onChangeBaseline: (id: BaselineId) => void;
   onToggleBypass: () => void;
   onApplyMods?: (next: ModRackState, sw: SwitchProfile) => void;
@@ -47,10 +52,11 @@ interface RepositorySpotlightProps {
 }
 
 export function RepositorySpotlight(props: RepositorySpotlightProps) {
-  const { allSwitches, activeSwitch, activeProvider, mods, baselineId, complexity, isFavorite, isCompareA, isCompareB, showTechDetails, activeSurprise } = props;
+  const { allSwitches, activeSwitch, activeProvider, mods, baselineId, complexity, isFavorite, isCompareA, isCompareB, showTechDetails, activeSurprise, showCostPredictor = false } = props;
   const activeSummary = useMemo(() => getSwitchQuickSummary(activeSwitch), [activeSwitch]);
   const intel = useMemo(() => deriveSwitchIntelligence(activeSwitch), [activeSwitch]);
   const percentiles = useMemo(() => computeCatalogPercentiles(activeSwitch, allSwitches), [activeSwitch, allSwitches]);
+  const bestScraper = useMemo(() => scoreSwitchCandidate(activeSwitch), [activeSwitch]);
   const springWeight = !mods.bypassed ? mods.springSwapWeight : null;
   const effectiveWeight = springWeight ?? activeSwitch.bottomOutForce;
   const { ratings } = activeSummary;
@@ -75,7 +81,8 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
               <span>{activeSwitch.brand}</span><span aria-hidden="true">·</span>
               <span className="capitalize">{activeSwitch.type}</span><span aria-hidden="true">·</span>
               <span className="capitalize text-amber-accent font-medium">{activeSwitch.soundProfile}</span><span aria-hidden="true">·</span>
-              <span className="text-ink-3">{activeSummary.feelBadge}</span>
+              <span className="text-ink-3">{activeSummary.feelBadge}</span><span aria-hidden="true">·</span>
+              <span className="font-mono text-[11px] text-cyan-accent">{bestScraper.label}</span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-ink leading-snug">{activeSwitch.name}</h2>
             <p className="text-xs sm:text-sm text-muted max-w-2xl leading-relaxed">{activeSummary.shortDesc}</p>
@@ -133,6 +140,8 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
 
       <BaselineDeltaStrip compact sw={activeSwitch} baselineId={baselineId} effectiveWeight={effectiveWeight} onChangeBaseline={props.onChangeBaseline} />
 
+      {showCostPredictor && <BuildCostStrip sw={activeSwitch} mods={mods} variant="spotlight" />}
+
       <SwitchRatingsPanel sw={activeSwitch} ratings={ratings} intel={intel} percentiles={percentiles} complexity={complexity} />
 
       <SwitchIntelligencePanel
@@ -173,7 +182,14 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
       )}
 
       {complexity === 'advanced' && (
-        <AdvancedSwitchDossier sw={activeSwitch} mods={mods} />
+        <AdvancedSwitchDossier
+          sw={activeSwitch}
+          mods={mods}
+          allSwitches={allSwitches}
+          cluster={props.dedupeCluster}
+          showCostPredictor={showCostPredictor}
+          onSelectSwitch={props.onSelectSwitch}
+        />
       )}
     </section>
   );

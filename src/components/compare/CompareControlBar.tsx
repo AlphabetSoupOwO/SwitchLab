@@ -36,11 +36,11 @@ export function CompareControlBar({
             <span className="md:hidden">Tap Play on any slot or Hear All below to compare up to {maxSlots} switches.</span>
           </p>
         </div>
-        <div className="grid grid-cols-2 min-[520px]:flex min-[520px]:flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto min-w-0 max-w-full">
           {!blindMode && slotCount < maxSlots && (
             <button
               type="button" onClick={onAddSlot}
-              className="px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-md border border-[#B45309]/50 dark:border-[#F59E0B]/60 bg-amber-soft text-amber-tint hover:opacity-90 flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="flex-1 min-[520px]:flex-none px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-md border border-[#B45309]/50 dark:border-[#F59E0B]/60 bg-amber-soft text-amber-tint hover:opacity-90 flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" /> Add Switch ({slotCount}/{maxSlots})
             </button>
@@ -48,7 +48,7 @@ export function CompareControlBar({
           <RandomMixControl onRandomize={onRandomMix} label="Random Mix" />
           <button
             type="button" onClick={onToggleLockSameProvider}
-            className={`px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-md border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+            className={`flex-1 min-[520px]:flex-none px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-md border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               lockSameProvider ? 'border-[#F59E0B]/60 bg-[#F59E0B]/12 text-amber-tint' : 'border-line-strong bg-canvas text-ink-3 hover:border-line-strong hover:text-ink'
             }`}
           >
@@ -57,7 +57,7 @@ export function CompareControlBar({
           </button>
           <button
             type="button" onClick={onToggleBlindMode}
-            className={`px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-md border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+            className={`flex-1 min-[520px]:flex-none px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-md border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               blindMode ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint' : 'border-line-strong bg-canvas text-ink-3 hover:border-[#06B6D4]'
             }`}
           >
@@ -65,14 +65,14 @@ export function CompareControlBar({
           </button>
           <button
             type="button" onClick={onPlaySequence}
-            className="col-span-2 sm:col-span-1 px-4 py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-md bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#9A4108] dark:hover:bg-[#FBBF24] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className="w-full min-[520px]:w-auto px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-md bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#9A4108] dark:hover:bg-[#FBBF24] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
-            {isSequencing ? <Square className="w-3.5 h-3.5" fill="currentColor" /> : <ArrowLeftRight className="w-3.5 h-3.5" />}
+            {isSequencing ? <Square className="w-3.5 h-3.5 shrink-0" fill="currentColor" /> : <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />}
             {isSequencing ? 'Stop Sequence' : slotCount === 2 ? (blindMode ? 'Alternate 1 → 2' : 'Alternate A → B') : `Hear All (${slotCount})`}
           </button>
           {onOpenVisualGuide && (
-            <button type="button" onClick={() => onOpenVisualGuide('same-source')} className="col-span-2 sm:col-span-1 px-2.5 py-1.5 text-xs text-cyan-accent hover:text-cyan-tint flex items-center justify-center sm:justify-start gap-1 whitespace-nowrap">
-              <HelpCircle className="w-3.5 h-3.5" /> Why Source Matters
+            <button type="button" onClick={() => onOpenVisualGuide('same-source')} className="px-2.5 py-1.5 text-xs text-cyan-accent hover:text-cyan-tint flex items-center justify-center sm:justify-start gap-1 whitespace-nowrap">
+              <HelpCircle className="w-3.5 h-3.5 shrink-0" /> Why Source Matters
             </button>
           )}
         </div>

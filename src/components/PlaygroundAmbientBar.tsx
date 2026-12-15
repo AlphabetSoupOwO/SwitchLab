@@ -52,8 +52,8 @@ export function PlaygroundAmbientBar({
   const whisperPreset = PLAYGROUND_MOD_TASTERS.find((p) => p.id === 'taster-whisper');
 
   return (
-    <div className="p-3 rounded-md bg-canvas border border-line space-y-2.5">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div className="p-3 rounded-md bg-canvas border border-line space-y-2.5 min-w-0">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           {theme === 'off' ? (
             <Headphones className="w-4 h-4 text-muted shrink-0 mt-0.5 sm:mt-0" />
@@ -69,14 +69,14 @@ export function PlaygroundAmbientBar({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+          <div className="flex flex-wrap items-center gap-1 min-w-0 max-w-full">
             {AMBIENT_THEMES.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTheme(item.id)}
-                className={`px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-medium rounded border transition-colors whitespace-nowrap ${
                   theme === item.id
                     ? 'border-[#0E7490] dark:border-[#06B6D4] bg-cyan-soft text-cyan-tint font-semibold'
                     : 'border-line bg-surface text-muted hover:text-ink'
@@ -92,7 +92,7 @@ export function PlaygroundAmbientBar({
               type="button"
               onClick={onTestStudioWhisper}
               title={whisperPreset.summary}
-              className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-medium rounded border border-line-strong bg-surface text-ink-2 hover:border-[#10B981] hover:text-emerald-accent transition-colors whitespace-nowrap shrink-0"
+              className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-medium rounded border border-line-strong bg-surface text-ink-2 hover:border-[#10B981] hover:text-emerald-accent transition-colors whitespace-nowrap"
             >
               Load Studio Whisper
             </button>
@@ -100,8 +100,8 @@ export function PlaygroundAmbientBar({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line-soft text-[11px]">
-        <div className="flex items-center gap-2.5 min-w-0 w-full min-[420px]:min-w-[200px] sm:flex-1 sm:max-w-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line-soft text-[11px] min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 w-full min-[420px]:flex-1 min-[420px]:min-w-[180px] sm:max-w-xs">
           {theme === 'off' || volume === 0 ? (
             <VolumeX className="w-3.5 h-3.5 text-subtle shrink-0" />
           ) : (
@@ -116,9 +116,9 @@ export function PlaygroundAmbientBar({
             value={Math.round(volume * 100)}
             disabled={theme === 'off'}
             onChange={(e) => onChangeVolume(Number(e.target.value) / 100)}
-            className="studio-slider w-full disabled:opacity-40"
+            className="studio-slider w-full min-w-0 disabled:opacity-40"
           />
-          <span className="font-mono tabular-nums text-ink-3 w-9 text-right">{Math.round(volume * 100)}%</span>
+          <span className="font-mono tabular-nums text-ink-3 w-9 shrink-0 text-right">{Math.round(volume * 100)}%</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums">

@@ -17,6 +17,7 @@ interface PlaygroundTypingDeckProps {
   mods: ModRackState;
   baselineId: BaselineId;
   complexity: ComplexityLevel;
+  showCostPredictor?: boolean;
   category: PromptCategory;
   autoTyping: boolean;
   resetSignal: number;
@@ -34,7 +35,7 @@ interface PlaygroundTypingDeckProps {
 }
 
 export function PlaygroundTypingDeck({
-  switches, compareSwitches, activeSwitch, mods, baselineId, complexity, category, autoTyping, resetSignal,
+  switches, compareSwitches, activeSwitch, mods, baselineId, complexity, showCostPredictor = false, category, autoTyping, resetSignal,
   onChangeBaseline, onToggleBypass, onSelectSwitch, onUpdatePlaygroundIds, onChangeMods,
   onAudition, onTypingBurst, onKeyDownSound, onKeyUpSound, onStatsChange, onStopAuto,
 }: PlaygroundTypingDeckProps) {
@@ -122,7 +123,7 @@ export function PlaygroundTypingDeck({
     <>
       <PlaygroundSwitchBar
         switches={switches} compareSwitches={compareSwitches} activeSwitch={activeSwitch} mods={mods}
-        complexity={complexity} autoCycle={autoCycle} onToggleAutoCycle={() => setAutoCycle((p) => !p)}
+        complexity={complexity} showCostPredictor={showCostPredictor} autoCycle={autoCycle} onToggleAutoCycle={() => setAutoCycle((p) => !p)}
         onSelectSwitch={(id) => onSelectSwitch(id, autoTyping)}
         onAddCompareSwitch={(id) => {
           onUpdatePlaygroundIds((prev) => (prev.includes(id) || prev.length >= 6 ? prev : [...prev, id]));
@@ -149,7 +150,9 @@ export function PlaygroundTypingDeck({
         effectiveWeight={!mods.bypassed && mods.springSwapWeight ? mods.springSwapWeight : undefined}
         onChangeBaseline={onChangeBaseline}
       />
-      {complexity === 'advanced' && <PlaygroundTelemetryStrip sw={activeSwitch} mods={mods} wpm={wpm} keystrokes={keystrokes} />}
+      {(complexity === 'advanced' || showCostPredictor) && (
+        <PlaygroundTelemetryStrip sw={activeSwitch} mods={mods} wpm={wpm} keystrokes={keystrokes} complexity={complexity} showCostPredictor={showCostPredictor} />
+      )}
       <TypingPromptBox
         passage={currentPassage} passageIndex={safePromptIdx} passageCount={passages.length}
         typedText={typedText} inputRef={inputRef} onChangeText={setTypedText}

@@ -19,14 +19,14 @@ export function LubeDemo() {
   const scratchPath = `M110 66 L120 ${42 + waveShift} L130 88 L140 ${38 - waveShift} L150 90 L160 ${44 + waveShift} L170 86 L180 ${40 - waveShift} L190 86 L200 ${48 + waveShift} L212 82 L228 58 L244 76 L260 62 L296 66`;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div className="space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-xs font-semibold text-ink">Krytox 205g0 Lube (Smoothness)</span>
           <button
             type="button"
             onClick={toggleAuto}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 transition-colors ${
+            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
               autoState
                 ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent'
                 : 'border-line bg-canvas text-muted hover:text-ink'
@@ -37,7 +37,7 @@ export function LubeDemo() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded bg-canvas border border-line max-w-full">
           <button
             type="button"
             onClick={() => {
@@ -45,7 +45,7 @@ export function LubeDemo() {
               setManualLubed(false);
               playDemoWithMods({ lube205g0: 0 });
             }}
-            className={`px-2.5 py-1 text-xs rounded transition-colors ${!lubed ? 'bg-panel text-ink font-semibold' : 'text-muted hover:text-ink'}`}
+            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${!lubed ? 'bg-panel text-ink font-semibold' : 'text-muted hover:text-ink'}`}
           >
             Dry Stock
           </button>
@@ -56,7 +56,7 @@ export function LubeDemo() {
               setManualLubed(true);
               playDemoWithMods({ lube205g0: 90 });
             }}
-            className={`px-2.5 py-1 text-xs rounded transition-colors ${lubed ? 'bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
+            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${lubed ? 'bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
           >
             Lubed 205g0
           </button>
@@ -93,11 +93,11 @@ export function LubeDemo() {
         </svg>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-        <span className="flex-1 min-w-[200px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted min-w-0">
+        <span className="w-full sm:w-auto sm:flex-1 min-w-0">
           {lubed ? 'Coats stem rails and springs to eliminate sandy scratch and metallic ping.' : 'Dry nylon rails exhibit audible friction and faint spring resonance.'}
         </span>
-        <button type="button" onClick={() => playDemoWithMods({ lube205g0: lubed ? 90 : 0 })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-cyan-accent hover:border-cyan-accent flex items-center gap-1.5 shrink-0 font-medium">
+        <button type="button" onClick={() => playDemoWithMods({ lube205g0: lubed ? 90 : 0 })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-cyan-accent hover:border-cyan-accent flex items-center gap-1.5 shrink-0 font-medium whitespace-nowrap">
           <Volume2 className="w-3.5 h-3.5" /> Hear It
         </button>
       </div>

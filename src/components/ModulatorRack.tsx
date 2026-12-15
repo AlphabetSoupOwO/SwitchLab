@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, HelpCircle, RotateCcw, Sliders, Volume2 } from 'lucide-react';
 import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../data/switches';
-import type { ComplexityLevel, ModRackState, SavedModPreset } from '../types/switch';
+import type { ComplexityLevel, ModRackState, SavedModPreset, SwitchProfile } from '../types/switch';
 import { getActiveDspChainReadout } from '../utils/acousticTelemetry';
+import { BuildCostStrip } from './BuildCostStrip';
 import type { VisualDemoTopic } from './FeatureVisualDemos';
 import { ModulatorDspControls } from './ModulatorDspControls';
 import { ModulatorOverkillLab } from './ModulatorOverkillLab';
@@ -12,8 +13,10 @@ import { ModulatorStudioExtras } from './ModulatorStudioExtras';
 
 interface ModulatorRackProps {
   variant?: 'sidebar' | 'sheet';
+  activeSwitch?: SwitchProfile;
   mods: ModRackState;
   complexity: ComplexityLevel;
+  showCostPredictor?: boolean;
   onChange: (next: ModRackState) => void;
   savedPresets: SavedModPreset[];
   onSavePreset: (name: string) => void;
@@ -25,8 +28,10 @@ interface ModulatorRackProps {
 
 export function ModulatorRack({
   variant = 'sidebar',
+  activeSwitch,
   mods,
   complexity,
+  showCostPredictor = false,
   onChange,
   savedPresets,
   onSavePreset,
@@ -98,6 +103,7 @@ export function ModulatorRack({
       )}
 
       <div className={isSidebar ? 'flex-1 min-h-0 overflow-y-auto studio-scroll p-4 space-y-4' : 'space-y-4'}>
+        {showCostPredictor && <BuildCostStrip sw={activeSwitch} mods={mods} variant="rack" />}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted">Quick Mod Presets</span>

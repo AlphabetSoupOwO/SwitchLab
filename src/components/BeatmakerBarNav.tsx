@@ -17,8 +17,8 @@ export function BeatmakerBarNav({
 }: BeatmakerBarNavProps) {
   if (barCount <= 1) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line-soft">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line-soft min-w-0">
+      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
         {Array.from({ length: barCount }, (_, bIdx) => {
           const isSelected = !viewAllBars && activeBar === bIdx;
           const isPlayingHere = playingSeq && playingBar === bIdx;
@@ -27,7 +27,7 @@ export function BeatmakerBarNav({
               key={bIdx}
               type="button"
               onClick={() => onSelectBar(bIdx)}
-              className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                 isSelected
                   ? 'border-[#B45309] dark:border-[#F59E0B] bg-amber-soft text-amber-tint font-semibold'
                   : 'border-line bg-surface text-muted hover:text-ink'
@@ -41,7 +41,7 @@ export function BeatmakerBarNav({
         <button
           type="button"
           onClick={onToggleViewAll}
-          className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors ${
+          className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors whitespace-nowrap ${
             viewAllBars
               ? 'border-[#0E7490] dark:border-[#06B6D4] bg-cyan-soft text-cyan-tint font-semibold'
               : 'border-line bg-surface text-muted hover:text-ink'
@@ -54,7 +54,7 @@ export function BeatmakerBarNav({
         <button
           type="button"
           onClick={onToggleFollow}
-          className={`px-2 py-1 text-[11px] font-mono rounded border ${
+          className={`px-2 py-1 text-[11px] font-mono rounded border whitespace-nowrap ${
             followPlayhead ? 'border-[#06B6D4]/50 bg-cyan-soft text-cyan-tint' : 'border-line bg-surface text-muted'
           }`}
         >

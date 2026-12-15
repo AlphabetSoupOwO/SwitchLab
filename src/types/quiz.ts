@@ -5,17 +5,28 @@ export interface QuizAnswers {
   soundGoal: SoundProfile | 'any';
   feelType: SwitchType | 'any';
   weightClass: 'feather' | 'light' | 'medium' | 'heavy' | 'any';
+  travelStyle: 'short-pole' | 'standard' | 'speed' | 'any';
+  sessionUse: 'marathon' | 'burst-gaming' | 'precision-cadence' | 'mixed-work';
   materialPref: 'nylon' | 'balanced' | 'long-pole' | 'any';
+  boardContext: 'flex-gasket' | 'balanced-fr4' | 'rigid-top' | 'unknown-stock';
   environment: 'office' | 'studio' | 'streamer' | 'gaming';
   modPreference: 'stock' | 'light-tune' | 'mod-friendly';
+  budgetStance: 'budget' | 'balanced' | 'no-limit' | 'any';
 }
 
 export interface QuizMatch {
   switchProfile: SwitchProfile;
   score: number;
   reasons: string[];
+  badge?: string;
   suggestedModName?: string;
   suggestedMods?: Partial<ModRackState>;
+}
+
+export interface QuizRecommendationSet {
+  bestMatches: QuizMatch[];
+  valuePicks: QuizMatch[];
+  wackyPicks: QuizMatch[];
 }
 
 export interface ModShowcaseOption {

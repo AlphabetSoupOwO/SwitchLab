@@ -5,6 +5,17 @@ import { toCdnUrl, unwrapProxyToCdnUrl } from './cdnUrl';
 import type { CachedExtendedSource } from './idbCache';
 import { computeDerivedRatings } from './switchProfiler';
 
+export async function fetchSnapshotManifest(): Promise<{ builtAt: string; totalCount?: number } | null> {
+  try {
+    const res = await fetch('/data/manifest.json');
+    if (!res.ok) return null;
+    const json = (await res.json()) as { builtAt?: string; totalCount?: number };
+    return typeof json?.builtAt === 'string' ? { builtAt: json.builtAt, totalCount: json.totalCount } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchStaticSnapshot(noCache = false) {
   const opts: RequestInit = noCache ? { cache: 'no-cache' } : {};
   const [swRes, fcRes] = await Promise.all([

@@ -5,8 +5,8 @@ import { inferAcousticSignature, inferEstimatedPrice, inferHardwareSpecs, inferM
 import { hasValidAudioMagicBytes, toCdnUrl } from './cdnUrl';
 import { buildAutonomousDescription, computeDerivedRatings } from './switchProfiler';
 
-const ALLOWED_HOSTS = new Set(['cdn.jsdelivr.net', 'github.com', 'data.jsdelivr.com', 'switchesdb.com']);
-const BLOCKED_HOST_RE = /^(localhost|127\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.|192\.168\.|169\.254\.|0\.0\.0\.0|::1|fe80:)/i;
+const ALLOWED_HOSTS = new Set(['cdn.jsdelivr.net', 'github.com', 'data.jsdelivr.net', 'switchesdb.com', 'objects.githubusercontent.com']);
+const BLOCKED_HOST_RE = /^(localhost|127\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.|192\.168\.|169\.254\.|0\.0\.0\.0|::1|fe80:|f[cd][0-9a-f]{2}:|::ffff:|\d+$|0x[0-9a-f]+$)/i;
 const AUDIO_EXT_RE = /\.(wav|mp3|ogg|flac)$/i;
 
 function sanitizeLabel(input: unknown, maxLen = 60): string {
@@ -22,6 +22,7 @@ function assertSafeHttpsUrl(rawUrl: string): URL {
   try { parsed = new URL(rawUrl); } catch { throw new Error('Invalid URL format.'); }
   if (parsed.protocol !== 'https:') throw new Error('Only HTTPS URLs are permitted.');
   if (parsed.username || parsed.password) throw new Error('Embedded URL credentials are not permitted.');
+  if (parsed.port && parsed.port !== '443') throw new Error('Non-standard ports are not permitted.');
   const host = parsed.hostname.toLowerCase();
   if (BLOCKED_HOST_RE.test(host) || !ALLOWED_HOSTS.has(host)) {
     throw new Error(`Host "${host}" is not in the public CDN allowlist.`);
@@ -29,16 +30,55 @@ function assertSafeHttpsUrl(rawUrl: string): URL {
   return parsed;
 }
 
+async function readResponseBytesWithLimit(res: Response, maxBytes: number): Promise<Uint8Array> {
+  const len = Number(res.headers.get('content-length') || 0);
+  if (len > maxBytes) throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
+  if (!res.body) {
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.byteLength > maxBytes) throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
+    return buf;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return merged;
+}
+
 async function decodeRemoteAudio(audioUrl: string, baseSwitch: SwitchProfile): Promise<Partial<SwitchProfile> | null> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch(audioUrl, { signal: controller.signal });
+    const res = await fetch(audioUrl, {
+      signal: controller.signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
     if (!res.ok) return null;
     if (res.url) assertSafeHttpsUrl(res.url);
-    const len = Number(res.headers.get('content-length') || 0);
-    if (len > 5 * 1024 * 1024) return null;
-    const bytes = await res.arrayBuffer();
+    const bytesUint = await readResponseBytesWithLimit(res, 5 * 1024 * 1024);
+    const bytes = bytesUint.buffer.slice(bytesUint.byteOffset, bytesUint.byteOffset + bytesUint.byteLength) as ArrayBuffer;
     if (!hasValidAudioMagicBytes(bytes)) return null;
     const OfflineCtx = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
     if (!OfflineCtx) return null;
@@ -63,12 +103,16 @@ export async function importSoundPackClient(manifestUrlRaw: string, customNameRa
   const timer = window.setTimeout(() => controller.abort(), 8000);
   let rawParsed: unknown;
   try {
-    const res = await fetch(parsedUrl.toString(), { signal: controller.signal, headers: { Accept: 'application/json' } });
+    const res = await fetch(parsedUrl.toString(), {
+      signal: controller.signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      headers: { Accept: 'application/json' },
+    });
     if (!res.ok) throw new Error(`Manifest returned HTTP ${res.status}`);
     if (res.url) assertSafeHttpsUrl(res.url);
-    const text = await res.text();
-    if (text.length > 2 * 1024 * 1024) throw new Error('Manifest file exceeds 2MB limit.');
-    rawParsed = JSON.parse(text);
+    const bytes = await readResponseBytesWithLimit(res, 2 * 1024 * 1024);
+    rawParsed = JSON.parse(new TextDecoder('utf-8').decode(bytes));
   } finally {
     window.clearTimeout(timer);
   }
@@ -94,7 +138,7 @@ export async function importSoundPackClient(manifestUrlRaw: string, customNameRa
       }
     }
   }
-  if (!sampleFileName || !AUDIO_EXT_RE.test(sampleFileName)) {
+  if (!sampleFileName || sampleFileName.startsWith('//') || sampleFileName.includes('\\') || !AUDIO_EXT_RE.test(sampleFileName)) {
     throw new Error('No valid .wav, .mp3, .ogg, or .flac audio entry found in manifest.');
   }
 

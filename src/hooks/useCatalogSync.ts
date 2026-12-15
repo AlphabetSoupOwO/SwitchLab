@@ -3,7 +3,7 @@ import { acousticEngine } from '../audio/acousticEngine';
 import { INITIAL_SWITCHES } from '../data/switches';
 import type { ScrapeSourceSummary, SwitchProfile } from '../types/switch';
 import {
-  extractSwitchesForSource, fetchExtendedShard, fetchStaticSnapshot, mergeCatalogEntries, mergeSourcesWithCache,
+  extractSwitchesForSource, fetchExtendedShard, fetchSnapshotManifest, fetchStaticSnapshot, mergeCatalogEntries, mergeSourcesWithCache,
 } from '../utils/catalogHydration';
 import { toCdnUrl } from '../utils/cdnUrl';
 import { importSoundPackClient } from '../utils/clientPackImporter';
@@ -35,6 +35,11 @@ export function useCatalogSync(onImportedId?: (id: string) => void) {
       setSwitches(mergeCatalogEntries(cachedSnap.switches, extendedCaches, importedPacks, cachedSnap.forceCurves));
       setSources(mergeSourcesWithCache(cachedSnap.sources, extendedCaches));
       setSnapshotBuiltAt(cachedSnap.builtAt);
+      const manifest = await fetchSnapshotManifest();
+      if (manifest && manifest.builtAt === cachedSnap.builtAt) {
+        setSyncNotice(null);
+        return;
+      }
     }
 
     try {

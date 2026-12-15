@@ -1,14 +1,33 @@
 import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../data/switches';
 import type { ModRackState, QuizAnswers, QuizMatch, SwitchProfile } from '../types/switch';
+import { estimateSwitchCostTier } from './costPredictor';
+import { computeDerivedRatings } from './switchProfiler';
+
+function getSuggestedModPair(sw: SwitchProfile, answers: QuizAnswers): { name?: string; mods?: Partial<ModRackState> } {
+  if (answers.modPreference === 'stock') return { name: 'Stock Reference', mods: BUILT_IN_MOD_PRESETS[0].mods };
+  if (answers.modPreference === 'light-tune') {
+    const plate = answers.boardContext === 'flex-gasket' ? 'polycarbonate' : answers.boardContext === 'rigid-top' ? 'pom' : 'fr4';
+    return {
+      name: 'Lightly Tuned Clean',
+      mods: { ...DEFAULT_MOD_RACK, lube205g0: sw.type === 'tactile' ? 45 : 65, tapeMod: 1, caseFoam: 60, plateMaterial: plate },
+    };
+  }
+  if (answers.soundGoal === 'marbly' || answers.soundGoal === 'creamy') return { name: 'PE Foam + Tape Marbly', mods: BUILT_IN_MOD_PRESETS[1].mods };
+  if (answers.soundGoal === 'thock') return { name: 'Deep Thock Build', mods: BUILT_IN_MOD_PRESETS[2].mods };
+  if (answers.soundGoal === 'clack' || answers.soundGoal === 'crisp') return { name: 'No-Foam Brass Clack', mods: BUILT_IN_MOD_PRESETS[3].mods };
+  return {};
+}
 
 export function computeQuizMatches(switches: SwitchProfile[], answers: QuizAnswers): QuizMatch[] {
   const scored = switches.map((sw) => {
-    let score = 42;
+    const ratings = sw.ratings?.overall !== undefined ? sw.ratings : computeDerivedRatings(sw);
+    const costTier = estimateSwitchCostTier(sw);
+    let score = 38;
     const reasons: string[] = [];
 
     if (answers.soundGoal !== 'any') {
       if (sw.soundProfile === answers.soundGoal) {
-        score += 28;
+        score += 24;
         reasons.push(`Natural ${sw.soundProfile} acoustic signature`);
       } else if (
         (answers.soundGoal === 'thock' && sw.acousticSignature.thockBias >= 0.65) ||
@@ -16,7 +35,7 @@ export function computeQuizMatches(switches: SwitchProfile[], answers: QuizAnswe
         (answers.soundGoal === 'marbly' && sw.soundProfile === 'creamy') ||
         (answers.soundGoal === 'creamy' && sw.soundProfile === 'marbly')
       ) {
-        score += 14;
+        score += 12;
         reasons.push(`Tunes cleanly toward ${answers.soundGoal} with board mods`);
       } else if (answers.soundGoal === 'muted' && sw.type !== 'silent') {
         score -= 22;
@@ -25,10 +44,10 @@ export function computeQuizMatches(switches: SwitchProfile[], answers: QuizAnswe
 
     if (answers.feelType !== 'any') {
       if (sw.type === answers.feelType) {
-        score += 24;
+        score += 20;
         reasons.push(`${sw.type.charAt(0).toUpperCase() + sw.type.slice(1)} stem feel`);
       } else if (answers.feelType === 'linear' && sw.type === 'silent' && sw.name.toLowerCase().includes('red')) {
-        score += 12;
+        score += 10;
       } else {
         score -= 18;
       }
@@ -37,87 +56,118 @@ export function computeQuizMatches(switches: SwitchProfile[], answers: QuizAnswe
     const bf = sw.bottomOutForce;
     if (answers.weightClass !== 'any') {
       if (answers.weightClass === 'feather' && bf <= 52) {
-        score += 13;
-        reasons.push(`Feather-light ${bf}g spring prevents finger fatigue`);
-      } else if (answers.weightClass === 'light' && bf > 50 && bf <= 59) {
         score += 12;
+        reasons.push(`Feather-light ${bf}g spring prevents fatigue`);
+      } else if (answers.weightClass === 'light' && bf > 50 && bf <= 59) {
+        score += 11;
         reasons.push(`Nimble ${bf}g light bottom-out`);
       } else if (answers.weightClass === 'medium' && bf > 58 && bf <= 66) {
-        score += 12;
+        score += 11;
         reasons.push(`Balanced ${bf}g daily-driver spring`);
       } else if (answers.weightClass === 'heavy' && bf > 65) {
-        score += 13;
+        score += 12;
         reasons.push(`Substantial ${bf}g heavy return cushion`);
       } else {
         score -= 6;
       }
     }
 
+    if (answers.travelStyle === 'short-pole') {
+      if (sw.totalTravel <= 3.6) { score += 10; reasons.push(`Snappy ${sw.totalTravel.toFixed(1)}mm short-pole bottom-out`); }
+      else if (sw.totalTravel >= 3.9) score -= 4;
+    } else if (answers.travelStyle === 'standard') {
+      if (sw.totalTravel >= 3.8) { score += 9; reasons.push(`Full ${sw.totalTravel.toFixed(1)}mm cushioned stroke`); }
+      else if (sw.totalTravel <= 3.5) score -= 4;
+    } else if (answers.travelStyle === 'speed') {
+      if (sw.preTravel <= 1.6) { score += 11; reasons.push(`Hair-trigger ${sw.preTravel.toFixed(1)}mm early actuation`); }
+      else if (sw.preTravel >= 2.1) score -= 5;
+    }
+
+    if (answers.sessionUse === 'marathon' && (ratings.comfort ?? 70) >= 76 && (ratings.smoothness ?? 70) >= 74) {
+      score += 8;
+      reasons.push(`Built for marathon sessions (${ratings.comfort ?? 76}/100 comfort)`);
+    } else if (answers.sessionUse === 'burst-gaming' && (ratings.speed ?? 70) >= 76 && sw.preTravel <= 1.95) {
+      score += 9;
+      reasons.push(`Fast rebound for rapid gaming inputs`);
+    } else if (answers.sessionUse === 'precision-cadence' && ((ratings.control ?? 70) >= 76 || sw.type === 'tactile' || bf >= 62)) {
+      score += 8;
+      reasons.push(`High keypress control curbs accidental typos`);
+    } else if (answers.sessionUse === 'mixed-work' && ratings.overall >= 76) {
+      score += 5;
+    }
+
     const housingText = `${sw.topHousing} ${sw.bottomHousing} ${sw.stemMaterial}`.toLowerCase();
     if (answers.materialPref === 'nylon' && (housingText.includes('nylon') || housingText.includes('pa66'))) {
-      score += 11;
+      score += 9;
       reasons.push(`Warm ${sw.bottomHousing} housing polymer`);
     } else if (answers.materialPref === 'long-pole' && (sw.totalTravel <= 3.7 || /long-pole|pom|ly/.test(housingText))) {
-      score += 11;
-      reasons.push(`Crisp ${sw.totalTravel.toFixed(1)}mm / ${sw.stemMaterial} bottom-out projection`);
-    } else if (answers.materialPref === 'balanced' && /polycarbonate|pc|upe/.test(housingText)) {
       score += 9;
-      reasons.push(`Clean ${sw.topHousing} / ${sw.bottomHousing} blend`);
+      reasons.push(`Crisp ${sw.stemMaterial} stem projection`);
+    } else if (answers.materialPref === 'balanced' && /polycarbonate|pc|upe/.test(housingText)) {
+      score += 8;
+      reasons.push(`Balanced ${sw.topHousing} / ${sw.bottomHousing} blend`);
+    }
+
+    if (answers.boardContext === 'rigid-top') {
+      if (sw.acousticSignature.pingFactor <= 0.16 && (sw.factoryLubed || housingText.includes('nylon'))) {
+        score += 8;
+        reasons.push('Low-ping body tames stiff top/brass chassis');
+      } else if (sw.acousticSignature.pingFactor > 0.25) score -= 6;
+    } else if (answers.boardContext === 'flex-gasket' && (sw.soundProfile === 'marbly' || sw.soundProfile === 'creamy' || sw.totalTravel <= 3.7)) {
+      score += 6;
+    } else if (answers.boardContext === 'unknown-stock' && (sw.mountPins === '5-pin' || sw.factoryLubed)) {
+      score += 6;
     }
 
     if (answers.environment === 'office') {
-      if (sw.type === 'silent') {
-        score += 24;
-        reasons.push('Dampened rails ideal for shared spaces');
-      } else if (sw.type === 'clicky') score -= 32;
-      else if (sw.acousticSignature.thockBias > 0.7) score += 6;
+      if (sw.type === 'silent') { score += 22; reasons.push('Dampened rails ideal for shared spaces'); }
+      else if (sw.type === 'clicky') score -= 34;
+      else if (sw.acousticSignature.thockBias > 0.7) score += 5;
     } else if (answers.environment === 'streamer') {
       if (sw.type === 'clicky') score -= 18;
       else if (sw.acousticSignature.pingFactor <= 0.15 && sw.acousticSignature.fundamentalHz <= 265) {
-        score += 10;
+        score += 8;
         reasons.push('Low metallic ping keeps open mics clean');
       }
     } else if (answers.environment === 'gaming' && sw.type === 'linear' && sw.preTravel <= 2.0 && bf <= 63) {
-      score += 14;
+      score += 10;
       reasons.push('Fast linear return for rapid actuation');
     } else if (answers.environment === 'studio' && ['thock', 'marbly', 'clack'].includes(sw.soundProfile)) {
-      score += 8;
+      score += 6;
     }
 
-    let suggestedModName: string | undefined;
-    let suggestedMods: Partial<ModRackState> | undefined;
     if (answers.modPreference === 'stock') {
-      if (sw.factoryLubed) {
-        score += 12;
-        reasons.push('Factory-lubed and ready straight out of the box');
-      } else score -= 6;
-      suggestedModName = 'Stock Reference';
-      suggestedMods = BUILT_IN_MOD_PRESETS[0].mods;
-    } else if (answers.modPreference === 'light-tune') {
-      suggestedModName = 'Lightly Tuned Clean';
-      suggestedMods = { ...DEFAULT_MOD_RACK, lube205g0: sw.type === 'tactile' ? 45 : 65, tapeMod: 1, caseFoam: 60, plateMaterial: 'fr4' };
-      if (sw.factoryLubed) score += 6;
-    } else {
-      if (answers.soundGoal === 'marbly' || answers.soundGoal === 'creamy') {
-        suggestedModName = 'PE Foam + Tape Marbly';
-        suggestedMods = BUILT_IN_MOD_PRESETS[1].mods;
-      } else if (answers.soundGoal === 'thock') {
-        suggestedModName = 'Deep Thock Build';
-        suggestedMods = BUILT_IN_MOD_PRESETS[2].mods;
-      } else if (answers.soundGoal === 'clack' || answers.soundGoal === 'crisp') {
-        suggestedModName = 'No-Foam Brass Clack';
-        suggestedMods = BUILT_IN_MOD_PRESETS[3].mods;
-      }
-      if (!sw.factoryLubed && sw.acousticSignature.scratchFactor > 0.15) reasons.push('Responds dramatically to Krytox 205g0 & films');
+      if (sw.factoryLubed) { score += 10; reasons.push('Clean factory lube ready out of the box'); }
+      else score -= 6;
+    } else if (answers.modPreference === 'light-tune' && sw.factoryLubed) {
+      score += 5;
+    } else if (answers.modPreference === 'mod-friendly' && !sw.factoryLubed && sw.acousticSignature.scratchFactor > 0.15) {
+      reasons.push('Responds dramatically to Krytox 205g0 & films');
     }
 
-    if (sw.communityScore && sw.communityScore >= 70) {
-      score += Math.round((sw.communityScore - 70) / 5);
-      reasons.push(`Highly rated in community scorecards (${sw.communityScore}/100)`);
+    if (answers.budgetStance === 'budget') {
+      if (costTier.tier <= 2) { score += 9; reasons.push(`High value (${costTier.symbols} ${costTier.label} tier)`); }
+      else if (costTier.tier >= 4) score -= 10;
+    } else if (answers.budgetStance === 'balanced') {
+      if (costTier.tier === 2 || costTier.tier === 3) score += 6;
+      else if (costTier.tier === 5) score -= 5;
+    } else if (answers.budgetStance === 'no-limit' && (costTier.tier >= 3 || ratings.overall >= 82)) {
+      score += 7;
     }
+
+    if (sw.communityScore && sw.communityScore >= 70) score += Math.round((sw.communityScore - 70) / 5);
+    else if (ratings.overall >= 80) score += Math.round((ratings.overall - 76) / 4);
+
     if (reasons.length === 0) reasons.push(`${sw.stemMaterial} stem inside ${sw.bottomHousing} housing`);
+    const { name: suggestedModName, mods: suggestedMods } = getSuggestedModPair(sw, answers);
 
-    return { switchProfile: sw, score: Math.max(32, Math.min(99, Math.round(score))), reasons: reasons.slice(0, 3), suggestedModName, suggestedMods };
+    return {
+      switchProfile: sw,
+      score: Math.max(30, Math.min(99, Math.round(score))),
+      reasons: reasons.slice(0, 3),
+      suggestedModName,
+      suggestedMods,
+    };
   });
 
   return scored.sort((a, b) => b.score - a.score);

@@ -47,16 +47,16 @@ export function SwitchPickerFilters({
   onSortChange,
 }: SwitchPickerFiltersProps) {
   return (
-    <div className="space-y-3 pb-3 border-b border-line">
-      <div className="flex flex-col sm:flex-row gap-2.5">
-        <div className="relative flex-1">
+    <div className="space-y-3 pb-3 border-b border-line min-w-0">
+      <div className="flex flex-col sm:flex-row gap-2.5 min-w-0">
+        <div className="relative flex-1 min-w-0">
           <Search className="w-3.5 h-3.5 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="Search by switch name, brand, stem, or housing..."
-            className="w-full pl-8 pr-8 py-2 text-base sm:text-xs bg-canvas border border-line-strong rounded-md text-ink placeholder:text-subtle focus:outline-none focus:border-[#F59E0B]"
+            className="w-full min-w-0 pl-8 pr-8 py-2 text-base sm:text-xs bg-canvas border border-line-strong rounded-md text-ink placeholder:text-subtle focus:outline-none focus:border-[#F59E0B]"
           />
           {query && (
             <button
@@ -74,7 +74,7 @@ export function SwitchPickerFilters({
           aria-label="Sort switches"
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as PickerSortOption)}
-          className="px-3 py-2 text-base sm:text-xs bg-canvas border border-line-strong rounded-md text-ink-3 focus:outline-none focus:border-[#F59E0B]"
+          className="w-full sm:w-auto max-w-full min-w-0 px-3 py-2 text-base sm:text-xs bg-canvas border border-line-strong rounded-md text-ink-3 focus:outline-none focus:border-[#F59E0B]"
         >
           <option value="featured">Sort: Default Order</option>
           <option value="weight-light">Sort: Lightest → Heaviest</option>
@@ -83,8 +83,8 @@ export function SwitchPickerFilters({
         </select>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-1 p-1 rounded-md bg-canvas border border-line overflow-x-auto no-scrollbar max-w-full">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-1 p-1 rounded-md bg-canvas border border-line max-w-full">
           {TYPE_TABS.map((tab) => {
             const count = tab.id === 'all' ? switches.length : switches.filter((s) => s.type === tab.id).length;
             const active = typeFilter === tab.id;
@@ -93,7 +93,7 @@ export function SwitchPickerFilters({
                 key={tab.id}
                 type="button"
                 onClick={() => onTypeChange(tab.id)}
-                className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                className={`px-2 sm:px-2.5 py-1.5 sm:py-1 text-[11px] sm:text-xs font-medium rounded transition-colors whitespace-nowrap tabular-nums ${
                   active ? 'bg-[#F59E0B] text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'
                 }`}
               >
@@ -103,13 +103,13 @@ export function SwitchPickerFilters({
           })}
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-1 max-w-full">
           {SOUND_FILTERS.map((sf) => (
             <button
               key={sf.id}
               type="button"
               onClick={() => onSoundChange(sf.id)}
-              className={`px-2.5 py-1.5 sm:px-2 sm:py-1 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2 sm:px-2.5 py-1 text-[11px] font-medium rounded border transition-colors whitespace-nowrap ${
                 soundFilter === sf.id
                   ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint'
                   : 'border-line bg-canvas text-muted hover:text-ink'

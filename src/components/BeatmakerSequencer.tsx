@@ -38,17 +38,17 @@ export function BeatmakerSequencer({
   const displaySteps = viewAllBars ? stepCount : Math.min(16, stepCount - startStep);
 
   return (
-    <div className="p-3 rounded-md bg-canvas border border-line space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="p-3 rounded-md bg-canvas border border-line space-y-3 min-w-0 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto min-w-0 max-w-full">
           <button
             type="button"
             onClick={onTogglePlay}
-            className={`px-3 py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               playingSeq ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint' : 'border-[#F59E0B]/60 bg-[#F59E0B]/15 text-amber-tint'
             }`}
           >
-            {playingSeq ? <Square className="w-3 h-3" fill="currentColor" /> : <Play className="w-3 h-3" fill="currentColor" />}
+            {playingSeq ? <Square className="w-3 h-3 shrink-0" fill="currentColor" /> : <Play className="w-3 h-3 shrink-0" fill="currentColor" />}
             {playingSeq ? 'Stop Groove' : `Play ${stepCount}-Step Groove`}
           </button>
 
@@ -56,14 +56,14 @@ export function BeatmakerSequencer({
             aria-label="Load starter beat pattern"
             value={grooveId}
             onChange={(e) => { setSelectedBar(0); onSelectGroove(e.target.value); }}
-            className="px-2 py-1.5 text-base sm:text-xs rounded border border-line bg-surface text-ink"
+            className="w-full sm:w-auto max-w-full min-w-0 px-2 py-1.5 min-h-[38px] sm:min-h-0 text-base sm:text-xs rounded border border-line bg-surface text-ink truncate"
           >
             {STARTER_GROOVES.map((g) => (
               <option key={g.id} value={g.id}>{g.name} · {g.genre} ({g.bpm} BPM)</option>
             ))}
           </select>
 
-          <div className="flex items-center rounded border border-line bg-surface p-0.5 text-xs font-mono">
+          <div className="flex items-center rounded border border-line bg-surface p-0.5 text-xs font-mono shrink-0 max-w-full">
             <button
               type="button"
               disabled={stepCount <= MIN_BEATMAKER_STEPS}
@@ -103,24 +103,24 @@ export function BeatmakerSequencer({
               }
             }}
             title="Duplicate this bar into the next bar (extends timeline if needed)"
-            className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs rounded border border-line bg-surface text-ink-2 hover:border-[#06B6D4] flex items-center gap-1 disabled:opacity-40 whitespace-nowrap"
+            className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs rounded border border-line bg-surface text-ink-2 hover:border-[#06B6D4] flex items-center gap-1 disabled:opacity-40 whitespace-nowrap shrink-0"
           >
-            <Copy className="w-3 h-3 text-cyan-accent" /> Dup Bar
+            <Copy className="w-3 h-3 text-cyan-accent shrink-0" /> Dup Bar
           </button>
 
           <button
             type="button"
             onClick={onClear}
-            className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs rounded border border-line bg-surface text-muted hover:text-ink flex items-center gap-1"
+            className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs rounded border border-line bg-surface text-muted hover:text-ink flex items-center gap-1 whitespace-nowrap shrink-0"
           >
-            <Trash2 className="w-3 h-3" /> Clear
+            <Trash2 className="w-3 h-3 shrink-0" /> Clear
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono tabular-nums">
-          <span className="text-muted">BPM</span>
-          <input type="range" min={60} max={185} value={bpm} onChange={(e) => onChangeBpm(Number(e.target.value))} className="studio-slider w-24" />
-          <span className="text-ink w-8">{bpm}</span>
+        <div className="flex items-center gap-2 text-xs font-mono tabular-nums w-full sm:w-auto min-w-0">
+          <span className="text-muted shrink-0">BPM</span>
+          <input type="range" min={60} max={185} value={bpm} onChange={(e) => onChangeBpm(Number(e.target.value))} className="studio-slider flex-1 sm:flex-none sm:w-24 min-w-0" />
+          <span className="text-ink w-8 shrink-0 text-right">{bpm}</span>
         </div>
       </div>
 
@@ -132,10 +132,10 @@ export function BeatmakerSequencer({
         onToggleFollow={() => setFollowPlayhead((f) => !f)}
       />
 
-      <div className="overflow-x-auto studio-scroll pb-1">
-        <div style={{ minWidth: viewAllBars ? `${Math.max(540, stepCount * 28)}px` : '520px' }} className="space-y-1.5">
+      <div className="w-full max-w-full overflow-x-auto studio-scroll pb-1">
+        <div style={{ minWidth: viewAllBars ? `${Math.max(520, stepCount * 28)}px` : '440px' }} className="space-y-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="w-24 shrink-0 text-[10px] font-mono text-subtle">{viewAllBars ? `1–${stepCount}` : `Bar ${activeBar + 1}`}</span>
+            <span className="w-20 sm:w-24 shrink-0 text-[10px] font-mono text-subtle">{viewAllBars ? `1–${stepCount}` : `Bar ${activeBar + 1}`}</span>
             <div className="grid gap-1 flex-1" style={{ gridTemplateColumns: `repeat(${displaySteps}, minmax(0, 1fr))` }}>
               {Array.from({ length: displaySteps }, (_, i) => {
                 const absStep = startStep + i;
@@ -150,7 +150,7 @@ export function BeatmakerSequencer({
 
           {visiblePads.map((pad, rowIdx) => (
             <div key={pad.slot} className="flex items-center gap-1.5">
-              <span className="w-24 text-[11px] font-mono text-muted truncate shrink-0">[{pad.slot}] {pad.drumRole.split(' ')[0]}</span>
+              <span className="w-20 sm:w-24 text-[11px] font-mono text-muted truncate shrink-0">[{pad.slot}] {pad.drumRole.split(' ')[0]}</span>
               <div className="grid gap-1 flex-1" style={{ gridTemplateColumns: `repeat(${displaySteps}, minmax(0, 1fr))` }}>
                 {Array.from({ length: displaySteps }, (_, i) => {
                   const absStep = startStep + i;

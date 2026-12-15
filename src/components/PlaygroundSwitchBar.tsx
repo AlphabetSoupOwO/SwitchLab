@@ -13,6 +13,7 @@ interface PlaygroundSwitchBarProps {
   activeSwitch: SwitchProfile;
   mods: ModRackState;
   complexity: ComplexityLevel;
+  showCostPredictor?: boolean;
   autoCycle: boolean;
   onToggleAutoCycle: () => void;
   onSelectSwitch: (id: string) => void;
@@ -29,7 +30,7 @@ interface PlaygroundSwitchBarProps {
 type PickerTarget = { mode: 'add' } | { mode: 'swap'; replaceId: string } | null;
 
 export function PlaygroundSwitchBar({
-  switches, compareSwitches, activeSwitch, mods, complexity, autoCycle, onToggleAutoCycle,
+  switches, compareSwitches, activeSwitch, mods, complexity, showCostPredictor = false, autoCycle, onToggleAutoCycle,
   onSelectSwitch, onAddCompareSwitch, onSwapCompareSwitch, onRemoveCompareSwitch,
   onRandomMix, onApplyMods, onToggleBypass, onAudition, onTypingBurst,
 }: PlaygroundSwitchBarProps) {
@@ -66,34 +67,34 @@ export function PlaygroundSwitchBar({
 
   return (
     <>
-      <div className="p-3 rounded-md bg-canvas border border-line space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="text-xs font-semibold text-ink flex items-center gap-2 min-w-0">
+      <div className="p-3 rounded-md bg-canvas border border-line space-y-3 min-w-0">
+        <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-2.5 min-w-0">
+          <div className="text-xs font-semibold text-ink flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
             <span>Switch Comparison Bank ({compareSwitches.length}/6)</span>
             <span className="font-mono text-[11px] font-normal text-muted hidden md:inline">
               Click any slot or press Alt+1–{compareSwitches.length} while typing
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:flex-wrap shrink-0">
-            <button type="button" onClick={playAllSlots} className={`px-2.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium rounded border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${playingSlotId ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint' : 'border-line-strong bg-surface text-ink hover:border-[#06B6D4]'}`}>
-              {playingSlotId ? <Square className="w-3 h-3" fill="currentColor" /> : <ListMusic className="w-3.5 h-3.5 text-cyan-accent" />}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full @2xl/workspace:w-auto min-w-0 max-w-full">
+            <button type="button" onClick={playAllSlots} className={`flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${playingSlotId ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint' : 'border-line-strong bg-surface text-ink hover:border-[#06B6D4]'}`}>
+              {playingSlotId ? <Square className="w-3 h-3 shrink-0" fill="currentColor" /> : <ListMusic className="w-3.5 h-3.5 text-cyan-accent shrink-0" />}
               {playingSlotId ? 'Stop Tour' : `Hear All (${compareSwitches.length})`}
             </button>
-            <button type="button" onClick={onToggleAutoCycle} title="Automatically cycle through your loaded switches at each sentence during Auto-Type" className={`px-2.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium rounded border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${autoCycle ? 'border-[#06B6D4]/70 bg-[#06B6D4]/15 text-cyan-tint' : 'border-line-strong bg-surface text-ink-3 hover:border-line-strong hover:text-ink'}`}>
-              <RefreshCw className="w-3 h-3" />
+            <button type="button" onClick={onToggleAutoCycle} title="Automatically cycle through your loaded switches at each sentence during Auto-Type" className={`flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${autoCycle ? 'border-[#06B6D4]/70 bg-[#06B6D4]/15 text-cyan-tint' : 'border-line-strong bg-surface text-ink-3 hover:border-line-strong hover:text-ink'}`}>
+              <RefreshCw className="w-3 h-3 shrink-0" />
               Auto-Cycle
             </button>
-            <button type="button" onClick={onToggleBypass} className={`px-2.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium rounded border flex items-center justify-center transition-colors whitespace-nowrap ${mods.bypassed ? 'border-line-strong bg-surface text-ink-3 hover:border-line-strong hover:text-ink' : 'border-[#F59E0B]/60 bg-[#F59E0B]/15 text-amber-tint'}`}>
+            <button type="button" onClick={onToggleBypass} className={`flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border flex items-center justify-center transition-colors whitespace-nowrap ${mods.bypassed ? 'border-line-strong bg-surface text-ink-3 hover:border-line-strong hover:text-ink' : 'border-[#F59E0B]/60 bg-[#F59E0B]/15 text-amber-tint'}`}>
               {mods.bypassed ? 'Stock Sound' : 'Mods Active'}
             </button>
             <RandomMixControl onRandomize={onRandomMix} label="Random Mix" />
             {complexity === 'simple' && isSingleSwitch && onApplyMods && (
-              <WildModFlavorButton activeSwitch={activeSwitch} onApplyMods={onApplyMods} className="px-2.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded border border-[#06B6D4]/55 bg-[#06B6D4]/12 text-cyan-tint hover:bg-[#06B6D4]/22 flex items-center justify-center gap-1.5 whitespace-nowrap" />
+              <WildModFlavorButton activeSwitch={activeSwitch} onApplyMods={onApplyMods} className="flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border border-[#06B6D4]/55 bg-[#06B6D4]/12 text-cyan-tint hover:bg-[#06B6D4]/22 flex items-center justify-center gap-1.5 whitespace-nowrap" />
             )}
             {compareSwitches.length < 6 && (
-              <button type="button" onClick={() => setPickerTarget({ mode: 'add' })} className={`${complexity === 'simple' && isSingleSwitch ? '' : 'col-span-2 sm:col-span-1 '}px-2.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded border border-[#F59E0B]/60 bg-[#F59E0B]/12 text-amber-tint hover:bg-[#F59E0B]/20 flex items-center justify-center gap-1 whitespace-nowrap`}>
-                <Plus className="w-3.5 h-3.5" />
+              <button type="button" onClick={() => setPickerTarget({ mode: 'add' })} className="flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border border-[#F59E0B]/60 bg-[#F59E0B]/12 text-amber-tint hover:bg-[#F59E0B]/20 flex items-center justify-center gap-1 whitespace-nowrap">
+                <Plus className="w-3.5 h-3.5 shrink-0" />
                 Add Switch
               </button>
             )}
@@ -102,6 +103,7 @@ export function PlaygroundSwitchBar({
 
         <PlaygroundCompareGrid
           compareSwitches={compareSwitches} activeSwitchId={activeSwitch.id} playingSlotId={playingSlotId} mods={mods}
+          showCostPredictor={showCostPredictor}
           onSelectSwitch={onSelectSwitch} onSwapSlot={(replaceId) => setPickerTarget({ mode: 'swap', replaceId })}
           onRemoveSlot={onRemoveCompareSwitch} onOpenAdd={() => setPickerTarget({ mode: 'add' })}
           onAudition={onAudition} onTypingBurst={onTypingBurst}
@@ -117,6 +119,7 @@ export function PlaygroundSwitchBar({
         title={pickerTarget?.mode === 'swap' ? 'Swap Comparison Slot' : `Add Switch to Playground (${compareSwitches.length}/6)`}
         subtitle="Compare up to 6 switches side-by-side while typing or running Auto-Type."
         switches={switches} selectedSwitchId={pickerSelectedId} mods={mods}
+        showCostPredictor={showCostPredictor}
         onSelect={(nextId) => {
           if (pickerTarget?.mode === 'swap') onSwapCompareSwitch(pickerTarget.replaceId, nextId);
           else onAddCompareSwitch(nextId);

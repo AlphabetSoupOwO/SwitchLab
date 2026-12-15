@@ -22,13 +22,13 @@ export function RepositoryPageBar({
   if (totalItems === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface border border-line text-xs">
-      <div className="flex flex-wrap items-center gap-2 min-w-0">
-        <BookOpen className="w-3.5 h-3.5 text-amber-accent shrink-0" />
-        <span className="font-mono tabular-nums text-ink font-medium whitespace-nowrap">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface border border-line text-xs min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+        <span className="flex items-center gap-1.5 font-mono tabular-nums text-ink font-medium whitespace-nowrap">
+          <BookOpen className="w-3.5 h-3.5 text-amber-accent shrink-0" />
           Page {currentPage} of {totalPages}
         </span>
-        <span className="text-subtle" aria-hidden="true">·</span>
+        <span className="text-subtle hidden min-[400px]:inline" aria-hidden="true">·</span>
         <span className="font-mono tabular-nums text-muted whitespace-nowrap">
           {startIndex + 1}–{endIndex} of {totalItems} switches
         </span>
@@ -43,7 +43,7 @@ export function RepositoryPageBar({
         )}
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 max-w-full">
         {!isSimple && (
           <div className="flex items-center gap-1 p-0.5 rounded bg-canvas border border-line" role="group" aria-label="Switches per page">
             {([12, 24, 48] as PageSizeOption[]).map((size) => (

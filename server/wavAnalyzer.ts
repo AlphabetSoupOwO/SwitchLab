@@ -1,7 +1,7 @@
 import { analyzePcmDetailed } from '../src/audio/pcmSignalMath.ts';
 import type { AcousticSignature, AcousticTelemetry, SwitchType } from '../src/types/switch.ts';
 import { toCdnUrl } from '../src/utils/cdnUrl.ts';
-import { validateExternalHttpsUrl } from './security.ts';
+import { fetchBytesSafe } from './security.ts';
 
 function decodeWavBuffer(buf: Buffer): { samples: Float32Array; sampleRate: number } | null {
   if (buf.length < 44 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') return null;
@@ -54,23 +54,14 @@ export async function analyzeRemoteWavDetailed(
 ): Promise<{ signature: AcousticSignature; telemetry: AcousticTelemetry } | null> {
   const safeUrl = toCdnUrl(url);
   if (!/\.wav(\?|$)/i.test(safeUrl)) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4500);
   try {
-    validateExternalHttpsUrl(safeUrl);
-    const res = await fetch(safeUrl, { signal: controller.signal, headers: { 'User-Agent': 'SwitchLab-Analyzer/1.0' } });
-    if (!res.ok) return null;
-    const contentLen = Number(res.headers.get('content-length') || 0);
-    if (contentLen > 1.8 * 1024 * 1024) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 1.8 * 1024 * 1024) return null;
+    const { bytes } = await fetchBytesSafe(safeUrl, 1.8 * 1024 * 1024, 'audio/wav,audio/*,*/*', 4500, 'SwitchLab-Analyzer/1.0');
+    const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const decoded = decodeWavBuffer(buf);
     if (!decoded) return null;
     return analyzePcmDetailed(decoded.samples, decoded.sampleRate, type, 'measured-wav');
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

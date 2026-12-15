@@ -1,12 +1,16 @@
 import { Check, Volume2 } from 'lucide-react';
 import type { SwitchProfile } from '../../types/switch';
+import { estimateSwitchCostTier } from '../../utils/costPredictor';
+import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { CostTierBadge } from '../CostTierBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 
 interface SwitchPickerCardProps {
   sw: SwitchProfile;
   isSelected: boolean;
   sourceNote?: string;
+  showCostPredictor?: boolean;
   onSelect: () => void;
   onPreviewSound: () => void;
 }
@@ -15,26 +19,29 @@ export function SwitchPickerCard({
   sw,
   isSelected,
   sourceNote,
+  showCostPredictor = false,
   onSelect,
   onPreviewSound,
 }: SwitchPickerCardProps) {
   const quick = getSwitchQuickSummary(sw);
+  const bestScraper = scoreSwitchCandidate(sw);
+  const costTier = showCostPredictor ? estimateSwitchCostTier(sw) : null;
 
   return (
     <div
-      className={`rounded-lg border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
+      className={`rounded-lg border p-3.5 flex flex-col justify-between gap-3 transition-colors min-w-0 ${
         isSelected
           ? 'bg-surface-active border-[#F59E0B]'
           : 'bg-canvas border-line hover:border-line-strong'
       }`}
     >
-      <div className="space-y-2.5">
-        <div className="flex items-start gap-3">
+      <div className="space-y-2.5 min-w-0">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="p-1.5 rounded bg-surface border border-line shrink-0">
             <SwitchGlyph sw={sw} size={40} detailed />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-2 min-w-0">
               <h4 className="text-sm font-bold text-ink leading-snug line-clamp-2 break-words" title={sw.name}>
                 {sw.name}
               </h4>
@@ -48,6 +55,14 @@ export function SwitchPickerCard({
               <span className="capitalize text-cyan-accent font-medium">{sw.soundProfile}</span>
               <span aria-hidden="true">·</span>
               <span>{quick.feelBadge}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-[10px] text-subtle">{bestScraper.label}</span>
+              {costTier && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <CostTierBadge cost={costTier} showLabel={false} />
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -79,7 +94,7 @@ export function SwitchPickerCard({
         )}
       </div>
 
-      <div className="flex items-center gap-2 pt-2 border-t border-line">
+      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line min-w-0">
         <button
           type="button"
           onClick={onPreviewSound}

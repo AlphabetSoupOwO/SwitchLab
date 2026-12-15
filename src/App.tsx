@@ -15,6 +15,7 @@ import { useStudioState } from './hooks/useStudioState';
 import { useThemeMode } from './hooks/useThemeMode';
 import { saveShowModRack, saveShowVisualizers } from './utils/storage';
 import { normalizeCompareSlots, syncCompareWithSlots } from './utils/compareSlots';
+import { cullDuplicateSwitches } from './utils/switchDeduplicator';
 import { generateSurpriseModRecipe, pickRandomSwitches } from './utils/surpriseRecipes';
 import type { SurpriseModRecipe } from './data/surpriseModPool';
 import type { SwitchProfile } from './types/switch';
@@ -39,8 +40,19 @@ export default function App() {
   const isDesktop = useIsDesktop(1024);
   const [mobileModOpen, setMobileModOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
-  const { switches, sources, snapshotBuiltAt, syncNotice, handleScrapeSource, handleImportPack } = useCatalogSync(s.setActiveSwitchId);
-  const activeSwitch = useMemo(() => switches.find((sw) => sw.id === s.activeSwitchId) || switches[0], [switches, s.activeSwitchId]);
+  const { switches: rawSwitches, sources, snapshotBuiltAt, syncNotice, handleScrapeSource, handleImportPack } = useCatalogSync(s.setActiveSwitchId);
+  const dedupe = useMemo(() => cullDuplicateSwitches(rawSwitches), [rawSwitches]);
+  const switches = dedupe.switches;
+  const activeSwitch = useMemo(() => {
+    const direct = switches.find((sw) => sw.id === s.activeSwitchId);
+    if (direct) return direct;
+    if (s.complexity === 'advanced') {
+      const rawMatch = rawSwitches.find((sw) => sw.id === s.activeSwitchId);
+      if (rawMatch) return rawMatch;
+    }
+    const redirectedId = dedupe.idRedirectMap.get(s.activeSwitchId);
+    return (redirectedId ? switches.find((sw) => sw.id === redirectedId) : undefined) || switches[0];
+  }, [switches, rawSwitches, dedupe.idRedirectMap, s.activeSwitchId, s.complexity]);
   const audio = useStudioAudio(activeSwitch, s.activeProviderId, s.mods, s.activeTab, s.setActiveSwitchId, s.setActiveProviderId);
 
   const isStudioWorkspace = s.activeTab === 'repository' || s.activeTab === 'compare' || s.activeTab === 'playground';
@@ -75,9 +87,11 @@ export default function App() {
         {isStudioWorkspace && (
           <StudioToolbar
             complexity={s.complexity} showVisualizers={s.showVisualizers} showModRackDrawer={isDesktop ? s.showModRackDrawer : mobileModOpen}
+            showCostPredictor={s.showCostPredictor}
             onSetComplexity={s.handleSetComplexity}
             onToggleVisualizers={() => s.setShowVisualizers((p) => { saveShowVisualizers(!p); return !p; })}
             onToggleModRack={handleToggleModRack}
+            onToggleCostPredictor={s.handleToggleCostPredictor}
             onOpenVisualGuide={s.openVisualGuide} onOpenSources={() => s.setActiveTab('sources')}
           />
         )}
@@ -111,9 +125,9 @@ export default function App() {
               <Suspense fallback={<LazyPanelFallback />}>
                 {s.activeTab === 'repository' && (
                   <RepositorySection
-                    switches={switches} activeSwitch={activeSwitch} activeProviderId={s.activeProviderId} favorites={s.favorites}
+                    switches={switches} rawSwitches={rawSwitches} dedupe={dedupe} activeSwitch={activeSwitch} activeProviderId={s.activeProviderId} favorites={s.favorites}
                     compareSlotAId={s.compare.slotAId} compareSlotBId={s.compare.slotBId} complexity={s.complexity}
-                    mods={s.mods} baselineId={s.baselineId} activeSurprise={s.activeSurprise}
+                    mods={s.mods} baselineId={s.baselineId} activeSurprise={s.activeSurprise} showCostPredictor={s.showCostPredictor}
                     onChangeBaseline={s.handleSetBaseline} onToggleBypass={s.handleToggleBypass}
                     onApplyMods={(nextMods, sw) => {
                       s.setMods(nextMods);
@@ -132,6 +146,15 @@ export default function App() {
                       slots[1] = { ...slots[1], switchId: id };
                       return syncCompareWithSlots(p, slots);
                     })}
+                    onComparePair={(aId, bId) => {
+                      s.setCompare((p) => {
+                        const slots = normalizeCompareSlots(p, switches);
+                        slots[0] = { ...slots[0], switchId: aId };
+                        slots[1] = { ...slots[1], switchId: bId };
+                        return syncCompareWithSlots(p, slots);
+                      });
+                      s.setActiveTab('compare');
+                    }}
                     onSurpriseMe={() => {
                       const randomSw = pickRandomSwitches(switches, 1, [activeSwitch.id])[0] || activeSwitch;
                       applySurpriseRecipe(randomSw, generateSurpriseModRecipe(), false);
@@ -146,13 +169,13 @@ export default function App() {
                 )}
 
                 {s.activeTab === 'compare' && (
-                  <CompareLabView switches={switches} compare={s.compare} mods={s.mods} savedPresets={s.savedPresets} complexity={s.complexity} onUpdateCompare={s.setCompare} onAudition={audio.handleAudition} onTypingBurst={audio.handleTypingBurst} onOpenVisualGuide={s.openVisualGuide} />
+                  <CompareLabView switches={switches} compare={s.compare} mods={s.mods} savedPresets={s.savedPresets} complexity={s.complexity} showCostPredictor={s.showCostPredictor} onUpdateCompare={s.setCompare} onAudition={audio.handleAudition} onTypingBurst={audio.handleTypingBurst} onOpenVisualGuide={s.openVisualGuide} />
                 )}
 
                 {s.activeTab === 'playground' && (
                   <TypingPlaygroundView
                     switches={switches} playgroundIds={s.playgroundIds} activeSwitch={activeSwitch} mods={s.mods} baselineId={s.baselineId}
-                    complexity={s.complexity} onChangeBaseline={s.handleSetBaseline} onToggleBypass={s.handleToggleBypass}
+                    complexity={s.complexity} showCostPredictor={s.showCostPredictor} onChangeBaseline={s.handleSetBaseline} onToggleBypass={s.handleToggleBypass}
                     onSelectSwitch={(id, silent) => {
                       const nextSw = switches.find((sw) => sw.id === id);
                       if (nextSw && !silent) audio.handleAudition(nextSw);
@@ -205,7 +228,8 @@ export default function App() {
               <div className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-[4.25rem] lg:h-[calc(100dvh-5rem)] lg:flex lg:flex-col">
                 <ModulatorRack
                   variant="sidebar"
-                  mods={s.mods} complexity={s.complexity} onChange={s.setMods} savedPresets={s.savedPresets}
+                  activeSwitch={activeSwitch}
+                  mods={s.mods} complexity={s.complexity} showCostPredictor={s.showCostPredictor} onChange={s.setMods} savedPresets={s.savedPresets}
                   onSavePreset={(name) => s.handleSavePreset(name)} onDeletePreset={s.handleDeletePreset}
                   onTestSound={() => audio.handleAudition(activeSwitch)}
                   onTestSpacebar={() => acousticEngine.playAuditionCycle(activeSwitch, s.mods, audio.getProviderFor(activeSwitch), 'space')}
@@ -218,8 +242,8 @@ export default function App() {
       </main>
 
       <MobileModSheet
-        open={isStudioWorkspace && !isDesktop && mobileModOpen} activeSwitchName={activeSwitch.name}
-        mods={s.mods} complexity={s.complexity} savedPresets={s.savedPresets}
+        open={isStudioWorkspace && !isDesktop && mobileModOpen} activeSwitchName={activeSwitch.name} activeSwitch={activeSwitch}
+        mods={s.mods} complexity={s.complexity} showCostPredictor={s.showCostPredictor} savedPresets={s.savedPresets}
         onClose={() => setMobileModOpen(false)} onChange={s.setMods}
         onSavePreset={(name) => s.handleSavePreset(name)} onDeletePreset={s.handleDeletePreset}
         onTestSound={() => audio.handleAudition(activeSwitch)}

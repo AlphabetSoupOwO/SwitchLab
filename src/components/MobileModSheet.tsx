@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 import { Sliders, Volume2, X } from 'lucide-react';
-import type { ComplexityLevel, ModRackState, SavedModPreset } from '../types/switch';
+import type { ComplexityLevel, ModRackState, SavedModPreset, SwitchProfile } from '../types/switch';
 import type { VisualDemoTopic } from './FeatureVisualDemos';
 import { ModulatorRack } from './ModulatorRack';
 
 interface MobileModSheetProps {
   open: boolean;
   activeSwitchName: string;
+  activeSwitch?: SwitchProfile;
   mods: ModRackState;
   complexity: ComplexityLevel;
+  showCostPredictor?: boolean;
   savedPresets: SavedModPreset[];
   onClose: () => void;
   onChange: (next: ModRackState) => void;
@@ -22,8 +24,10 @@ interface MobileModSheetProps {
 export function MobileModSheet({
   open,
   activeSwitchName,
+  activeSwitch,
   mods,
   complexity,
+  showCostPredictor = false,
   savedPresets,
   onClose,
   onChange,
@@ -75,8 +79,10 @@ export function MobileModSheet({
         <div className="flex-1 overflow-y-auto studio-scroll p-4">
           <ModulatorRack
             variant="sheet"
+            activeSwitch={activeSwitch}
             mods={mods}
             complexity={complexity}
+            showCostPredictor={showCostPredictor}
             onChange={onChange}
             savedPresets={savedPresets}
             onSavePreset={onSavePreset}

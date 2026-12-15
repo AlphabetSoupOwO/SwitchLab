@@ -38,7 +38,7 @@ export function SwitchCrossSectionSvg({
   const clickBarPath = isClickSnap ? 'M64 138 Q80 148 97 127' : 'M64 138 L94 138';
 
   return (
-    <svg viewBox="0 0 220 220" className="w-full h-full overflow-visible">
+    <svg viewBox="0 0 220 220" className="w-full h-full overflow-visible pointer-events-none select-none" aria-hidden="true">
       <path d="M42 126 L178 126 L170 184 L50 184 Z" fill={sw.colors.bottomHousing} fillOpacity={sw.colors.housingOpacity} stroke={housingStroke} strokeWidth="1.5" />
       <rect x="106" y="184" width="8" height="16" rx="2" fill="#64748B" />
       <rect x="64" y="184" width="4" height="14" rx="1" fill="#D97706" />
@@ -92,6 +92,7 @@ export function SwitchCrossSectionSvg({
           transform: `translateY(${stemOffsetPx}px)${isClickSnap ? ' rotate(-0.8deg)' : ''}`,
           transformOrigin: '110px 90px',
           transition: stemTransition,
+          willChange: 'transform',
         }}
       >
         <rect x="92" y="62" width="36" height="68" rx="3" fill={sw.colors.stem} stroke={stemStroke} strokeWidth="1.2" />

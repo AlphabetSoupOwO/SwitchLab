@@ -26,7 +26,7 @@ export function QuizQuestionStage({
 
   return (
     <div className="pt-5 space-y-5">
-      <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-6 gap-1.5">
+      <div className="grid grid-cols-2 min-[420px]:grid-cols-5 gap-1.5">
         {steps.map((st, idx) => (
           <button
             key={st.key}

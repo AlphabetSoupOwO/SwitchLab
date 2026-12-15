@@ -21,14 +21,14 @@ export function PhasesSlowMoDemo() {
   const springScale = 1 - active.offset / 68;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div className="space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-xs font-semibold text-ink">4 Acoustic Phases (Slow-Motion)</span>
           <button
             type="button"
             onClick={toggleAuto}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 transition-colors ${
+            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
               autoState
                 ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent'
                 : 'border-line bg-canvas text-muted hover:text-ink'
@@ -39,7 +39,7 @@ export function PhasesSlowMoDemo() {
           </button>
         </div>
 
-        <button type="button" onClick={() => playDemoWithMods({}, 'kailh-box-jade')} className="px-2.5 py-1 text-xs rounded bg-panel border border-line-strong text-amber-accent hover:border-amber-accent flex items-center gap-1 font-medium">
+        <button type="button" onClick={() => playDemoWithMods({}, 'kailh-box-jade')} className="px-2.5 py-1 text-xs rounded bg-panel border border-line-strong text-amber-accent hover:border-amber-accent flex items-center gap-1 font-medium whitespace-nowrap shrink-0">
           <Volume2 className="w-3.5 h-3.5" /> Hear Click + Bottom-Out
         </button>
       </div>
@@ -60,8 +60,8 @@ export function PhasesSlowMoDemo() {
         ))}
       </div>
 
-      <div className="bg-canvas border border-line rounded-md p-3 flex items-center gap-4">
-        <svg viewBox="0 0 116 94" className="w-26 h-22 shrink-0">
+      <div className="bg-canvas border border-line rounded-md p-3 flex flex-col min-[380px]:flex-row items-center gap-3 sm:gap-4 min-w-0">
+        <svg viewBox="0 0 116 94" className="w-24 sm:w-26 h-20 sm:h-22 shrink-0">
           <rect x="20" y="36" width="76" height="46" rx="3" fill={isDark ? '#1F242B' : '#334155'} stroke="var(--studio-border-strong)" />
           <g transform={`translate(58, 78) scale(1, ${springScale}) translate(-58, -78)`} style={{ transition: 'transform 220ms ease' }}>
             <path d="M51 78 L65 72 L51 66 L65 60 L51 54 L65 48 L58 43" fill="none" stroke={isDark ? '#94A3B8' : '#CBD5E1'} strokeWidth="1.8" strokeLinejoin="round" />
@@ -73,7 +73,7 @@ export function PhasesSlowMoDemo() {
             <rect x="30" y="4" width="56" height="10" rx="2" fill={isDark ? '#475569' : '#64748B'} />
           </g>
         </svg>
-        <div className="space-y-1 text-xs">
+        <div className="space-y-1 text-xs min-w-0 w-full">
           <div className="font-semibold" style={{ color: activeColor }}>{active.title}</div>
           <p className="text-muted leading-relaxed">{active.desc}</p>
         </div>

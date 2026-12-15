@@ -17,6 +17,7 @@ interface TypingPlaygroundViewProps {
   mods: ModRackState;
   baselineId: BaselineId;
   complexity: ComplexityLevel;
+  showCostPredictor?: boolean;
   onChangeBaseline: (id: BaselineId) => void;
   onToggleBypass: () => void;
   onSelectSwitch: (id: string, silent?: boolean) => void;
@@ -29,7 +30,7 @@ interface TypingPlaygroundViewProps {
 }
 
 export function TypingPlaygroundView({
-  switches, playgroundIds, activeSwitch, mods, baselineId, complexity, onChangeBaseline, onToggleBypass,
+  switches, playgroundIds, activeSwitch, mods, baselineId, complexity, showCostPredictor = false, onChangeBaseline, onToggleBypass,
   onSelectSwitch, onUpdatePlaygroundIds, onChangeMods, onAudition, onTypingBurst, onKeyDownSound, onKeyUpSound,
 }: TypingPlaygroundViewProps) {
   const [mode, setMode] = useState<PlaygroundSubMode>('typing');
@@ -75,8 +76,8 @@ export function TypingPlaygroundView({
   };
 
   return (
-    <div className="space-y-6">
-      <section className="bg-surface border border-line rounded-lg p-3.5 sm:p-5 space-y-4">
+    <div className="space-y-6 min-w-0">
+      <section className="bg-surface border border-line rounded-lg p-3.5 sm:p-5 space-y-4 min-w-0">
         <PlaygroundHeader
           mode={mode} onSelectMode={setMode} activeSwitch={activeSwitch} mods={mods}
           wpm={stats.wpm} accuracy={stats.accuracy} keystrokes={stats.keystrokes}
@@ -115,7 +116,7 @@ export function TypingPlaygroundView({
         {mode === 'typing' && (
           <PlaygroundTypingDeck
             switches={switches} compareSwitches={compareSwitches} activeSwitch={activeSwitch} mods={mods}
-            baselineId={baselineId} complexity={complexity} category={category} autoTyping={autoTyping}
+            baselineId={baselineId} complexity={complexity} showCostPredictor={showCostPredictor} category={category} autoTyping={autoTyping}
             resetSignal={resetSignal} onChangeBaseline={onChangeBaseline} onToggleBypass={onToggleBypass}
             onSelectSwitch={onSelectSwitch} onUpdatePlaygroundIds={onUpdatePlaygroundIds} onChangeMods={onChangeMods}
             onAudition={onAudition} onTypingBurst={onTypingBurst} onKeyDownSound={onKeyDownSound}

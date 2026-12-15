@@ -8,9 +8,9 @@ import { DEFAULT_MOD_RACK, INITIAL_SWITCHES } from '../data/switches';
 import type { BaselineId, CompareState, ComplexityLevel, ModRackState, SavedModPreset } from '../types/switch';
 import {
   loadActiveMods, loadBaselineId, loadComfortCalibrated, loadCompareState, loadComplexityLevel,
-  loadFavorites, loadPlaygroundCompareIds, loadSavedPresets, loadShowModRack, loadShowVisualizers,
+  loadFavorites, loadPlaygroundCompareIds, loadSavedPresets, loadShowCostPredictor, loadShowModRack, loadShowVisualizers,
   saveActiveMods, saveBaselineId, saveComfortCalibrated, saveCompareState, saveComplexityLevel,
-  saveFavorites, saveModPresets, savePlaygroundCompareIds, saveShowModRack, saveShowVisualizers,
+  saveFavorites, saveModPresets, savePlaygroundCompareIds, saveShowCostPredictor, saveShowModRack, saveShowVisualizers,
 } from '../utils/storage';
 
 const DEFAULT_PLAYGROUND_IDS = [INITIAL_SWITCHES[0].id, INITIAL_SWITCHES[2].id, INITIAL_SWITCHES[3].id];
@@ -22,6 +22,7 @@ export function useStudioState() {
   const [baselineId, setBaselineId] = useState<BaselineId>(() => loadBaselineId());
   const [showModRackDrawer, setShowModRackDrawer] = useState<boolean>(() => loadShowModRack(loadComplexityLevel() !== 'simple'));
   const [showVisualizers, setShowVisualizers] = useState<boolean>(() => loadShowVisualizers(true));
+  const [showCostPredictor, setShowCostPredictor] = useState<boolean>(() => loadShowCostPredictor());
   const [activeSwitchId, setActiveSwitchId] = useState<string>(INITIAL_SWITCHES[0].id);
   const [activeProviderId, setActiveProviderId] = useState<string>('keybumps-studio');
   const [mods, setMods] = useState<ModRackState>(() => loadActiveMods());
@@ -67,6 +68,14 @@ export function useStudioState() {
 
   const handleToggleBypass = () => setMods((prev) => ({ ...prev, bypassed: !prev.bypassed }));
 
+  const handleToggleCostPredictor = () => {
+    setShowCostPredictor((prev) => {
+      const next = !prev;
+      saveShowCostPredictor(next);
+      return next;
+    });
+  };
+
   const handleSavePreset = (name: string, modsOverride?: ModRackState) => {
     const nextMods = modsOverride ? { ...modsOverride } : { ...mods };
     const next = [{ id: `preset-${Date.now()}`, name, createdAt: new Date().toISOString(), mods: nextMods }, ...savedPresets.filter((p) => p.name !== name)];
@@ -104,7 +113,7 @@ export function useStudioState() {
 
   return {
     activeTab, setActiveTab, isCalibrated, setIsCalibrated, complexity, baselineId, handleSetBaseline,
-    showModRackDrawer, setShowModRackDrawer, showVisualizers, setShowVisualizers,
+    showModRackDrawer, setShowModRackDrawer, showVisualizers, setShowVisualizers, showCostPredictor, handleToggleCostPredictor,
     activeSwitchId, setActiveSwitchId, activeProviderId, setActiveProviderId,
     mods, setMods, handleToggleBypass, savedPresets, favorites, compare, setCompare,
     playgroundIds, setPlaygroundIds, ensureInPlayground, activeSurprise, setActiveSurprise,

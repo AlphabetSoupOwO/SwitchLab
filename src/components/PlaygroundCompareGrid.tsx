@@ -1,5 +1,7 @@
 import { ArrowLeftRight, AudioLines, Play, Plus, X } from 'lucide-react';
 import type { ModRackState, SwitchProfile } from '../types/switch';
+import { predictBuildCost } from '../utils/costPredictor';
+import { CostTierBadge } from './CostTierBadge';
 import { SwitchGlyph } from './SwitchGlyph';
 
 interface PlaygroundCompareGridProps {
@@ -7,6 +9,7 @@ interface PlaygroundCompareGridProps {
   activeSwitchId: string;
   playingSlotId: string | null;
   mods: ModRackState;
+  showCostPredictor?: boolean;
   onSelectSwitch: (id: string) => void;
   onSwapSlot: (replaceId: string) => void;
   onRemoveSlot: (removeId: string) => void;
@@ -20,6 +23,7 @@ export function PlaygroundCompareGrid({
   activeSwitchId,
   playingSlotId,
   mods,
+  showCostPredictor = false,
   onSelectSwitch,
   onSwapSlot,
   onRemoveSlot,
@@ -28,16 +32,17 @@ export function PlaygroundCompareGrid({
   onTypingBurst,
 }: PlaygroundCompareGridProps) {
   return (
-    <div className="grid grid-cols-1 @lg/workspace:grid-cols-2 @4xl/workspace:grid-cols-3 gap-2.5">
+    <div className="grid grid-cols-1 @lg/workspace:grid-cols-2 @4xl/workspace:grid-cols-3 gap-2.5 min-w-0">
       {compareSwitches.map((sw, idx) => {
         const isActive = sw.id === activeSwitchId;
         const isPlaying = sw.id === playingSlotId;
         const effectiveWeight = !mods.bypassed && mods.springSwapWeight ? mods.springSwapWeight : sw.bottomOutForce;
+        const costPrediction = showCostPredictor ? predictBuildCost(sw, mods) : null;
 
         return (
           <div
             key={sw.id}
-            className={`group rounded-md border p-2.5 transition-colors flex items-center justify-between gap-2 min-w-0 ${
+            className={`group rounded-md border p-2.5 transition-colors flex flex-col justify-between gap-2 min-w-0 ${
               isPlaying
                 ? 'border-[#06B6D4] bg-[#06B6D4]/10'
                 : isActive
@@ -48,7 +53,7 @@ export function PlaygroundCompareGrid({
             <button
               type="button"
               onClick={() => onSelectSwitch(sw.id)}
-              className="flex items-center gap-2.5 min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-[#F59E0B] rounded"
+              className="flex items-start gap-2.5 min-w-0 w-full text-left focus-visible:outline-2 focus-visible:outline-[#F59E0B] rounded"
             >
               <div className="p-1 rounded bg-canvas border border-line shrink-0">
                 <SwitchGlyph sw={sw} size={28} detailed />
@@ -60,52 +65,69 @@ export function PlaygroundCompareGrid({
                   </span>
                   <span className="text-xs font-semibold text-ink leading-snug line-clamp-2 break-words" title={sw.name}>{sw.name}</span>
                 </div>
-                <div className="text-[11px] font-mono tabular-nums text-muted leading-snug mt-0.5">
-                  <span className="capitalize text-amber-accent">{sw.type}</span> ·{' '}
-                  <span className="capitalize text-cyan-accent">{sw.soundProfile}</span> · {effectiveWeight}gf · {sw.acousticSignature.fundamentalHz}Hz
+                <div className="text-[11px] font-mono tabular-nums text-muted leading-snug mt-0.5 flex flex-wrap items-center gap-x-1">
+                  <span className="capitalize text-amber-accent">{sw.type}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="capitalize text-cyan-accent">{sw.soundProfile}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{effectiveWeight}gf</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{sw.acousticSignature.fundamentalHz}Hz</span>
+                  {costPrediction && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <CostTierBadge cost={costPrediction.totalTier} showLabel={false} />
+                    </>
+                  )}
                 </div>
               </div>
             </button>
 
-            <div className="flex items-center gap-1 shrink-0">
-              {onAudition && (
+            <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-line-soft min-w-0">
+              <div className="flex items-center gap-1 min-w-0">
+                {onAudition && (
+                  <button
+                    type="button"
+                    onClick={() => onAudition(sw)}
+                    title={`Test ${sw.name}`}
+                    aria-label={`Test ${sw.name}`}
+                    className="px-2 py-1 min-h-[30px] sm:min-h-0 rounded border border-line bg-canvas text-[11px] font-medium text-amber-accent hover:border-[#F59E0B] flex items-center gap-1 transition-colors whitespace-nowrap"
+                  >
+                    <Play className="w-3 h-3 shrink-0" fill="currentColor" />
+                    <span>Key</span>
+                  </button>
+                )}
+                {onTypingBurst && (
+                  <button
+                    type="button"
+                    onClick={() => onTypingBurst(sw)}
+                    title={`Sample burst ${sw.name}`}
+                    aria-label={`Sample burst ${sw.name}`}
+                    className="px-2 py-1 min-h-[30px] sm:min-h-0 rounded border border-line bg-canvas text-[11px] font-medium text-cyan-accent hover:border-[#06B6D4] flex items-center gap-1 transition-colors whitespace-nowrap"
+                  >
+                    <AudioLines className="w-3 h-3 shrink-0" />
+                    <span>Burst</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => onAudition(sw)}
-                  title={`Test ${sw.name}`}
-                  aria-label={`Test ${sw.name}`}
-                  className="p-1.5 rounded border border-line bg-canvas text-amber-accent hover:border-[#F59E0B] transition-colors"
+                  onClick={() => onSwapSlot(sw.id)}
+                  title={`Swap slot 0${idx + 1}`}
+                  aria-label={`Swap slot 0${idx + 1}`}
+                  className="px-2 py-1 min-h-[30px] sm:min-h-0 rounded border border-line bg-canvas text-[11px] font-medium text-muted hover:text-ink hover:border-line-strong flex items-center gap-1 transition-colors whitespace-nowrap"
                 >
-                  <Play className="w-3 h-3" fill="currentColor" />
+                  <ArrowLeftRight className="w-3 h-3 shrink-0" />
+                  <span>Swap</span>
                 </button>
-              )}
-              {onTypingBurst && (
-                <button
-                  type="button"
-                  onClick={() => onTypingBurst(sw)}
-                  title={`Sample burst ${sw.name}`}
-                  aria-label={`Sample burst ${sw.name}`}
-                  className="p-1.5 rounded border border-line bg-canvas text-cyan-accent hover:border-[#06B6D4] transition-colors"
-                >
-                  <AudioLines className="w-3 h-3" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onSwapSlot(sw.id)}
-                title={`Swap slot 0${idx + 1}`}
-                aria-label={`Swap slot 0${idx + 1}`}
-                className="p-1.5 rounded border border-line bg-canvas text-muted hover:text-ink hover:border-line-strong transition-colors"
-              >
-                <ArrowLeftRight className="w-3 h-3" />
-              </button>
+              </div>
+
               {compareSwitches.length > 1 && (
                 <button
                   type="button"
                   onClick={() => onRemoveSlot(sw.id)}
                   title={`Remove ${sw.name}`}
                   aria-label={`Remove ${sw.name}`}
-                  className="p-1.5 rounded border border-line bg-canvas text-muted hover:text-rose-500 hover:border-rose-400/50 transition-colors"
+                  className="p-1.5 min-w-[30px] min-h-[30px] sm:min-w-0 sm:min-h-0 rounded border border-line bg-canvas text-muted hover:text-rose-500 hover:border-rose-400/50 flex items-center justify-center transition-colors shrink-0"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -119,9 +141,9 @@ export function PlaygroundCompareGrid({
         <button
           type="button"
           onClick={onOpenAdd}
-          className="rounded-md border border-dashed border-line-strong bg-canvas/50 hover:border-[#F59E0B]/70 hover:bg-surface p-2.5 flex items-center justify-center gap-2 text-xs font-medium text-muted hover:text-amber-accent transition-colors min-h-[54px]"
+          className="rounded-md border border-dashed border-line-strong bg-canvas/50 hover:border-[#F59E0B]/70 hover:bg-surface p-3 flex items-center justify-center gap-2 text-xs font-medium text-muted hover:text-amber-accent transition-colors min-h-[82px]"
         >
-          <Plus className="w-4 h-4 text-amber-accent" />
+          <Plus className="w-4 h-4 text-amber-accent shrink-0" />
           <span>Add Switch to Compare ({compareSwitches.length}/6)</span>
         </button>
       )}

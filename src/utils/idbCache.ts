@@ -128,11 +128,37 @@ export async function putCachedImportedPacks(packs: SwitchProfile[]): Promise<vo
   return idbPut(STORE_DATASETS, packs, 'imported-packs');
 }
 
+const MAX_CACHED_AUDIO_ENTRIES = 80;
+
 export async function getCachedAudioBytes(url: string): Promise<ArrayBuffer | null> {
   const entry = await idbGet<CachedAudioEntry>(STORE_AUDIO, url);
   return entry?.bytes ?? null;
 }
 
 export async function putCachedAudioBytes(url: string, bytes: ArrayBuffer): Promise<void> {
-  return idbPut(STORE_AUDIO, { url, bytes, cachedAt: Date.now() } satisfies CachedAudioEntry);
+  await idbPut(STORE_AUDIO, { url, bytes, cachedAt: Date.now() } satisfies CachedAudioEntry);
+  const db = await openCacheDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(STORE_AUDIO, 'readwrite');
+    const store = tx.objectStore(STORE_AUDIO);
+    const items: Array<{ url: string; cachedAt: number }> = [];
+    const cursorReq = store.openCursor();
+    cursorReq.onsuccess = () => {
+      const cursor = cursorReq.result;
+      if (!cursor) {
+        if (items.length > MAX_CACHED_AUDIO_ENTRIES) {
+          items.sort((a, b) => a.cachedAt - b.cachedAt);
+          const toDelete = items.slice(0, items.length - MAX_CACHED_AUDIO_ENTRIES);
+          for (const item of toDelete) store.delete(item.url);
+        }
+        return;
+      }
+      const val = cursor.value as CachedAudioEntry;
+      items.push({ url: val.url, cachedAt: val.cachedAt || 0 });
+      cursor.continue();
+    };
+  } catch {
+    // ignore cleanup failure
+  }
 }

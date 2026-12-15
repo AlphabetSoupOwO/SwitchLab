@@ -138,28 +138,44 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
   const activeKit = BEATMAKER_KITS.find((k) => k.id === kitId);
 
   return (
-    <div className="space-y-4">
-      <div className="p-3 rounded-md bg-canvas border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-start sm:items-center gap-2.5">
+    <div className="space-y-4 min-w-0">
+      <div className="p-3 rounded-md bg-canvas border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           <Disc3 className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
-          <div>
-            <div className="text-xs font-semibold text-ink">Keyboard Soundboard · Finger-Drum with Keys 1–{padCount}</div>
-            <p className="text-[11px] text-muted">{activeKit?.description || 'Press number keys 1–6 or tap pads (Space toggles groove).'}</p>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-ink break-words">Keyboard Soundboard · Finger-Drum with Keys 1–{padCount}</div>
+            <p className="text-[11px] text-muted break-words">{activeKit?.description || 'Press number keys 1–6 or tap pads (Space toggles groove).'}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Select beatmaker kit" value={kitId} onChange={(e) => applyKit(e.target.value)} className="px-2.5 py-1.5 text-base sm:text-xs rounded border border-line-strong bg-surface text-ink">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto min-w-0 max-w-full">
+          <select
+            aria-label="Select beatmaker kit"
+            value={kitId}
+            onChange={(e) => applyKit(e.target.value)}
+            className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-1.5 min-h-[38px] sm:min-h-0 text-base sm:text-xs rounded border border-line-strong bg-surface text-ink truncate"
+          >
             {BEATMAKER_KITS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
           </select>
-          <div className="flex items-center rounded border border-line bg-surface p-0.5 text-xs font-mono">
+          <div className="flex items-center rounded border border-line bg-surface p-0.5 text-xs font-mono shrink-0 max-w-full">
             {([4, 5, 6] as const).map((cnt) => (
-              <button key={cnt} type="button" onClick={() => setPadCount(cnt)} className={`px-2 py-1 rounded ${padCount === cnt ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}>
+              <button
+                key={cnt}
+                type="button"
+                onClick={() => setPadCount(cnt)}
+                className={`px-2 py-1 min-h-[34px] sm:min-h-0 rounded whitespace-nowrap ${
+                  padCount === cnt ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'
+                }`}
+              >
                 {cnt} Pads
               </button>
             ))}
           </div>
-          <button type="button" onClick={randomizePads} className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded border border-[#0E7490]/50 dark:border-[#06B6D4]/55 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 whitespace-nowrap">
-            <Dices className="w-3.5 h-3.5 text-cyan-accent" /> Randomize Kit
+          <button
+            type="button"
+            onClick={randomizePads}
+            className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded border border-[#0E7490]/50 dark:border-[#06B6D4]/55 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          >
+            <Dices className="w-3.5 h-3.5 text-cyan-accent shrink-0" /> Randomize Kit
           </button>
         </div>
       </div>

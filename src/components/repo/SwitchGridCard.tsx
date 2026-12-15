@@ -1,8 +1,11 @@
-import { AudioLines, GitCompare, Play, Star } from 'lucide-react';
+import { AudioLines, GitCompare, Layers, Play, Star } from 'lucide-react';
 import type { ComplexityLevel, SwitchProfile } from '../../types/switch';
+import { estimateSwitchCostTier } from '../../utils/costPredictor';
 import { computeMechanicalCalculus } from '../../utils/mechanicalMath';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
+import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { CostTierBadge } from '../CostTierBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 
 interface SwitchGridCardProps {
@@ -12,6 +15,9 @@ interface SwitchGridCardProps {
   isB: boolean;
   isFavorite: boolean;
   complexity: ComplexityLevel;
+  showCostPredictor?: boolean;
+  culledDupCount?: number;
+  onInspectDuplicates?: () => void;
   onSelect: () => void;
   onAudition: () => void;
   onTypingBurst?: () => void;
@@ -27,6 +33,9 @@ export function SwitchGridCard({
   isB,
   isFavorite,
   complexity,
+  showCostPredictor = false,
+  culledDupCount = 0,
+  onInspectDuplicates,
   onSelect,
   onAudition,
   onTypingBurst,
@@ -36,6 +45,8 @@ export function SwitchGridCard({
 }: SwitchGridCardProps) {
   const summary = getSwitchQuickSummary(sw);
   const intel = deriveSwitchIntelligence(sw);
+  const bestScraper = scoreSwitchCandidate(sw);
+  const costTier = showCostPredictor ? estimateSwitchCostTier(sw) : null;
   const mech = complexity === 'advanced' ? computeMechanicalCalculus(sw) : null;
 
   const shortEffort = summary.effortAnalogy.split('—')[0].trim();
@@ -64,6 +75,14 @@ export function SwitchGridCard({
                 <span className="capitalize">{sw.type}</span>
                 <span aria-hidden="true">·</span>
                 <span className="capitalize text-amber-accent font-medium">{sw.soundProfile}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono text-[10px] text-subtle">{bestScraper.label}</span>
+                {costTier && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <CostTierBadge cost={costTier} showLabel={false} />
+                  </>
+                )}
               </div>
               <h3 className="text-sm font-semibold text-ink leading-snug line-clamp-2 break-words mt-0.5" title={sw.name}>
                 {sw.name}
@@ -121,6 +140,16 @@ export function SwitchGridCard({
                 : `Tier ${tierGrade} (${summary.ratings.overall}/100) · ~${intel.estDba}dBA · ${topRole}`}
         </span>
         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+          {complexity === 'advanced' && culledDupCount > 0 && onInspectDuplicates && (
+            <button
+              type="button"
+              onClick={onInspectDuplicates}
+              title="Inspect culled duplicate scrapers"
+              className="min-h-[36px] sm:min-h-0 px-2 py-1.5 sm:py-1 rounded border border-[#0E7490]/45 bg-cyan-soft text-cyan-accent text-[11px] font-mono flex items-center gap-1 hover:opacity-90 whitespace-nowrap"
+            >
+              <Layers className="w-3 h-3" />+{culledDupCount}
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleFavorite}

@@ -6,18 +6,26 @@ export function buildSwitchModShowcases(sw: SwitchProfile, answers: QuizAnswers)
   const isClicky = sw.type === 'clicky';
   const isSilent = sw.type === 'silent';
 
+  const boardPlate = answers.boardContext === 'flex-gasket'
+    ? 'polycarbonate'
+    : answers.boardContext === 'rigid-top'
+      ? 'pom'
+      : 'fr4';
+
   const stockOption: ModShowcaseOption = {
     id: 'stock-clean',
     name: 'Stock Baseline',
     tagline: 'Pure switch character with light case dampening only',
     soundCharacter: sw.factoryLubed ? 'Clean factory feel' : 'Honest raw acoustics',
     difficulty: 'Zero Prep',
-    mods: { ...DEFAULT_MOD_RACK, caseFoam: answers.environment === 'office' ? 65 : 25, plateMaterial: 'aluminum', keycapProfile: 'pbt-cherry' },
+    mods: { ...DEFAULT_MOD_RACK, caseFoam: answers.environment === 'office' ? 65 : 25, plateMaterial: boardPlate, keycapProfile: 'pbt-cherry' },
     buildTips: [
       sw.factoryLubed
-        ? `${sw.name} comes factory-lubed, so mounting straight onto an aluminum or FR4 plate keeps assembly effortless.`
-        : `Running ${sw.name} dry preserves raw stem snap, though subtle spring ping may appear on empty aluminum cases.`,
-      'Pair with thick 1.5mm Cherry-profile PBT keycaps for balanced everyday acoustics.',
+        ? `${sw.name} comes factory-lubed, so mounting straight onto your ${boardPlate.toUpperCase()} plate keeps assembly effortless.`
+        : `Running ${sw.name} dry preserves raw stem snap, though subtle spring ping may appear on stiff ${answers.boardContext === 'rigid-top' ? 'top/tray' : 'metal'} cases.`,
+      answers.sessionUse === 'marathon'
+        ? 'Pair with thick 1.5mm Cherry-profile PBT keycaps for comfortable, low-fatigue marathon typing.'
+        : 'Pair with thick 1.5mm Cherry-profile PBT keycaps for balanced everyday acoustics.',
     ],
     recommendedForGoal: answers.modPreference === 'stock',
   };

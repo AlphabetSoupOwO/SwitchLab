@@ -31,10 +31,10 @@ export function PlaygroundHeader({
 }: PlaygroundHeaderProps) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-3 pb-3 border-b border-line">
-        <div className="flex items-start sm:items-center gap-3">
+      <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-3 pb-3 border-b border-line min-w-0">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
           <Keyboard className="w-5 h-5 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-ink">Live Acoustic Typing Playground</h2>
             <p className="text-xs text-muted">
               {mode === 'typing' && (
@@ -49,8 +49,8 @@ export function PlaygroundHeader({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 p-1 rounded-md bg-canvas border border-line overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 w-full @2xl/workspace:w-auto min-w-0 max-w-full">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-md bg-canvas border border-line w-full sm:w-auto max-w-full">
             {MODE_TABS.map((t) => {
               const Icon = t.icon;
               const active = mode === t.id;
@@ -59,7 +59,7 @@ export function PlaygroundHeader({
                   key={t.id}
                   type="button"
                   onClick={() => onSelectMode(t.id)}
-                  className={`px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  className={`flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                     active ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10]' : 'text-muted hover:text-ink'
                   }`}
                 >
@@ -73,14 +73,14 @@ export function PlaygroundHeader({
       </div>
 
       {mode === 'typing' && (
-        <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
             {PROMPT_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded border transition-colors whitespace-nowrap ${
                   category === cat.id
                     ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-amber-tint'
                     : 'border-line bg-canvas text-muted hover:text-ink'
@@ -91,13 +91,13 @@ export function PlaygroundHeader({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4 font-mono text-xs tabular-nums shrink-0">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-4 font-mono text-xs tabular-nums w-full @2xl/workspace:w-auto min-w-0 max-w-full">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <div><span className="text-subtle block text-[10px]">SPEED</span><span className="text-sm sm:text-base font-semibold text-amber-accent">{wpm} WPM</span></div>
               <div><span className="text-subtle block text-[10px]">ACCURACY</span><span className="text-sm sm:text-base font-semibold text-cyan-accent">{accuracy}%</span></div>
               <div><span className="text-subtle block text-[10px]">KEYS</span><span className="text-sm sm:text-base font-semibold text-ink">{keystrokes}</span></div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onToggleAutoType}

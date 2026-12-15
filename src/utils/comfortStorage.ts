@@ -5,6 +5,7 @@ const KEYS = {
   calibrated: 'switchlab_comfort_calibrated_v1',
   showVisualizers: 'switchlab_show_visualizers_v1',
   showModRack: 'switchlab_show_mod_rack_v1',
+  showCostPredictor: 'switchlab_show_cost_predictor_v1',
   baseline: 'switchlab_baseline_v1',
 };
 
@@ -27,6 +28,8 @@ export const loadShowVisualizers = (fallback: boolean) => readBool(KEYS.showVisu
 export const saveShowVisualizers = (val: boolean) => writeBool(KEYS.showVisualizers, val);
 export const loadShowModRack = (fallback: boolean) => readBool(KEYS.showModRack, fallback);
 export const saveShowModRack = (val: boolean) => writeBool(KEYS.showModRack, val);
+export const loadShowCostPredictor = () => readBool(KEYS.showCostPredictor, false);
+export const saveShowCostPredictor = (val: boolean) => writeBool(KEYS.showCostPredictor, val);
 
 export function loadComplexityLevel(): ComplexityLevel {
   try {

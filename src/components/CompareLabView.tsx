@@ -23,6 +23,7 @@ interface CompareLabViewProps {
   mods: ModRackState;
   savedPresets: SavedModPreset[];
   complexity: ComplexityLevel;
+  showCostPredictor?: boolean;
   onUpdateCompare: (next: CompareState) => void;
   onAudition: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void;
   onTypingBurst?: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void;
@@ -30,7 +31,7 @@ interface CompareLabViewProps {
 }
 
 export function CompareLabView({
-  switches, compare, mods, savedPresets, complexity, onUpdateCompare, onAudition, onTypingBurst, onOpenVisualGuide,
+  switches, compare, mods, savedPresets, complexity, showCostPredictor = false, onUpdateCompare, onAudition, onTypingBurst, onOpenVisualGuide,
 }: CompareLabViewProps) {
   const [showCharts, setShowCharts] = useState(complexity !== 'simple');
   const [showSpecTable, setShowSpecTable] = useState(complexity === 'pro' || complexity === 'advanced');
@@ -205,6 +206,7 @@ export function CompareLabView({
                 savedPresets={savedPresets} effectiveProvider={slot.effectiveProvider}
                 targetProviderId={targetProviderId} targetProviderName={slotA.effectiveProvider?.providerName}
                 lockSameProvider={compare.lockSameProvider} isSameSource={slot.isSameSourceAsA} isSimple={complexity === 'simple'}
+                showCostPredictor={showCostPredictor}
                 onChangeSwitch={(switchId) => updateSlot(slot.uid, { switchId })}
                 onChangeProvider={(providerId) => updateSlot(
                   slot.uid, { providerId },
@@ -239,7 +241,7 @@ export function CompareLabView({
             <CompareRadarChart items={resolvedSlots.map((s) => ({ uid: s.uid, label: s.label, color: s.color, sw: s.sw, mods: s.effectiveMods, modSummary: s.modSummary }))} />
           )}
           {canCustomizeSlot && showSpecTable && (
-            <CompareMetricsTable items={resolvedSlots.map((s) => ({ uid: s.uid, label: s.label, color: s.color, sw: s.sw, provider: s.effectiveProvider, mods: s.effectiveMods, modSummary: s.modSummary }))} isAdvanced={complexity === 'advanced'} />
+            <CompareMetricsTable items={resolvedSlots.map((s) => ({ uid: s.uid, label: s.label, color: s.color, sw: s.sw, provider: s.effectiveProvider, mods: s.effectiveMods, modSummary: s.modSummary }))} isAdvanced={complexity === 'advanced'} showCostPredictor={showCostPredictor} />
           )}
         </>
       )}
@@ -249,6 +251,7 @@ export function CompareLabView({
         subtitle="Add another switch, or pick an already-loaded switch to compare different sources or mod setups."
         switches={availableOthers} selectedSwitchId={slotA.sw.id} mods={mods}
         targetProviderId={targetProviderId} lockSameProvider={compare.lockSameProvider}
+        showCostPredictor={showCostPredictor}
         onSelect={addSlot} onClose={() => setAddPickerOpen(false)}
       />
     </div>

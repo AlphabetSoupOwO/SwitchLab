@@ -4,7 +4,7 @@ import { acousticEngine } from '../audio/acousticEngine';
 import { DEFAULT_ANSWERS, QUIZ_STEPS, type QuizOptionDef } from '../data/quizSteps';
 import { DEFAULT_MOD_RACK } from '../data/switches';
 import type { ModRackState, ModShowcaseOption, QuizAnswers, SwitchProfile } from '../types/switch';
-import { buildSwitchModShowcases, computeQuizMatches } from '../utils/quizScoring';
+import { buildSwitchModShowcases, computeQuizRecommendations } from '../utils/quizScoring';
 import { NerdTriviaGame } from './quiz/NerdTriviaGame';
 import { QuizMatchPickStage } from './quiz/QuizMatchPickStage';
 import { QuizModShowcaseStage } from './quiz/QuizModShowcaseStage';
@@ -40,12 +40,13 @@ export function FindYourSwitchQuiz({
   const [stage, setStage] = useState<'questions' | 'switch-pick' | 'mod-showcase'>('questions');
   const [selectedSwitchId, setSelectedSwitchId] = useState<string | null>(null);
   const [selectedModId, setSelectedModId] = useState<string | null>(null);
+  const [wackySeed, setWackySeed] = useState(0);
 
-  const topThree = useMemo(() => computeQuizMatches(switches, answers).slice(0, 3), [switches, answers]);
+  const recs = useMemo(() => computeQuizRecommendations(switches, answers, wackySeed), [switches, answers, wackySeed]);
   const currentStep = QUIZ_STEPS[stepIdx];
   const chosenSwitch = useMemo(
-    () => switches.find((s) => s.id === selectedSwitchId) || topThree[0]?.switchProfile || switches[0],
-    [switches, selectedSwitchId, topThree]
+    () => switches.find((s) => s.id === selectedSwitchId) || recs.bestMatches[0]?.switchProfile || switches[0],
+    [switches, selectedSwitchId, recs.bestMatches]
   );
   const modShowcases = useMemo(() => buildSwitchModShowcases(chosenSwitch, answers), [chosenSwitch, answers]);
   const activeModShowcase: ModShowcaseOption = useMemo(
@@ -86,15 +87,16 @@ export function FindYourSwitchQuiz({
     setStage('questions');
     setSelectedSwitchId(null);
     setSelectedModId(null);
+    setWackySeed(0);
   };
 
   return (
-    <div className="space-y-6">
-      <section className="bg-surface border border-line rounded-lg p-4 sm:p-6">
-        <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-4 pb-4 border-b border-line">
-          <div className="flex items-start sm:items-center gap-3">
+    <div className="space-y-6 min-w-0">
+      <section className="bg-surface border border-line rounded-lg p-4 sm:p-6 min-w-0">
+        <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-4 pb-4 border-b border-line min-w-0">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
             <Compass className="w-5 h-5 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-ink">Switch Quiz &amp; Trivia Arena</h2>
               <p className="text-xs text-muted">
                 {quizMode === 'finder' && 'Hear and inspect every option, pick your top match, and audition optimal mod recipes.'}
@@ -104,8 +106,8 @@ export function FindYourSwitchQuiz({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1 p-1 rounded-md bg-canvas border border-line overflow-x-auto no-scrollbar">
+          <div className="flex flex-wrap items-center gap-2 w-full @2xl/workspace:w-auto min-w-0 max-w-full">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-md bg-canvas border border-line w-full sm:w-auto max-w-full">
               {QUIZ_TABS.map((tab) => {
                 const Icon = tab.icon;
                 const active = quizMode === tab.id;
@@ -113,7 +115,7 @@ export function FindYourSwitchQuiz({
                   <button
                     key={tab.id} type="button"
                     onClick={() => { acousticEngine.stopActiveSequences(); setQuizMode(tab.id); }}
-                    className={`px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                    className={`flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                       active ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10]' : 'text-muted hover:text-ink'
                     }`}
                   >
@@ -148,9 +150,11 @@ export function FindYourSwitchQuiz({
         )}
         {quizMode === 'finder' && stage === 'switch-pick' && (
           <QuizMatchPickStage
-            totalSwitches={switches.length} answers={answers} topThree={topThree}
+            totalSwitches={switches.length} answers={answers}
+            topThree={recs.bestMatches} valuePicks={recs.valuePicks} wackyPicks={recs.wackyPicks}
             onEditAnswers={() => setStage('questions')} onCompareTopTwo={onCompareTopTwo}
             onAudition={onAudition} onTypingBurst={onTypingBurst} onSelectSwitch={handleChooseSwitchForModShowcase}
+            onRerollWacky={() => setWackySeed((n) => n + 1)}
           />
         )}
         {quizMode === 'finder' && stage === 'mod-showcase' && (

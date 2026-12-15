@@ -55,14 +55,14 @@ export function SameSourceDemo() {
   const pulse = Math.sin(phase * Math.PI * 2);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div className="space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-xs font-semibold text-ink">Why Same-Provider Matching Matters</span>
           <button
             type="button"
             onClick={toggleAuto}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 transition-colors ${
+            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
               autoState
                 ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent'
                 : 'border-line bg-canvas text-muted hover:text-ink'
@@ -73,7 +73,7 @@ export function SameSourceDemo() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded bg-canvas border border-line max-w-full">
           <button
             type="button"
             onClick={() => {
@@ -81,7 +81,7 @@ export function SameSourceDemo() {
               setManualMatched(false);
               playAbComparison(false);
             }}
-            className={`px-2.5 py-1 text-xs rounded transition-colors ${!matched ? 'bg-rose-soft text-rose-accent font-semibold' : 'text-muted hover:text-ink'}`}
+            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${!matched ? 'bg-rose-soft text-rose-accent font-semibold' : 'text-muted hover:text-ink'}`}
           >
             Mixed Sources
           </button>
@@ -92,17 +92,17 @@ export function SameSourceDemo() {
               setManualMatched(true);
               playAbComparison(true);
             }}
-            className={`px-2.5 py-1 text-xs rounded transition-colors ${matched ? 'bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
+            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${matched ? 'bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
           >
             Matched Source
           </button>
         </div>
       </div>
 
-      <div className="bg-canvas border border-line rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div className={`p-2.5 rounded bg-surface border space-y-1.5 transition-colors ${playingSlot === 'A' ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/40' : 'border-line'}`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono font-semibold text-amber-accent">Switch A · MX Black</span>
+      <div className="bg-canvas border border-line rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs min-w-0">
+        <div className={`p-2.5 rounded bg-surface border space-y-1.5 min-w-0 transition-colors ${playingSlot === 'A' ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/40' : 'border-line'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <span className="font-mono font-semibold text-amber-accent truncate">Switch A · MX Black</span>
             <button
               type="button"
               onClick={() => { stopAuto(); playSingleSlot('A'); }}
@@ -118,13 +118,13 @@ export function SameSourceDemo() {
           <div className="text-ink-3">Mic: Neumann Overhead · PC Plate</div>
         </div>
 
-        <div className={`p-2.5 rounded bg-surface border space-y-1.5 transition-colors ${
+        <div className={`p-2.5 rounded bg-surface border space-y-1.5 min-w-0 transition-colors ${
           playingSlot === 'B'
             ? matched ? 'border-[#06B6D4] ring-1 ring-[#06B6D4]/40' : 'border-[#E11D48] ring-1 ring-[#E11D48]/40'
             : matched ? 'border-[#0891B2]/40' : 'border-[#E11D48]/40'
         }`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono font-semibold" style={{ color: matched ? emerald : rose }}>Switch B · Oil King</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <span className="font-mono font-semibold truncate" style={{ color: matched ? emerald : rose }}>Switch B · Oil King</span>
             <button
               type="button"
               onClick={() => { stopAuto(); playSingleSlot('B'); }}
@@ -145,8 +145,8 @@ export function SameSourceDemo() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-        <span className="flex-1 min-w-[200px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted min-w-0">
+        <span className="w-full sm:w-auto sm:flex-1 min-w-0">
           {matched
             ? 'Hear MX Black (A) then Oil King (B) on the exact same PC rig—only the true switch difference stands out.'
             : 'Hear MX Black (A) on a soft PC rig vs Oil King (B) on a hollow brass rig—mismatched hardware masks the switch.'}

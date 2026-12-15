@@ -16,14 +16,14 @@ export function PeFoamDemo() {
   const impactGlow = depth > 0.85 ? 1 : 0.25;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div className="space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-xs font-semibold text-ink">PE Foam Sheet (Marbly Pop)</span>
           <button
             type="button"
             onClick={toggleAuto}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 transition-colors ${
+            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
               autoState
                 ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent'
                 : 'border-line bg-canvas text-muted hover:text-ink'
@@ -34,7 +34,7 @@ export function PeFoamDemo() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded bg-canvas border border-line max-w-full">
           <button
             type="button"
             onClick={() => {
@@ -42,7 +42,7 @@ export function PeFoamDemo() {
               setManualEnabled(false);
               playDemoWithMods({ peFoam: 0 });
             }}
-            className={`px-2.5 py-1 text-xs rounded transition-colors ${!enabled ? 'bg-panel text-ink font-semibold' : 'text-muted hover:text-ink'}`}
+            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${!enabled ? 'bg-panel text-ink font-semibold' : 'text-muted hover:text-ink'}`}
           >
             No Foam
           </button>
@@ -53,7 +53,7 @@ export function PeFoamDemo() {
               setManualEnabled(true);
               playDemoWithMods({ peFoam: 95 });
             }}
-            className={`px-2.5 py-1 text-xs rounded transition-colors ${enabled ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
+            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${enabled ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
           >
             PE Foam On
           </button>
@@ -112,11 +112,11 @@ export function PeFoamDemo() {
         </svg>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-        <span className="flex-1 min-w-[200px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted min-w-0">
+        <span className="w-full sm:w-auto sm:flex-1 min-w-0">
           {enabled ? 'Adds a rounded, bouncy 2.3 kHz "raindrop / marble" pop on every bottom-out.' : 'Raw switch hits the bare PCB directly with flatter, drier mid-range transients.'}
         </span>
-        <button type="button" onClick={() => playDemoWithMods({ peFoam: enabled ? 95 : 0 })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-amber-accent hover:border-amber-accent flex items-center gap-1.5 shrink-0 font-medium">
+        <button type="button" onClick={() => playDemoWithMods({ peFoam: enabled ? 95 : 0 })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-amber-accent hover:border-amber-accent flex items-center gap-1.5 shrink-0 font-medium whitespace-nowrap">
           <Volume2 className="w-3.5 h-3.5" /> Hear It
         </button>
       </div>

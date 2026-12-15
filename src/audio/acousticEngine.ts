@@ -1,5 +1,5 @@
 import type { AcousticPhase, ModRackState, PhaseEvent, ProviderSample, SwitchProfile, SwitchType } from '../types/switch';
-import { hasValidAudioMagicBytes, unwrapProxyToCdnUrl } from '../utils/cdnUrl';
+import { hasValidAudioMagicBytes, isAllowedCdnAudioUrl, unwrapProxyToCdnUrl } from '../utils/cdnUrl';
 import { getCachedAudioBytes, putCachedAudioBytes } from '../utils/idbCache';
 import { analyzeSwitchAudioBuffer } from './audioBufferAnalyzer';
 import { computeSampleModPitch } from './dspCoefficients';
@@ -26,36 +26,54 @@ class AcousticStudioEngine {
   private currentMods: ModRackState | null = null;
   private unlockBound = false;
 
+  constructor() {
+    this.bindTouchUnlock();
+  }
+
   private bindTouchUnlock() {
     if (this.unlockBound || typeof window === 'undefined') return;
     this.unlockBound = true;
     const unlock = () => {
+      if (!this.ctx) {
+        this.createContext();
+      }
       if (this.ctx && this.ctx.state === 'suspended') {
         void this.ctx.resume().catch(() => { /* ignore autoplay restriction */ });
       }
       if (this.ctx && this.ctx.state === 'running') {
         window.removeEventListener('touchstart', unlock, true);
         window.removeEventListener('touchend', unlock, true);
+        window.removeEventListener('pointerdown', unlock, true);
         window.removeEventListener('pointerup', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
       }
     };
     window.addEventListener('touchstart', unlock, { capture: true, passive: true });
     window.addEventListener('touchend', unlock, { capture: true, passive: true });
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
     window.addEventListener('pointerup', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
+  }
+
+  private createContext(): AudioContext {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    this.ctx = new AudioCtx();
+    this.nodes = buildAcousticGraph(this.ctx);
+    if (this.currentMods) applyModFilterChain(this.ctx, this.nodes, this.currentMods);
+    return this.ctx;
+  }
+
+  public unlockFromGesture() {
+    this.ensureContext();
   }
 
   private ensureContext(): AudioContext {
     this.bindTouchUnlock();
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new AudioCtx();
-      this.nodes = buildAcousticGraph(this.ctx);
-      if (this.currentMods) applyModFilterChain(this.ctx, this.nodes, this.currentMods);
+    const ctx = this.ctx ?? this.createContext();
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => { /* ignore autoplay restriction */ });
     }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => { /* ignore autoplay restriction */ });
-    }
-    return this.ctx;
+    return ctx;
   }
 
   public applyMods(mods: ModRackState) {
@@ -102,10 +120,13 @@ class AcousticStudioEngine {
   public async prefetchProviderSample(provider?: ProviderSample, sw?: SwitchProfile) {
     if (!provider?.audioUrl) return;
     const resolvedUrl = unwrapProxyToCdnUrl(provider.audioUrl);
+    if (!isAllowedCdnAudioUrl(resolvedUrl)) return;
     const existing = this.sampleCache.get(resolvedUrl);
     if (existing) { this.maybeAnalyzeBuffer(sw, existing); return; }
     if (this.loadingSamples.has(resolvedUrl)) return;
     this.loadingSamples.add(resolvedUrl);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
     try {
       const OfflineCtx = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
       const decoder = this.ctx || new OfflineCtx(1, 44100, 44100);
@@ -117,12 +138,16 @@ class AcousticStudioEngine {
         return;
       }
 
-      const res = await fetch(resolvedUrl);
-      if (res.ok && (!res.url || res.url.startsWith('https://'))) {
+      const res = await fetch(resolvedUrl, {
+        signal: controller.signal,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
+      if (res.ok && (!res.url || isAllowedCdnAudioUrl(res.url))) {
         const cl = Number(res.headers.get('content-length') || 0);
         if (cl <= 5 * 1024 * 1024) {
           const bytes = await res.arrayBuffer();
-          if (hasValidAudioMagicBytes(bytes)) {
+          if (bytes.byteLength <= 5 * 1024 * 1024 && hasValidAudioMagicBytes(bytes)) {
             void putCachedAudioBytes(resolvedUrl, bytes.slice(0));
             const decoded = await decoder.decodeAudioData(bytes);
             if (decoded.duration <= 12) {
@@ -132,7 +157,10 @@ class AcousticStudioEngine {
           }
         }
       }
-    } catch { /* fallback to DSP */ } finally { this.loadingSamples.delete(resolvedUrl); }
+    } catch { /* fallback to DSP */ } finally {
+      window.clearTimeout(timer);
+      this.loadingSamples.delete(resolvedUrl);
+    }
   }
 
   private clearPhaseTimers() {
@@ -165,8 +193,8 @@ class AcousticStudioEngine {
     this.schedulePhaseTimer(() => {
       const actLabel = sw.type === 'clicky' ? 'Click Bar / Jacket Snap' : sw.type === 'tactile' ? 'Tactile Leaf Bump' : 'Actuation Crossing';
       this.emitPhase('actuation', sw.preTravel, sw.actuationForce, actLabel, sourceMode, sw.name, sw.type);
-    }, Math.round((sw.preTravel / sw.totalTravel) * 32));
-    this.schedulePhaseTimer(() => this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, 'Housing Bottom-Out', sourceMode, sw.name, sw.type), 46);
+    }, Math.max(6, Math.round((sw.preTravel / sw.totalTravel) * 20)));
+    this.schedulePhaseTimer(() => this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, 'Housing Bottom-Out', sourceMode, sw.name, sw.type), 24);
 
     if (cached && cached.duration > 0.01 && this.nodes) {
       const src = ctx.createBufferSource();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Activity, Cpu, Database, Gauge } from 'lucide-react';
 import type { ModRackState, SwitchProfile } from '../../types/switch';
+import type { DuplicateClusterInfo } from '../../utils/switchDeduplicator';
 import { AdvancedAcousticTab } from './AdvancedAcousticTab';
 import { AdvancedDspTab } from './AdvancedDspTab';
 import { AdvancedMechanicsTab } from './AdvancedMechanicsTab';
@@ -11,6 +12,10 @@ type DossierTab = 'acoustic' | 'mechanics' | 'dsp' | 'source';
 interface AdvancedSwitchDossierProps {
   sw: SwitchProfile;
   mods: ModRackState;
+  allSwitches?: SwitchProfile[];
+  cluster?: DuplicateClusterInfo;
+  showCostPredictor?: boolean;
+  onSelectSwitch?: (id: string) => void;
 }
 
 const TABS: Array<{ id: DossierTab; label: string; icon: typeof Activity }> = [
@@ -20,7 +25,7 @@ const TABS: Array<{ id: DossierTab; label: string; icon: typeof Activity }> = [
   { id: 'source', label: 'Scraped Source Dossier', icon: Database },
 ];
 
-export function AdvancedSwitchDossier({ sw, mods }: AdvancedSwitchDossierProps) {
+export function AdvancedSwitchDossier({ sw, mods, allSwitches, cluster, showCostPredictor = false, onSelectSwitch }: AdvancedSwitchDossierProps) {
   const [tab, setTab] = useState<DossierTab>('acoustic');
   const springWeight = !mods.bypassed ? mods.springSwapWeight : null;
 
@@ -52,7 +57,7 @@ export function AdvancedSwitchDossier({ sw, mods }: AdvancedSwitchDossierProps) 
       {tab === 'acoustic' && <AdvancedAcousticTab sw={sw} mods={mods} />}
       {tab === 'mechanics' && <AdvancedMechanicsTab sw={sw} springSwapWeight={springWeight} />}
       {tab === 'dsp' && <AdvancedDspTab sw={sw} mods={mods} />}
-      {tab === 'source' && <AdvancedSourceDossierTab sw={sw} />}
+      {tab === 'source' && <AdvancedSourceDossierTab sw={sw} allSwitches={allSwitches} cluster={cluster} showCostPredictor={showCostPredictor} onSelectSwitch={onSelectSwitch} />}
     </section>
   );
 }

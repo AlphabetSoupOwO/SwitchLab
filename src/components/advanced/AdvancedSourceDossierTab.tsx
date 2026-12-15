@@ -1,19 +1,29 @@
 import { useState } from 'react';
 import { Check, Copy, Download, ExternalLink } from 'lucide-react';
 import type { SwitchProfile } from '../../types/switch';
+import { safeExternalHttpUrl } from '../../utils/cdnUrl';
+import { estimateSwitchCostTier } from '../../utils/costPredictor';
+import type { DuplicateClusterInfo } from '../../utils/switchDeduplicator';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
+import { CostTierBadge } from '../CostTierBadge';
+import { AdvancedSwitchDuplicateCard } from './AdvancedSwitchDuplicateCard';
 
 interface AdvancedSourceDossierTabProps {
   sw: SwitchProfile;
+  allSwitches?: SwitchProfile[];
+  cluster?: DuplicateClusterInfo;
+  showCostPredictor?: boolean;
+  onSelectSwitch?: (id: string) => void;
 }
 
-export function AdvancedSourceDossierTab({ sw }: AdvancedSourceDossierTabProps) {
+export function AdvancedSourceDossierTab({ sw, allSwitches = [], cluster, showCostPredictor = false, onSelectSwitch }: AdvancedSourceDossierTabProps) {
   const [copied, setCopied] = useState(false);
   const meta = sw.scrapedMetadata;
   const rawEntries = Object.entries(meta?.rawSpecFields || {});
   const scorecard = meta?.scorecardBreakdown || [];
   const pack = meta?.audioPackAssets;
   const intel = deriveSwitchIntelligence(sw);
+  const costTier = showCostPredictor ? estimateSwitchCostTier(sw) : null;
 
   const copyJson = async () => {
     try {
@@ -46,10 +56,10 @@ export function AdvancedSourceDossierTab({ sw }: AdvancedSourceDossierTabProps) 
               <span>Curve: <strong className="text-amber-accent">{meta.csvSourceFormat}{meta.csvPointCount ? ` (${meta.csvPointCount} pts)` : ''}</strong></span>
             </>
           )}
-          {sw.pricePerSwitchUsd && (
+          {costTier && (
             <>
               <span aria-hidden="true">·</span>
-              <span>Est. Price: <strong className="text-ink">${sw.pricePerSwitchUsd.toFixed(2)}/sw</strong></span>
+              <CostTierBadge cost={costTier} prefix="Est. Cost:" />
             </>
           )}
         </div>
@@ -73,6 +83,8 @@ export function AdvancedSourceDossierTab({ sw }: AdvancedSourceDossierTabProps) 
           Signals: {intel.evidenceSignals.join(' · ')}
         </span>
       </div>
+
+      <AdvancedSwitchDuplicateCard sw={sw} allSwitches={allSwitches} cluster={cluster} onSelectSwitch={onSelectSwitch} />
 
       {scorecard.length > 0 && (
         <div className="space-y-2">
@@ -149,8 +161,8 @@ export function AdvancedSourceDossierTab({ sw }: AdvancedSourceDossierTabProps) 
               <div key={`${p.providerId}-${p.sourceUrl}`} className="p-2.5 rounded bg-canvas border border-line text-[11px] space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-ink">{p.providerName}</span>
-                  {/^https?:\/\//i.test(p.sourceUrl) && (
-                    <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-accent hover:underline flex items-center gap-1 shrink-0">
+                  {safeExternalHttpUrl(p.sourceUrl) && (
+                    <a href={safeExternalHttpUrl(p.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-cyan-accent hover:underline flex items-center gap-1 shrink-0">
                       Source <ExternalLink className="w-3 h-3" />
                     </a>
                   )}

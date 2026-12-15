@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
+import { useTouchSwitchPress } from '../hooks/useTouchSwitchPress';
 import type { AcousticPhase, SwitchProfile } from '../types/switch';
 import { getStemMechanicsState } from '../utils/stemMechanics';
 import { SwitchCrossSectionSvg } from './SwitchCrossSectionSvg';
@@ -11,54 +12,22 @@ interface SwitchStemVisualizerProps {
 }
 
 const TOUCH_PAD_STYLE: CSSProperties = {
+  touchAction: 'none',
+  userSelect: 'none',
   WebkitTouchCallout: 'none',
   WebkitUserSelect: 'none',
   WebkitTapHighlightColor: 'transparent',
 };
 
 export function SwitchStemVisualizer({ sw, phase, onPressDown, onPressUp }: SwitchStemVisualizerProps) {
-  const [isPressed, setIsPressed] = useState(false);
-  const isPressedRef = useRef(false);
-  const activePointersRef = useRef<Set<number>>(new Set());
-  const keyboardPressedRef = useRef(false);
-  const onPressUpRef = useRef(onPressUp);
-  onPressUpRef.current = onPressUp;
-
-  const beginPress = useCallback(() => {
-    if (isPressedRef.current) return;
-    isPressedRef.current = true;
-    setIsPressed(true);
-    onPressDown();
-  }, [onPressDown]);
-
-  const endPress = useCallback(() => {
-    if (!isPressedRef.current) return;
-    isPressedRef.current = false;
-    setIsPressed(false);
-    onPressUpRef.current();
-  }, []);
-
-  const releaseAllInputs = useCallback(() => {
-    activePointersRef.current.clear();
-    keyboardPressedRef.current = false;
-    endPress();
-  }, [endPress]);
-
-  const releasePointer = useCallback((pointerId: number) => {
-    if (!activePointersRef.current.delete(pointerId)) return;
-    if (activePointersRef.current.size === 0 && !keyboardPressedRef.current) {
-      endPress();
-    }
-  }, [endPress]);
-
-  useEffect(() => () => {
-    if (isPressedRef.current) {
-      isPressedRef.current = false;
-      activePointersRef.current.clear();
-      keyboardPressedRef.current = false;
-      onPressUpRef.current();
-    }
-  }, []);
+  const padRef = useRef<HTMLDivElement | null>(null);
+  const {
+    isPressed,
+    handleMouseDown,
+    handleKeyDown,
+    handleKeyUp,
+    releaseAllInputs,
+  } = useTouchSwitchPress(padRef, onPressDown, onPressUp);
 
   const m = getStemMechanicsState(sw, phase, isPressed);
 
@@ -70,6 +39,7 @@ export function SwitchStemVisualizer({ sw, phase, onPressDown, onPressUp }: Swit
       </div>
 
       <div
+        ref={padRef}
         role="button"
         tabIndex={0}
         aria-pressed={isPressed}
@@ -77,44 +47,13 @@ export function SwitchStemVisualizer({ sw, phase, onPressDown, onPressUp }: Swit
         style={TOUCH_PAD_STYLE}
         onContextMenu={(e) => e.preventDefault()}
         onDragStart={(e) => e.preventDefault()}
-        onPointerDown={(e) => {
-          if (e.pointerType === 'mouse' && e.button !== 0) return;
-          e.preventDefault();
-          activePointersRef.current.add(e.pointerId);
-          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore unsupported */ }
-          if (e.pointerType === 'touch') {
-            try { navigator.vibrate?.(6); } catch { /* ignore unsupported */ }
-          }
-          beginPress();
-        }}
-        onPointerUp={(e) => {
-          try {
-            if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-          } catch { /* ignore unsupported */ }
-          releasePointer(e.pointerId);
-        }}
-        onPointerCancel={(e) => releasePointer(e.pointerId)}
-        onLostPointerCapture={(e) => releasePointer(e.pointerId)}
+        onMouseDown={handleMouseDown}
         onBlur={releaseAllInputs}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            if (!e.repeat) {
-              keyboardPressedRef.current = true;
-              beginPress();
-            }
-          }
-        }}
-        onKeyUp={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            keyboardPressedRef.current = false;
-            if (activePointersRef.current.size === 0) endPress();
-          }
-        }}
-        className={`relative my-2 sm:my-3 w-full max-w-[232px] sm:max-w-[240px] min-h-[192px] sm:min-h-[220px] aspect-square flex items-center justify-center rounded-lg studio-grid-bg border focus-visible:outline-2 focus-visible:outline-[#B45309] dark:focus-visible:outline-[#F59E0B] touch-none select-none cursor-pointer transition-all duration-75 ${
+        onKeyDown={handleKeyDown}
+        onKeyUp={handleKeyUp}
+        className={`relative my-2 sm:my-3 w-full max-w-[244px] sm:max-w-[250px] min-h-[200px] sm:min-h-[220px] aspect-square flex items-center justify-center rounded-lg studio-grid-bg border focus-visible:outline-2 focus-visible:outline-[#B45309] dark:focus-visible:outline-[#F59E0B] touch-none select-none cursor-pointer transition-all duration-75 ${
           isPressed
-            ? 'scale-[0.97] border-[#B45309]/70 dark:border-[#F59E0B]/70 ring-2 ring-[#B45309]/35 dark:ring-[#F59E0B]/40'
+            ? 'scale-[0.98] bg-amber-soft/20 border-[#B45309]/75 dark:border-[#F59E0B]/75 ring-2 ring-[#B45309]/30 dark:ring-[#F59E0B]/35'
             : 'border-line-soft hover:border-line-strong'
         }`}
       >

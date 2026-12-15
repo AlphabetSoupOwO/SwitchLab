@@ -3,15 +3,15 @@ import { acousticEngine, type KeyRole } from '../audio/acousticEngine';
 import type { AcousticPhase, ModRackState, PhaseEvent, SwitchProfile, SwitchType } from '../types/switch';
 
 function getPhaseDwellMs(phase: AcousticPhase, switchType?: SwitchType): number {
-  if (phase === 'idle') return 35;
-  if (phase === 'pre-travel') return 18;
+  if (phase === 'idle') return 24;
+  if (phase === 'pre-travel') return 10;
   if (phase === 'actuation') {
-    if (switchType === 'clicky') return 62;
-    if (switchType === 'tactile') return 42;
-    return 18;
+    if (switchType === 'clicky') return 28;
+    if (switchType === 'tactile') return 20;
+    return 10;
   }
-  if (phase === 'bottom-out') return 46;
-  return 55;
+  if (phase === 'bottom-out') return 24;
+  return 34;
 }
 
 export function useStudioAudio(
@@ -54,10 +54,10 @@ export function useStudioAudio(
       }
       if (evt.phase === 'top-out') {
         if (manualHoldCountRef.current === 0) {
-          idleTimerRef.current = window.setTimeout(() => setCurrentPhase('idle'), 115);
+          idleTimerRef.current = window.setTimeout(() => setCurrentPhase('idle'), 95);
         }
       } else if (evt.phase !== 'idle' && manualHoldCountRef.current === 0) {
-        idleTimerRef.current = window.setTimeout(() => setCurrentPhase('idle'), 750);
+        idleTimerRef.current = window.setTimeout(() => setCurrentPhase('idle'), 650);
       }
     };
 
@@ -156,14 +156,16 @@ export function useStudioAudio(
   const handleStemUp = useCallback(
     (swOverride?: SwitchProfile, role: KeyRole = 'alpha') => {
       manualHoldCountRef.current = Math.max(0, manualHoldCountRef.current - 1);
+      if (manualHoldCountRef.current > 0) return;
       const target = swOverride || activeSwitch;
       const elapsed = performance.now() - lastStemDownAtRef.current;
-      const minStrokeMs = 76;
+      const minStrokeMs = 42;
       const runUpstroke = () => {
         pendingUpstrokeRef.current = null;
+        if (manualHoldCountRef.current > 0) return;
         acousticEngine.triggerUpstroke(target, mods, getProviderFor(target), role);
       };
-      if (manualHoldCountRef.current === 0 && elapsed < minStrokeMs) {
+      if (elapsed < minStrokeMs) {
         if (pendingUpstrokeRef.current) window.clearTimeout(pendingUpstrokeRef.current);
         pendingUpstrokeRef.current = window.setTimeout(runUpstroke, Math.round(minStrokeMs - elapsed));
         return;

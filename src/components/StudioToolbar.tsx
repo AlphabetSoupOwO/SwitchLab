@@ -1,4 +1,4 @@
-import { BookOpen, Database, Sliders, Waves } from 'lucide-react';
+import { BookOpen, Database, Sliders, Tag, Waves } from 'lucide-react';
 import type { ComplexityLevel } from '../types/switch';
 import type { VisualDemoTopic } from './FeatureVisualDemos';
 
@@ -13,18 +13,22 @@ export function StudioToolbar({
   complexity,
   showVisualizers,
   showModRackDrawer,
+  showCostPredictor,
   onSetComplexity,
   onToggleVisualizers,
   onToggleModRack,
+  onToggleCostPredictor,
   onOpenVisualGuide,
   onOpenSources,
 }: {
   complexity: ComplexityLevel;
   showVisualizers: boolean;
   showModRackDrawer: boolean;
+  showCostPredictor: boolean;
   onSetComplexity: (level: ComplexityLevel) => void;
   onToggleVisualizers: () => void;
   onToggleModRack: () => void;
+  onToggleCostPredictor: () => void;
   onOpenVisualGuide: (topic: VisualDemoTopic) => void;
   onOpenSources: () => void;
 }) {
@@ -56,7 +60,7 @@ export function StudioToolbar({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 min-[560px]:grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-2 min-[480px]:grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onToggleVisualizers}
@@ -77,6 +81,19 @@ export function StudioToolbar({
         >
           <Sliders className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">{showModRackDrawer ? 'Hide Modulator' : 'Sound Modulator'}</span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={showCostPredictor}
+          title="Toggle 5-tier ($ to $$$$$) estimated cost predictor for switches & mods"
+          onClick={onToggleCostPredictor}
+          className={`px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
+            showCostPredictor ? 'border-[#047857]/50 bg-emerald-soft text-emerald-accent font-semibold' : 'border-line-strong bg-surface text-ink-3 hover:border-[#047857]'
+          }`}
+        >
+          <Tag className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{showCostPredictor ? 'Cost Tiers: On' : 'Cost Tiers'}</span>
         </button>
 
         <button

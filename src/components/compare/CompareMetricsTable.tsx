@@ -2,6 +2,7 @@ import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import type { ModRackState, ProviderSample, SwitchProfile } from '../../types/switch';
 import { deriveEffectiveTelemetry } from '../../utils/acousticTelemetry';
 import { getReadableSlotColor } from '../../utils/compareSlots';
+import { predictBuildCost } from '../../utils/costPredictor';
 import { computeMechanicalCalculus } from '../../utils/mechanicalMath';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { computeDerivedRatings } from '../../utils/switchProfiler';
@@ -19,9 +20,10 @@ export interface MetricsSlotItem {
 interface CompareMetricsTableProps {
   items: MetricsSlotItem[];
   isAdvanced?: boolean;
+  showCostPredictor?: boolean;
 }
 
-export function CompareMetricsTable({ items, isAdvanced = false }: CompareMetricsTableProps) {
+export function CompareMetricsTable({ items, isAdvanced = false, showCostPredictor = false }: CompareMetricsTableProps) {
   const isDark = useIsDarkTheme();
   const ratingsList = items.map((it) => (it.sw.ratings?.quietness !== undefined ? it.sw.ratings : computeDerivedRatings(it.sw)));
   const intels = items.map((it) => deriveSwitchIntelligence(it.sw));
@@ -43,6 +45,15 @@ export function CompareMetricsTable({ items, isAdvanced = false }: CompareMetric
     { label: 'Total Travel', values: items.map((it) => `${it.sw.totalTravel.toFixed(1)} mm`), mono: true },
     { label: 'Housing / Stem', values: items.map((it) => `${it.sw.stemMaterial} / ${it.sw.bottomHousing}`) },
   ];
+
+  if (showCostPredictor) {
+    const costs = items.map((it) => predictBuildCost(it.sw, it.mods));
+    rows.splice(4, 0, {
+      label: 'Est. Cost Tier',
+      values: costs.map((c) => `${c.totalTier.symbols} (${c.totalTier.label}) · Sw ${c.switchTier.symbols} · Cfg ${c.modsTier.symbols}`),
+      mono: true,
+    });
+  }
 
   if (isAdvanced) {
     const mechs = items.map((it) => computeMechanicalCalculus(it.sw, !it.mods.bypassed ? it.mods.springSwapWeight : null));

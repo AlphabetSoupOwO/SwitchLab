@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ExternalLink, Scale, Sparkles, X } from 'lucide-react';
 import { DATA_SOURCE_CREDITS, PROJECT_CREDITS, STACK_CREDITS } from '../data/creditsData';
+import { safeExternalHttpUrl } from '../utils/cdnUrl';
 
 export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
@@ -75,9 +76,9 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
                     )}
                   </div>
                   <p className="text-muted leading-relaxed">{src.note}</p>
-                  {src.url && (
+                  {safeExternalHttpUrl(src.url || '') && (
                     <a
-                      href={src.url}
+                      href={safeExternalHttpUrl(src.url || '')}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-cyan-accent hover:underline font-mono text-[11px]"

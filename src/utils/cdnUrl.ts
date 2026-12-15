@@ -1,5 +1,7 @@
 const GITHUB_OWNER_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/;
 const GITHUB_REPO_RE = /^[a-zA-Z0-9._-]{1,100}$/;
+const ALLOWED_AUDIO_HOSTS = new Set(['cdn.jsdelivr.net', 'objects.githubusercontent.com', 'switchesdb.com']);
+const AUDIO_EXT_RE = /\.(wav|mp3|ogg|flac)$/i;
 
 function rewriteGitHubRawPath(parts: string[]): string | null {
   if (parts.length < 4) return null;
@@ -74,15 +76,35 @@ export function safeExternalHttpUrl(url: string): string | undefined {
   if (!url) return undefined;
   try {
     const parsed = new URL(url.trim());
+    if (parsed.username || parsed.password) return undefined;
     return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : undefined;
   } catch {
     return undefined;
   }
 }
 
-export function hasValidAudioMagicBytes(bytes: ArrayBuffer): boolean {
-  if (bytes.byteLength < 12 || bytes.byteLength > 5 * 1024 * 1024) return false;
-  const b = new Uint8Array(bytes, 0, 12);
+export function isAllowedCdnAudioUrl(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  if (rawUrl.startsWith('/api/audio-proxy?')) {
+    const unwrapped = unwrapProxyToCdnUrl(rawUrl);
+    if (unwrapped === rawUrl) return false;
+    return isAllowedCdnAudioUrl(unwrapped);
+  }
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+    if (parsed.port && parsed.port !== '443') return false;
+    if (!ALLOWED_AUDIO_HOSTS.has(parsed.hostname.toLowerCase())) return false;
+    return AUDIO_EXT_RE.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function hasValidAudioMagicBytes(input: ArrayBuffer | Uint8Array): boolean {
+  const byteLength = input instanceof Uint8Array ? input.byteLength : input.byteLength;
+  if (byteLength < 12 || byteLength > 5 * 1024 * 1024) return false;
+  const b = input instanceof Uint8Array ? input.subarray(0, 12) : new Uint8Array(input, 0, 12);
   return (
     (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) || // RIFF/WAV
     (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || // ID3 MP3

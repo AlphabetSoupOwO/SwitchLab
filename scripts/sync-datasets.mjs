@@ -39,6 +39,17 @@ function stripCurves(list, keepMeasured) {
   return { switches, curves };
 }
 
+function writeManifestFromSnapshot(manifestPath, defaultSwitchesPath) {
+  try {
+    const snap = JSON.parse(fs.readFileSync(defaultSwitchesPath, 'utf8'));
+    const builtAt = snap?.builtAt || new Date().toISOString();
+    const totalCount = Number(snap?.totalCount || snap?.switches?.length || 0);
+    fs.writeFileSync(manifestPath, JSON.stringify({ builtAt, totalCount }));
+  } catch {
+    // ignore if snapshot unreadable
+  }
+}
+
 async function main() {
   const outDir = path.resolve(process.cwd(), 'public/data');
   const extDir = path.join(outDir, 'extended');
@@ -49,6 +60,7 @@ async function main() {
 
   const defaultSwitchesPath = path.join(outDir, 'default-switches.json');
   const forceCurvesPath = path.join(outDir, 'force-curves.json');
+  const manifestPath = path.join(outDir, 'manifest.json');
   const legacyPublicTrees = path.join(outDir, 'repo-trees.json');
   const repoTreesPath = path.join(serverDataDir, 'repo-trees.json');
 
@@ -58,6 +70,9 @@ async function main() {
     fs.existsSync(forceCurvesPath) &&
     fs.existsSync(path.join(extDir, 'switchesdb-curves.json'));
   if (!forceRefresh && hasAllStaticData) {
+    if (!fs.existsSync(manifestPath)) {
+      writeManifestFromSnapshot(manifestPath, defaultSwitchesPath);
+    }
     console.log('[sync-datasets] Using pre-built static snapshots in public/data/ (pass --refresh to re-scrape).');
     return;
   }
@@ -95,6 +110,9 @@ async function main() {
   const defOk = defResults.filter((r) => r.status === 'fulfilled' && r.value.ok).length;
 
   if (defOk === 0 && fs.existsSync(defaultSwitchesPath)) {
+    if (!fs.existsSync(manifestPath)) {
+      writeManifestFromSnapshot(manifestPath, defaultSwitchesPath);
+    }
     console.warn('[sync-datasets] Offline; keeping existing static snapshots.');
     return;
   }
@@ -106,6 +124,7 @@ async function main() {
   fs.writeFileSync(defaultSwitchesPath, JSON.stringify({
     builtAt, totalCount: defaultSwitches.length, sources: defaultSnapshotSources, switches: defaultSwitches,
   }));
+  fs.writeFileSync(manifestPath, JSON.stringify({ builtAt, totalCount: defaultSwitches.length }));
 
   const extendedSources = scrapeSources.filter((s) => s.tier === 'extended');
   for (const src of extendedSources) {

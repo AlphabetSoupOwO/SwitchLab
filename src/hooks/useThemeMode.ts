@@ -17,6 +17,8 @@ export function applyThemeToDocument(theme: ThemeMode) {
   if (typeof document === 'undefined') return;
   document.documentElement.classList.toggle('dark', theme === 'dark');
   document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B0D10' : '#D4DBE3');
 }
 
 export function useThemeMode() {

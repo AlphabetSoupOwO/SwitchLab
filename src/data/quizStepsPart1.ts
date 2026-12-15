@@ -5,9 +5,13 @@ export const DEFAULT_ANSWERS: QuizAnswers = {
   soundGoal: 'thock',
   feelType: 'linear',
   weightClass: 'medium',
+  travelStyle: 'any',
+  sessionUse: 'mixed-work',
   materialPref: 'any',
+  boardContext: 'balanced-fr4',
   environment: 'studio',
   modPreference: 'mod-friendly',
+  budgetStance: 'any',
 };
 
 export interface QuizOptionDef {

@@ -37,9 +37,9 @@ export function ForceCurveDemo() {
   const sampleId = mode === 'linear' ? 'gateron-oil-king' : mode === 'tactile' ? 'gazzew-boba-u4t' : 'kailh-box-jade';
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div className="space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-xs font-semibold text-ink">How Force Curves Work</span>
           <button
             type="button"
@@ -47,7 +47,7 @@ export function ForceCurveDemo() {
               setPinnedStage('auto');
               toggleAuto();
             }}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 transition-colors ${
+            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
               autoState
                 ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent'
                 : 'border-line bg-canvas text-muted hover:text-ink'
@@ -58,7 +58,7 @@ export function ForceCurveDemo() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded bg-canvas border border-line max-w-full">
           {TYPES.map((type) => (
             <button
               key={type}
@@ -69,7 +69,7 @@ export function ForceCurveDemo() {
                 setPinnedStage('auto');
                 playDemoWithMods({}, type === 'linear' ? 'gateron-oil-king' : type === 'tactile' ? 'gazzew-boba-u4t' : 'kailh-box-jade');
               }}
-              className={`px-2.5 py-1 text-xs rounded capitalize transition-colors ${mode === type ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
+              className={`px-2.5 py-1 text-xs rounded capitalize whitespace-nowrap transition-colors ${mode === type ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
             >
               {type}
             </button>
@@ -91,8 +91,8 @@ export function ForceCurveDemo() {
         </svg>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
           {([
             { id: 'auto', label: 'Live Stroke' },
             { id: 'rest', label: '1. Top (0mm)' },
@@ -103,13 +103,13 @@ export function ForceCurveDemo() {
               key={s.id}
               type="button"
               onClick={() => setPinnedStage(s.id)}
-              className={`px-2.5 py-1 text-xs rounded border transition-colors ${pinnedStage === s.id ? 'border-amber-accent bg-amber-soft text-amber-tint font-semibold' : 'border-line text-muted hover:text-ink'}`}
+              className={`px-2.5 py-1 text-xs rounded border whitespace-nowrap transition-colors ${pinnedStage === s.id ? 'border-amber-accent bg-amber-soft text-amber-tint font-semibold' : 'border-line text-muted hover:text-ink'}`}
             >
               {s.label}
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => playDemoWithMods({}, sampleId)} className="px-2.5 py-1 text-xs rounded bg-panel border border-line-strong text-cyan-accent hover:border-cyan-accent flex items-center gap-1 shrink-0 font-medium">
+        <button type="button" onClick={() => playDemoWithMods({}, sampleId)} className="px-2.5 py-1 text-xs rounded bg-panel border border-line-strong text-cyan-accent hover:border-cyan-accent flex items-center gap-1 shrink-0 font-medium whitespace-nowrap">
           <Volume2 className="w-3.5 h-3.5" /> Hear {mode}
         </button>
       </div>

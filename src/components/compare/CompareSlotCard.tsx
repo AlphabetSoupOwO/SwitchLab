@@ -3,8 +3,11 @@ import { AlertTriangle, AudioLines, ChevronDown, Copy, Play, SlidersHorizontal, 
 import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import type { ModRackState, ProviderSample, SavedModPreset, SwitchProfile } from '../../types/switch';
 import { getReadableSlotColor, getSlotButtonStyle } from '../../utils/compareSlots';
+import { predictBuildCost } from '../../utils/costPredictor';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
+import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { CostTierBadge } from '../CostTierBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 import { SwitchPickerModal } from '../picker/SwitchPickerModal';
 import { CompareSlotModEditor } from './CompareSlotModEditor';
@@ -31,6 +34,7 @@ interface CompareSlotCardProps {
   lockSameProvider: boolean;
   isSameSource: boolean;
   isSimple?: boolean;
+  showCostPredictor?: boolean;
   onChangeSwitch: (switchId: string) => void;
   onChangeProvider: (providerId: string) => void;
   onChangeModsOverride: (next: ModRackState | null) => void;
@@ -43,7 +47,7 @@ interface CompareSlotCardProps {
 export function CompareSlotCard({
   slotLabel, slotIndex, accent, totalSlots, canAddSlot, canCustomizeSlot, isAdvanced, sw, slotASwitchId,
   availableSwitches, globalMods, effectiveMods, modsOverride, modSummary, savedPresets,
-  effectiveProvider, targetProviderId, targetProviderName, lockSameProvider, isSameSource, isSimple,
+  effectiveProvider, targetProviderId, targetProviderName, lockSameProvider, isSameSource, isSimple, showCostPredictor = false,
   onChangeSwitch, onChangeProvider, onChangeModsOverride, onCloneSlot, onRemoveSlot, onAudition, onTypingBurst,
 }: CompareSlotCardProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -53,6 +57,8 @@ export function CompareSlotCard({
   const isSameSwitchVariant = !isSlotA && sw.id === slotASwitchId;
   const quick = useMemo(() => getSwitchQuickSummary(sw), [sw]);
   const intel = useMemo(() => deriveSwitchIntelligence(sw), [sw]);
+  const bestScraper = useMemo(() => scoreSwitchCandidate(sw), [sw]);
+  const costPrediction = useMemo(() => (showCostPredictor ? predictBuildCost(sw, effectiveMods) : null), [showCostPredictor, sw, effectiveMods]);
 
   const pickerSubtitle = !isSlotA && lockSameProvider && targetProviderName
     ? `Filtered to ${availableSwitches.length} switches sharing "${targetProviderName}" (pick any switch, including Slot A's).`
@@ -60,8 +66,8 @@ export function CompareSlotCard({
 
   return (
     <>
-      <div className="bg-surface border rounded-lg p-3.5 sm:p-4 space-y-3.5 studio-card" style={{ borderColor: `${accent}66` }}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-surface border rounded-lg p-3.5 sm:p-4 space-y-3.5 studio-card min-w-0" style={{ borderColor: `${accent}66` }}>
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-mono text-xs font-semibold whitespace-nowrap" style={{ color: readableAccent }}>
               {isSlotA ? 'SLOT A · REF' : `SLOT ${slotLabel}`}
@@ -75,7 +81,7 @@ export function CompareSlotCard({
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
             {canCustomizeSlot && canAddSlot && onCloneSlot && (
               <button
                 type="button" onClick={onCloneSlot} title="Clone this switch into a new slot to compare different sources or mods"
@@ -108,15 +114,15 @@ export function CompareSlotCard({
           </div>
         </div>
 
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="p-1.5 rounded-md bg-canvas border border-line shrink-0">
             <SwitchGlyph sw={sw} size={52} detailed />
           </div>
           <div className="flex-1 min-w-0 space-y-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               <button
                 type="button" aria-label={`Select Switch ${slotLabel}`} onClick={() => setPickerOpen(true)}
-                className="flex-1 min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-sm font-semibold bg-canvas border border-line-strong rounded text-ink flex items-center justify-between gap-2 hover:border-muted transition-colors text-left"
+                className="flex-1 min-w-[160px] px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-sm font-semibold bg-canvas border border-line-strong rounded text-ink flex items-center justify-between gap-2 hover:border-muted transition-colors text-left"
               >
                 <span className="line-clamp-2 leading-snug break-words">{sw.name}</span>
                 <span className="text-[11px] font-normal text-muted flex items-center gap-1 shrink-0">
@@ -140,6 +146,8 @@ export function CompareSlotCard({
               <span className="capitalize font-medium" style={{ color: readableAccent }}>{sw.soundProfile}</span>
               <span aria-hidden="true">·</span>
               <span>{quick.feelBadge}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-[10px] text-subtle">{bestScraper.label}</span>
             </div>
             <div className={`text-[11px] text-ink-3 leading-snug ${isSimple ? '' : 'font-mono tabular-nums'}`}>
               {isSimple
@@ -155,6 +163,13 @@ export function CompareSlotCard({
             {!isSimple && <>Materials: <span className="text-ink-2">{sw.stemMaterial} stem / {sw.bottomHousing}</span> · </>}
             Best for: {quick.bestFor}
           </div>
+          {costPrediction && (
+            <div className="pt-1 border-t border-line-soft flex flex-wrap items-center gap-x-3 gap-y-1">
+              <CostTierBadge cost={costPrediction.totalTier} prefix="Est. Build:" />
+              <CostTierBadge cost={costPrediction.switchTier} prefix="Sw:" showLabel={false} />
+              <CostTierBadge cost={costPrediction.modsTier} prefix="Cfg:" showLabel={false} />
+            </div>
+          )}
         </div>
 
         {isSlotA || !lockSameProvider || canCustomizeSlot ? (
@@ -165,7 +180,7 @@ export function CompareSlotCard({
             <select
               aria-label={`Provider for Switch ${slotLabel}`} value={effectiveProvider?.providerId || ''}
               onChange={(e) => onChangeProvider(e.target.value)}
-              className="w-full px-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded text-ink-3"
+              className="w-full max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded text-ink-3 truncate"
             >
               {sw.providers.map((p) => (
                 <option key={p.providerId} value={p.providerId}>
@@ -202,6 +217,7 @@ export function CompareSlotCard({
         mods={effectiveMods}
         targetProviderId={!isSlotA ? targetProviderId : undefined}
         lockSameProvider={!isSlotA ? lockSameProvider : false}
+        showCostPredictor={showCostPredictor}
         onSelect={onChangeSwitch}
         onClose={() => setPickerOpen(false)}
       />

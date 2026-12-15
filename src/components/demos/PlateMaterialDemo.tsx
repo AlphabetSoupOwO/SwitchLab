@@ -26,14 +26,14 @@ export function PlateMaterialDemo() {
   const bend = depth * active.flexPx;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div className="space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-xs font-semibold text-ink">Plate Stiffness &amp; Resonance</span>
           <button
             type="button"
             onClick={toggleAuto}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 transition-colors ${
+            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
               autoState ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent' : 'border-line bg-canvas text-muted hover:text-ink'
             }`}
           >
@@ -42,7 +42,7 @@ export function PlateMaterialDemo() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded bg-canvas border border-line max-w-full">
           {PLATES.map((p, i) => (
             <button
               key={p.id}
@@ -52,7 +52,7 @@ export function PlateMaterialDemo() {
                 setManualIdx(i);
                 playDemoWithMods({ plateMaterial: p.id });
               }}
-              className={`px-2.5 py-1 text-xs rounded transition-colors ${idx === i ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
+              className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${idx === i ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
             >
               {p.label}
             </button>
@@ -92,9 +92,9 @@ export function PlateMaterialDemo() {
         </svg>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-        <span className="flex-1 min-w-[200px]">{active.desc}</span>
-        <button type="button" onClick={() => playDemoWithMods({ plateMaterial: active.id })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-amber-accent hover:border-amber-accent flex items-center gap-1.5 shrink-0 font-medium">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted min-w-0">
+        <span className="w-full sm:w-auto sm:flex-1 min-w-0">{active.desc}</span>
+        <button type="button" onClick={() => playDemoWithMods({ plateMaterial: active.id })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-amber-accent hover:border-amber-accent flex items-center gap-1.5 shrink-0 font-medium whitespace-nowrap">
           <Volume2 className="w-3.5 h-3.5" /> Hear Plate
         </button>
       </div>
