@@ -72,13 +72,13 @@ export function AdvancedDuplicateAuditModal({
               {culledCount} obvious duplicates merged across {clusters.length} clusters ({culledSwitches.length} unique from {rawCount} raw entries).
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close duplicate audit" className="p-2 rounded-lg text-muted hover:text-ink">
+          <button type="button" onClick={onClose} aria-label="Close duplicate audit" className="min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 rounded-lg text-muted hover:text-ink">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-line-soft flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-1 p-1 rounded-md bg-canvas border border-line self-start">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-md bg-canvas border border-line self-start max-w-full">
             <button
               type="button" onClick={() => setTab('clusters')}
               className={`px-3 py-1.5 text-xs font-medium rounded flex items-center gap-1.5 ${tab === 'clusters' ? 'bg-panel text-cyan-accent border border-[#06B6D4]/40' : 'text-muted hover:text-ink'}`}
@@ -98,10 +98,10 @@ export function AdvancedDuplicateAuditModal({
             <input
               type="text" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter switch or scraper..."
-              className="w-full pl-8 pr-7 py-1.5 text-xs bg-canvas border border-line rounded text-ink placeholder:text-subtle focus:outline-none focus:border-[#06B6D4]"
+              className="w-full pl-8 pr-8 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded text-ink placeholder:text-subtle focus:outline-none focus:border-[#06B6D4]"
             />
             {query && (
-              <button type="button" onClick={() => setQuery('')} aria-label="Clear filter" className="absolute right-2 top-1/2 -translate-y-1/2 text-subtle hover:text-ink">
+              <button type="button" onClick={() => setQuery('')} aria-label="Clear filter" className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-subtle hover:text-ink">
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
@@ -134,7 +134,7 @@ export function AdvancedDuplicateAuditModal({
                     </button>
                   </div>
 
-                  <div className="pl-6 space-y-1.5 border-l-2 border-line-soft">
+                  <div className="pl-3 sm:pl-5 space-y-1.5">
                     {c.culled.map((d) => (
                       <div key={`${d.rawId}-${d.origin}`} className="flex flex-wrap items-center justify-between gap-2 text-[11px] py-1 px-2 rounded bg-surface border border-line-soft">
                         <div className="min-w-0">

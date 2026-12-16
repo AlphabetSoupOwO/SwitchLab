@@ -142,10 +142,12 @@ export function CompareLabView({
     onUpdateCompare(syncCompareWithSlots(compare, next));
   };
 
-  const cloneSlot = (source: CompareSlotConfig) => {
+  const cloneSlot = (source: CompareSlotConfig, effectiveProviderId?: string) => {
     if (rawSlots.length >= MAX_COMPARE_SLOTS) return;
     const clone: CompareSlotConfig = {
-      uid: createSlotUid(), switchId: source.switchId, providerId: source.providerId,
+      uid: createSlotUid(),
+      switchId: source.switchId,
+      providerId: source.providerId || effectiveProviderId || '',
       modsOverride: source.modsOverride ? { ...source.modsOverride } : null,
     };
     onUpdateCompare(syncCompareWithSlots(compare, [...rawSlots, clone]));
@@ -162,17 +164,58 @@ export function CompareLabView({
 
   const handleRandomMix = (count: number) => {
     stopSequence();
-    const picked = pickRandomSwitches(switches, count);
+    let picked: SwitchProfile[];
+    let forcedProviderId = '';
+
+    if (compare.lockSameProvider) {
+      const preferredPool = targetProviderId
+        ? switches.filter((s) => s.providers.some((p) => p.providerId === targetProviderId))
+        : [];
+      if (preferredPool.length >= 2) {
+        forcedProviderId = targetProviderId;
+        picked = pickRandomSwitches(preferredPool, Math.min(count, preferredPool.length));
+      } else {
+        const providerBuckets = new Map<string, SwitchProfile[]>();
+        for (const sw of switches) {
+          for (const p of sw.providers) {
+            const bucket = providerBuckets.get(p.providerId);
+            if (bucket) bucket.push(sw);
+            else providerBuckets.set(p.providerId, [sw]);
+          }
+        }
+        const candidates = Array.from(providerBuckets.entries())
+          .filter(([, list]) => list.length >= Math.min(count, 2))
+          .sort((a, b) => {
+            const aEnough = a[1].length >= count ? 1 : 0;
+            const bEnough = b[1].length >= count ? 1 : 0;
+            if (aEnough !== bEnough) return bEnough - aEnough;
+            const aNonDsp = a[0] !== 'switchlab-dsp' ? 1 : 0;
+            const bNonDsp = b[0] !== 'switchlab-dsp' ? 1 : 0;
+            if (aNonDsp !== bNonDsp) return bNonDsp - aNonDsp;
+            return b[1].length - a[1].length;
+          });
+        const fallback = candidates[0];
+        if (fallback) {
+          forcedProviderId = fallback[0];
+          picked = pickRandomSwitches(fallback[1], Math.min(count, fallback[1].length));
+        } else {
+          picked = pickRandomSwitches(switches, count);
+        }
+      }
+    } else {
+      picked = pickRandomSwitches(switches, count);
+    }
+
     const nextSlots: CompareSlotConfig[] = picked.map((sw) => ({
       uid: createSlotUid(),
       switchId: sw.id,
-      providerId: '',
+      providerId: forcedProviderId,
       modsOverride: null,
     }));
-    onUpdateCompare(syncCompareWithSlots(compare, nextSlots, { lockSameProvider: false }));
+    onUpdateCompare(syncCompareWithSlots(compare, nextSlots));
     if (blindMode) startNewBlindRound(nextSlots.length);
     if (picked[0]) {
-      auditionSlot(nextSlots[0].uid, picked[0], picked[0].providers[0]?.providerId, mods);
+      auditionSlot(nextSlots[0].uid, picked[0], forcedProviderId || picked[0].providers[0]?.providerId, mods);
     }
   };
 
@@ -213,7 +256,7 @@ export function CompareLabView({
                   idx > 0 && compare.lockSameProvider && providerId !== targetProviderId ? { lockSameProvider: false } : undefined
                 )}
                 onChangeModsOverride={(modsOverride) => updateSlot(slot.uid, { modsOverride })}
-                onCloneSlot={() => cloneSlot(rawSlots[idx])}
+                onCloneSlot={() => cloneSlot(rawSlots[idx], slot.effectiveProvider?.providerId)}
                 onRemoveSlot={() => onUpdateCompare(syncCompareWithSlots(compare, rawSlots.filter((r) => r.uid !== slot.uid)))}
                 onAudition={() => auditionSlot(slot.uid, slot.sw, slot.effectiveProvider?.providerId, slot.effectiveMods)}
                 onTypingBurst={onTypingBurst ? () => onTypingBurst(slot.sw, slot.effectiveProvider?.providerId, slot.effectiveMods) : undefined}

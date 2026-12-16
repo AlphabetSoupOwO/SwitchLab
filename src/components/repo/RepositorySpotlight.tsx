@@ -95,7 +95,7 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 @3xl/workspace:w-[52%] shrink-0">
+        <div className="flex flex-col gap-3 @3xl/workspace:w-[48%] shrink-0">
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center @3xl/workspace:justify-end gap-2">
             <button type="button" onClick={() => props.onAudition(activeSwitch, activeProvider?.providerId)} className="col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-0 px-4 py-2 text-xs font-semibold rounded-md bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#9A4108] dark:hover:bg-[#FBBF24] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap">
               <Volume2 className="w-3.5 h-3.5" /> Audition Keystroke
@@ -119,7 +119,7 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
             <button type="button" onClick={() => props.onAssignCompareB(activeSwitch.id)} className={`min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap flex items-center justify-center ${isCompareB ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint font-semibold' : 'border-line-strong bg-canvas text-ink-3 hover:border-muted'}`}>
               {isCompareB ? 'Slot B Active' : 'Compare B'}
             </button>
-            <button type="button" aria-label="Toggle favorite switch" onClick={() => props.onToggleFavorite(activeSwitch.id)} className={`col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-0 p-2 rounded-md border transition-colors flex items-center justify-center gap-1.5 text-xs ${isFavorite ? 'border-[#F59E0B]/60 bg-[#F59E0B]/15 text-amber-accent' : 'border-line-strong bg-canvas text-muted hover:text-ink'}`}>
+            <button type="button" aria-label="Toggle favorite switch" onClick={() => props.onToggleFavorite(activeSwitch.id)} className={`min-h-[40px] sm:min-h-0 p-2 rounded-md border transition-colors flex items-center justify-center gap-1.5 text-xs ${isFavorite ? 'border-[#F59E0B]/60 bg-[#F59E0B]/15 text-amber-accent' : 'border-line-strong bg-canvas text-muted hover:text-ink'}`}>
               <Star className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} />
               <span className="sm:hidden">{isFavorite ? 'Saved' : 'Save Switch'}</span>
             </button>

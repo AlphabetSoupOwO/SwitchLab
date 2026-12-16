@@ -182,8 +182,10 @@ export default function App() {
                       else s.setActiveSwitchId(id);
                     }}
                     onUpdatePlaygroundIds={s.setPlaygroundIds} onChangeMods={s.setMods}
-                    onAudition={(sw) => audio.handleAudition(sw)} onTypingBurst={(sw) => audio.handleTypingBurst(sw)}
-                    onKeyDownSound={(role) => audio.handleStemDown(activeSwitch, role)} onKeyUpSound={(role) => audio.handleStemUp(activeSwitch, role)}
+                    onAudition={(sw, modsOverride) => audio.handleAudition(sw, undefined, modsOverride)}
+                    onTypingBurst={(sw, modsOverride) => audio.handleTypingBurst(sw, undefined, modsOverride)}
+                    onKeyDownSound={(role, modsOverride) => audio.handleStemDown(activeSwitch, role, modsOverride)}
+                    onKeyUpSound={(role, modsOverride) => audio.handleStemUp(activeSwitch, role, modsOverride)}
                   />
                 )}
 

@@ -20,8 +20,9 @@ export function filterAndSortSwitches(
   sortBy: SortOption
 ): SwitchProfile[] {
   const q = query.trim().toLowerCase();
+  const favSet = favoritesOnly ? new Set(favorites) : null;
   const list = switches.filter((sw) => {
-    if (favoritesOnly && !favorites.includes(sw.id)) return false;
+    if (favSet && !favSet.has(sw.id)) return false;
     if (typeFilter !== 'all' && sw.type !== typeFilter) return false;
     if (soundFilter !== 'all' && sw.soundProfile !== soundFilter) return false;
     if (!q) return true;

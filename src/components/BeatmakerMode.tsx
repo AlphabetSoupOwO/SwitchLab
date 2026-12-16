@@ -137,32 +137,37 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
   const swapPad = swapSlot ? pads.find((p) => p.slot === swapSlot) : undefined;
   const activeKit = BEATMAKER_KITS.find((k) => k.id === kitId);
 
+  const padGridClass =
+    padCount === 4
+      ? 'grid-cols-1 @lg/workspace:grid-cols-2'
+      : 'grid-cols-1 @lg/workspace:grid-cols-2 @3xl/workspace:grid-cols-3';
+
   return (
-    <div className="space-y-4 min-w-0">
-      <div className="p-3 rounded-md bg-canvas border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
-        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+    <div className="space-y-4 min-w-0 max-w-full">
+      <div className="p-3.5 rounded-md bg-canvas border border-line flex flex-col @5xl/workspace:flex-row @5xl/workspace:items-center justify-between gap-3 min-w-0 max-w-full">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
           <Disc3 className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
           <div className="min-w-0">
             <div className="text-xs font-semibold text-ink break-words">Keyboard Soundboard · Finger-Drum with Keys 1–{padCount}</div>
             <p className="text-[11px] text-muted break-words">{activeKit?.description || 'Press number keys 1–6 or tap pads (Space toggles groove).'}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto min-w-0 max-w-full">
+        <div className="flex flex-wrap items-center gap-2 w-full @5xl/workspace:w-auto min-w-0 max-w-full">
           <select
             aria-label="Select beatmaker kit"
             value={kitId}
             onChange={(e) => applyKit(e.target.value)}
-            className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-1.5 min-h-[38px] sm:min-h-0 text-base sm:text-xs rounded border border-line-strong bg-surface text-ink truncate"
+            className="w-full sm:w-auto max-w-full min-w-0 px-2.5 h-9 sm:h-8 text-base sm:text-xs rounded border border-line-strong bg-surface text-ink truncate"
           >
             {BEATMAKER_KITS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
           </select>
-          <div className="flex items-center rounded border border-line bg-surface p-0.5 text-xs font-mono shrink-0 max-w-full">
+          <div className="flex items-center rounded border border-line bg-surface p-0.5 text-xs font-mono h-9 sm:h-8 min-w-0 max-w-full">
             {([4, 5, 6] as const).map((cnt) => (
               <button
                 key={cnt}
                 type="button"
                 onClick={() => setPadCount(cnt)}
-                className={`px-2 py-1 min-h-[34px] sm:min-h-0 rounded whitespace-nowrap ${
+                className={`px-2.5 h-full rounded whitespace-nowrap flex items-center ${
                   padCount === cnt ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'
                 }`}
               >
@@ -173,14 +178,14 @@ export function BeatmakerMode({ switches, globalMods }: BeatmakerModeProps) {
           <button
             type="button"
             onClick={randomizePads}
-            className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded border border-[#0E7490]/50 dark:border-[#06B6D4]/55 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="px-3 h-9 sm:h-8 text-xs font-semibold rounded border border-[#0E7490]/50 dark:border-[#06B6D4]/55 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 whitespace-nowrap"
           >
             <Dices className="w-3.5 h-3.5 text-cyan-accent shrink-0" /> Randomize Kit
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 @lg/workspace:grid-cols-2 @3xl/workspace:grid-cols-3 gap-3">
+      <div className={`grid ${padGridClass} gap-3`}>
         {visiblePads.map((pad) => (
           <BeatmakerPadCard
             key={pad.slot} pad={pad} sw={getPadSwitch(pad)} isFlashing={flashingSlots.has(pad.slot)}

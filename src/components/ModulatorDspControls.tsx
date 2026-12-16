@@ -123,12 +123,14 @@ export function ModulatorDspControls({
       <div className="space-y-1.5">
         <span className="text-xs text-ink-3 block">Keycap Profile</span>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1 p-1 rounded bg-canvas border border-line">
-          {KEYCAPS.map((cap) => (
+          {KEYCAPS.map((cap, idx) => (
             <button
               key={cap.id}
               type="button"
               onClick={() => onChange({ ...mods, keycapProfile: cap.id })}
-              className={`py-2 sm:py-1.5 px-2 text-[11px] rounded transition-colors whitespace-nowrap truncate ${mods.keycapProfile === cap.id ? 'bg-panel text-cyan-accent font-semibold border border-[#06B6D4]/45' : 'text-muted hover:text-ink'}`}
+              className={`py-2 sm:py-1.5 px-2 text-[11px] rounded transition-colors whitespace-nowrap truncate ${
+                idx === KEYCAPS.length - 1 ? 'col-span-2 sm:col-span-1 lg:col-span-2' : ''
+              } ${mods.keycapProfile === cap.id ? 'bg-panel text-cyan-accent font-semibold border border-[#06B6D4]/45' : 'text-muted hover:text-ink'}`}
             >
               {cap.label}
             </button>

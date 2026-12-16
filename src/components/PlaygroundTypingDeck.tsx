@@ -5,6 +5,7 @@ import { useAutoTypeDemo } from '../hooks/useAutoTypeDemo';
 import type { BaselineId, ComplexityLevel, ModRackState, SwitchProfile } from '../types/switch';
 import { pickRandomSwitches } from '../utils/surpriseRecipes';
 import { BaselineDeltaStrip } from './BaselineDeltaStrip';
+import type { PlaygroundSlotModEntry } from './PlaygroundCompareGrid';
 import { PlaygroundSwitchBar } from './PlaygroundSwitchBar';
 import { PlaygroundTelemetryStrip } from './PlaygroundTelemetryStrip';
 import { TypingKeyDeck } from './TypingKeyDeck';
@@ -15,29 +16,34 @@ interface PlaygroundTypingDeckProps {
   compareSwitches: SwitchProfile[];
   activeSwitch: SwitchProfile;
   mods: ModRackState;
+  slotMods: Record<string, PlaygroundSlotModEntry>;
   baselineId: BaselineId;
   complexity: ComplexityLevel;
   showCostPredictor?: boolean;
   category: PromptCategory;
   autoTyping: boolean;
+  autoTypeWpm: number;
   resetSignal: number;
   onChangeBaseline: (id: BaselineId) => void;
   onToggleBypass: () => void;
   onSelectSwitch: (id: string, silent?: boolean) => void;
   onUpdatePlaygroundIds: (updater: (prev: string[]) => string[]) => void;
   onChangeMods?: (next: ModRackState) => void;
-  onAudition?: (sw: SwitchProfile) => void;
-  onTypingBurst?: (sw: SwitchProfile) => void;
-  onKeyDownSound: (role: KeyRole) => void;
-  onKeyUpSound: (role: KeyRole) => void;
+  onApplySlotMod: (switchId: string, entry: PlaygroundSlotModEntry) => void;
+  onClearSlotMod: (switchId: string) => void;
+  onAudition?: (sw: SwitchProfile, modsOverride?: ModRackState) => void;
+  onTypingBurst?: (sw: SwitchProfile, modsOverride?: ModRackState) => void;
+  onKeyDownSound: (role: KeyRole, modsOverride?: ModRackState) => void;
+  onKeyUpSound: (role: KeyRole, modsOverride?: ModRackState) => void;
   onStatsChange: (wpm: number, accuracy: number, keystrokes: number) => void;
   onStopAuto: () => void;
 }
 
 export function PlaygroundTypingDeck({
-  switches, compareSwitches, activeSwitch, mods, baselineId, complexity, showCostPredictor = false, category, autoTyping, resetSignal,
+  switches, compareSwitches, activeSwitch, mods, slotMods, baselineId, complexity, showCostPredictor = false,
+  category, autoTyping, autoTypeWpm, resetSignal,
   onChangeBaseline, onToggleBypass, onSelectSwitch, onUpdatePlaygroundIds, onChangeMods,
-  onAudition, onTypingBurst, onKeyDownSound, onKeyUpSound, onStatsChange, onStopAuto,
+  onApplySlotMod, onClearSlotMod, onAudition, onTypingBurst, onKeyDownSound, onKeyUpSound, onStatsChange, onStopAuto,
 }: PlaygroundTypingDeckProps) {
   const [promptIdx, setPromptIdx] = useState(0);
   const [typedText, setTypedText] = useState('');
@@ -46,6 +52,7 @@ export function PlaygroundTypingDeck({
   const [keystrokes, setKeystrokes] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const effectiveActiveMods = slotMods[activeSwitch.id]?.mods || mods;
   const passages = useMemo(() => getPassagesByCategory(category), [category]);
   const safePromptIdx = promptIdx % passages.length;
   const currentPassage = passages[safePromptIdx];
@@ -102,11 +109,14 @@ export function PlaygroundTypingDeck({
   useEffect(() => { onStatsChange(wpm, accuracy, keystrokes); }, [wpm, accuracy, keystrokes, onStatsChange]);
 
   const [autoCycle, setAutoCycle] = useState(false);
+  const handleAutoKeyDown = useCallback((role: KeyRole) => onKeyDownSound(role, effectiveActiveMods), [onKeyDownSound, effectiveActiveMods]);
+  const handleAutoKeyUp = useCallback((role: KeyRole) => onKeyUpSound(role, effectiveActiveMods), [onKeyUpSound, effectiveActiveMods]);
+
   useAutoTypeDemo({
-    autoTyping, typedText, promptText, startTime,
+    autoTyping, targetWpm: autoTypeWpm, typedText, promptText, startTime,
     onAdvancePrompt: () => advancePrompt(true), onSentenceBoundary: autoCycle ? cycleNextSwitch : undefined,
     onSetTypedText: setTypedText, onSetStartTime: setStartTime, onSetKeystrokes: setKeystrokes,
-    onSetPressedCodes: setPressedCodes, onKeyDownSound, onKeyUpSound,
+    onSetPressedCodes: setPressedCodes, onKeyDownSound: handleAutoKeyDown, onKeyUpSound: handleAutoKeyUp,
   });
 
   useEffect(() => {
@@ -122,7 +132,7 @@ export function PlaygroundTypingDeck({
   return (
     <>
       <PlaygroundSwitchBar
-        switches={switches} compareSwitches={compareSwitches} activeSwitch={activeSwitch} mods={mods}
+        switches={switches} compareSwitches={compareSwitches} activeSwitch={activeSwitch} mods={mods} slotMods={slotMods}
         complexity={complexity} showCostPredictor={showCostPredictor} autoCycle={autoCycle} onToggleAutoCycle={() => setAutoCycle((p) => !p)}
         onSelectSwitch={(id) => onSelectSwitch(id, autoTyping)}
         onAddCompareSwitch={(id) => {
@@ -131,11 +141,13 @@ export function PlaygroundTypingDeck({
         }}
         onSwapCompareSwitch={(replaceId, nextId) => {
           onUpdatePlaygroundIds((prev) => (prev.includes(nextId) ? prev : prev.map((x) => (x === replaceId ? nextId : x))));
+          onClearSlotMod(replaceId);
           onSelectSwitch(nextId, autoTyping);
         }}
         onRemoveCompareSwitch={(removeId) => {
           const remaining = compareSwitches.filter((s) => s.id !== removeId);
           onUpdatePlaygroundIds((prev) => prev.filter((x) => x !== removeId));
+          onClearSlotMod(removeId);
           if (activeSwitch.id === removeId && remaining[0]) onSelectSwitch(remaining[0].id, true);
         }}
         onRandomMix={(count) => {
@@ -143,15 +155,16 @@ export function PlaygroundTypingDeck({
           onUpdatePlaygroundIds(() => picked.map((sw) => sw.id));
           if (picked[0]) onSelectSwitch(picked[0].id, autoTyping);
         }}
-        onApplyMods={onChangeMods} onToggleBypass={onToggleBypass} onAudition={onAudition} onTypingBurst={onTypingBurst}
+        onApplyMods={onChangeMods} onApplySlotMod={onApplySlotMod} onClearSlotMod={onClearSlotMod}
+        onToggleBypass={onToggleBypass} onAudition={onAudition} onTypingBurst={onTypingBurst}
       />
       <BaselineDeltaStrip
         compact sw={activeSwitch} baselineId={baselineId}
-        effectiveWeight={!mods.bypassed && mods.springSwapWeight ? mods.springSwapWeight : undefined}
+        effectiveWeight={!effectiveActiveMods.bypassed && effectiveActiveMods.springSwapWeight ? effectiveActiveMods.springSwapWeight : undefined}
         onChangeBaseline={onChangeBaseline}
       />
       {(complexity === 'advanced' || showCostPredictor) && (
-        <PlaygroundTelemetryStrip sw={activeSwitch} mods={mods} wpm={wpm} keystrokes={keystrokes} complexity={complexity} showCostPredictor={showCostPredictor} />
+        <PlaygroundTelemetryStrip sw={activeSwitch} mods={effectiveActiveMods} wpm={wpm} keystrokes={keystrokes} complexity={complexity} showCostPredictor={showCostPredictor} />
       )}
       <TypingPromptBox
         passage={currentPassage} passageIndex={safePromptIdx} passageCount={passages.length}
@@ -161,14 +174,14 @@ export function PlaygroundTypingDeck({
           if (!startTime) setStartTime(Date.now());
           setKeystrokes((k) => k + 1);
           setPressedCodes((prev) => new Set(prev).add(code));
-          onKeyDownSound(getRoleForCode(code));
+          onKeyDownSound(getRoleForCode(code), effectiveActiveMods);
         }}
-        onPhysicalKeyUp={(code) => { releaseCode(code); onKeyUpSound(getRoleForCode(code)); }}
+        onPhysicalKeyUp={(code) => { releaseCode(code); onKeyUpSound(getRoleForCode(code), effectiveActiveMods); }}
       />
       <TypingKeyDeck
         activeSwitchName={activeSwitch.name} pressedCodes={pressedCodes}
-        onKeyDownKeycap={(code, role) => { setKeystrokes((c) => c + 1); setPressedCodes((prev) => new Set(prev).add(code)); onKeyDownSound(role); }}
-        onKeyUpKeycap={(code, role) => { releaseCode(code); onKeyUpSound(role); }}
+        onKeyDownKeycap={(code, role) => { setKeystrokes((c) => c + 1); setPressedCodes((prev) => new Set(prev).add(code)); onKeyDownSound(role, effectiveActiveMods); }}
+        onKeyUpKeycap={(code, role) => { releaseCode(code); onKeyUpSound(role, effectiveActiveMods); }}
         onLeaveKeycap={(code) => pressedCodes.has(code) && releaseCode(code)}
       />
     </>

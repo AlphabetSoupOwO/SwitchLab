@@ -133,7 +133,7 @@ export function useStudioAudio(
   );
 
   const handleStemDown = useCallback(
-    (swOverride?: SwitchProfile, role: KeyRole = 'alpha') => {
+    (swOverride?: SwitchProfile, role: KeyRole = 'alpha', modsOverride?: ModRackState) => {
       if (pendingUpstrokeRef.current) {
         window.clearTimeout(pendingUpstrokeRef.current);
         pendingUpstrokeRef.current = null;
@@ -148,22 +148,23 @@ export function useStudioAudio(
         idleTimerRef.current = null;
       }
       const target = swOverride || activeSwitch;
-      acousticEngine.triggerDownstroke(target, mods, getProviderFor(target), role);
+      acousticEngine.triggerDownstroke(target, modsOverride || mods, getProviderFor(target), role);
     },
     [activeSwitch, mods, getProviderFor]
   );
 
   const handleStemUp = useCallback(
-    (swOverride?: SwitchProfile, role: KeyRole = 'alpha') => {
+    (swOverride?: SwitchProfile, role: KeyRole = 'alpha', modsOverride?: ModRackState) => {
       manualHoldCountRef.current = Math.max(0, manualHoldCountRef.current - 1);
       if (manualHoldCountRef.current > 0) return;
       const target = swOverride || activeSwitch;
+      const activeMods = modsOverride || mods;
       const elapsed = performance.now() - lastStemDownAtRef.current;
       const minStrokeMs = 42;
       const runUpstroke = () => {
         pendingUpstrokeRef.current = null;
         if (manualHoldCountRef.current > 0) return;
-        acousticEngine.triggerUpstroke(target, mods, getProviderFor(target), role);
+        acousticEngine.triggerUpstroke(target, activeMods, getProviderFor(target), role);
       };
       if (elapsed < minStrokeMs) {
         if (pendingUpstrokeRef.current) window.clearTimeout(pendingUpstrokeRef.current);

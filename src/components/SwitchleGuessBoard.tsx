@@ -74,7 +74,7 @@ export function SwitchleGuessBoard({ switches, poolSwitches, guesses, finished, 
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 min-w-0 max-w-full">
             {candidates.map((sw) => {
               const active = pickedSwitch?.id === sw.id;
               return (
@@ -82,15 +82,15 @@ export function SwitchleGuessBoard({ switches, poolSwitches, guesses, finished, 
                   key={sw.id}
                   type="button"
                   onClick={() => setSelectedId(sw.id)}
-                  className={`px-2.5 py-1.5 text-xs rounded border transition-colors flex items-center gap-1.5 ${
+                  className={`max-w-full text-left px-2.5 py-1.5 text-xs rounded border transition-colors flex items-center gap-1.5 min-w-0 ${
                     active
                       ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-amber-tint font-semibold'
                       : 'border-line bg-surface text-ink-3 hover:border-line-strong'
                   }`}
                 >
                   {active && <Check className="w-3 h-3 text-amber-accent shrink-0" />}
-                  <span>{sw.name}</span>
-                  <span className="font-mono text-[10px] text-muted capitalize">{sw.type}</span>
+                  <span className="break-words">{sw.name}</span>
+                  <span className="font-mono text-[10px] text-muted capitalize shrink-0">{sw.type}</span>
                 </button>
               );
             })}

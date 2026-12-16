@@ -2,7 +2,7 @@ import { analyzeSwitchAudioBuffer } from '../audio/audioBufferAnalyzer';
 import { generateForceCurve } from '../data/switchHelpers';
 import type { SwitchProfile } from '../types/switch';
 import { inferAcousticSignature, inferEstimatedPrice, inferHardwareSpecs, inferMountPins, inferSoundProfile, inferSpringSpec, inferSwitchType, pickVisualColors } from '../../server/inference';
-import { hasValidAudioMagicBytes, toCdnUrl } from './cdnUrl';
+import { hasValidAudioMagicBytes, readResponseBytesWithLimit, toCdnUrl } from './cdnUrl';
 import { buildAutonomousDescription, computeDerivedRatings } from './switchProfiler';
 
 const ALLOWED_HOSTS = new Set(['cdn.jsdelivr.net', 'github.com', 'data.jsdelivr.net', 'switchesdb.com', 'objects.githubusercontent.com']);
@@ -23,47 +23,11 @@ function assertSafeHttpsUrl(rawUrl: string): URL {
   if (parsed.protocol !== 'https:') throw new Error('Only HTTPS URLs are permitted.');
   if (parsed.username || parsed.password) throw new Error('Embedded URL credentials are not permitted.');
   if (parsed.port && parsed.port !== '443') throw new Error('Non-standard ports are not permitted.');
-  const host = parsed.hostname.toLowerCase();
+  const host = parsed.hostname.replace(/\.+$/, '').toLowerCase();
   if (BLOCKED_HOST_RE.test(host) || !ALLOWED_HOSTS.has(host)) {
     throw new Error(`Host "${host}" is not in the public CDN allowlist.`);
   }
   return parsed;
-}
-
-async function readResponseBytesWithLimit(res: Response, maxBytes: number): Promise<Uint8Array> {
-  const len = Number(res.headers.get('content-length') || 0);
-  if (len > maxBytes) throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
-  if (!res.body) {
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.byteLength > maxBytes) throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
-    return buf;
-  }
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        total += value.byteLength;
-        if (total > maxBytes) {
-          await reader.cancel().catch(() => {});
-          throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
-        }
-        chunks.push(value);
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const merged = new Uint8Array(total);
-  let offset = 0;
-  for (const c of chunks) {
-    merged.set(c, offset);
-    offset += c.byteLength;
-  }
-  return merged;
 }
 
 async function decodeRemoteAudio(audioUrl: string, baseSwitch: SwitchProfile): Promise<Partial<SwitchProfile> | null> {

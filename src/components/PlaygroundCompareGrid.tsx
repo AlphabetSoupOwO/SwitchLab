@@ -1,21 +1,30 @@
-import { ArrowLeftRight, AudioLines, Play, Plus, X } from 'lucide-react';
+import { ArrowLeftRight, AudioLines, Dices, Play, Plus, RotateCcw, X } from 'lucide-react';
 import type { ModRackState, SwitchProfile } from '../types/switch';
 import { predictBuildCost } from '../utils/costPredictor';
 import { CostTierBadge } from './CostTierBadge';
 import { SwitchGlyph } from './SwitchGlyph';
+
+export interface PlaygroundSlotModEntry {
+  mods: ModRackState;
+  label: string;
+  summary: string;
+}
 
 interface PlaygroundCompareGridProps {
   compareSwitches: SwitchProfile[];
   activeSwitchId: string;
   playingSlotId: string | null;
   mods: ModRackState;
+  slotMods: Record<string, PlaygroundSlotModEntry>;
   showCostPredictor?: boolean;
   onSelectSwitch: (id: string) => void;
   onSwapSlot: (replaceId: string) => void;
   onRemoveSlot: (removeId: string) => void;
   onOpenAdd: () => void;
-  onAudition?: (sw: SwitchProfile) => void;
-  onTypingBurst?: (sw: SwitchProfile) => void;
+  onAudition?: (sw: SwitchProfile, modsOverride?: ModRackState) => void;
+  onTypingBurst?: (sw: SwitchProfile, modsOverride?: ModRackState) => void;
+  onRollWildForSlot: (sw: SwitchProfile) => void;
+  onClearSlotMod: (switchId: string) => void;
 }
 
 export function PlaygroundCompareGrid({
@@ -23,6 +32,7 @@ export function PlaygroundCompareGrid({
   activeSwitchId,
   playingSlotId,
   mods,
+  slotMods,
   showCostPredictor = false,
   onSelectSwitch,
   onSwapSlot,
@@ -30,14 +40,25 @@ export function PlaygroundCompareGrid({
   onOpenAdd,
   onAudition,
   onTypingBurst,
+  onRollWildForSlot,
+  onClearSlotMod,
 }: PlaygroundCompareGridProps) {
+  const gridColsClass =
+    compareSwitches.length === 1
+      ? 'grid-cols-1 @lg/workspace:grid-cols-2'
+      : 'grid-cols-1 @lg/workspace:grid-cols-2 @4xl/workspace:grid-cols-3';
+
   return (
-    <div className="grid grid-cols-1 @lg/workspace:grid-cols-2 @4xl/workspace:grid-cols-3 gap-2.5 min-w-0">
+    <div className={`grid ${gridColsClass} gap-3 min-w-0`}>
       {compareSwitches.map((sw, idx) => {
         const isActive = sw.id === activeSwitchId;
         const isPlaying = sw.id === playingSlotId;
-        const effectiveWeight = !mods.bypassed && mods.springSwapWeight ? mods.springSwapWeight : sw.bottomOutForce;
-        const costPrediction = showCostPredictor ? predictBuildCost(sw, mods) : null;
+        const customEntry = slotMods[sw.id];
+        const effectiveMods = customEntry?.mods || mods;
+        const effectiveWeight = !effectiveMods.bypassed && effectiveMods.springSwapWeight
+          ? effectiveMods.springSwapWeight
+          : sw.bottomOutForce;
+        const costPrediction = showCostPredictor ? predictBuildCost(sw, effectiveMods) : null;
 
         return (
           <div
@@ -83,12 +104,29 @@ export function PlaygroundCompareGrid({
               </div>
             </button>
 
-            <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-line-soft min-w-0">
-              <div className="flex items-center gap-1 min-w-0">
+            {customEntry && (
+              <div className="px-2 py-1 rounded border border-[#4F46E5]/40 bg-indigo-soft flex items-center justify-between gap-1.5 text-[11px] min-w-0">
+                <span className="text-indigo-accent font-medium truncate" title={customEntry.summary}>
+                  {customEntry.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onClearSlotMod(sw.id)}
+                  title="Revert this switch to global Modulator Rack settings"
+                  aria-label={`Reset wacky mod for ${sw.name}`}
+                  className="text-indigo-accent hover:text-ink p-0.5 shrink-0"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-end justify-between gap-1.5 pt-1.5 border-t border-line-soft min-w-0">
+              <div className="flex flex-wrap items-center gap-1 min-w-0 flex-1">
                 {onAudition && (
                   <button
                     type="button"
-                    onClick={() => onAudition(sw)}
+                    onClick={() => onAudition(sw, effectiveMods)}
                     title={`Test ${sw.name}`}
                     aria-label={`Test ${sw.name}`}
                     className="px-2 py-1 min-h-[30px] sm:min-h-0 rounded border border-line bg-canvas text-[11px] font-medium text-amber-accent hover:border-[#F59E0B] flex items-center gap-1 transition-colors whitespace-nowrap"
@@ -100,7 +138,7 @@ export function PlaygroundCompareGrid({
                 {onTypingBurst && (
                   <button
                     type="button"
-                    onClick={() => onTypingBurst(sw)}
+                    onClick={() => onTypingBurst(sw, effectiveMods)}
                     title={`Sample burst ${sw.name}`}
                     aria-label={`Sample burst ${sw.name}`}
                     className="px-2 py-1 min-h-[30px] sm:min-h-0 rounded border border-line bg-canvas text-[11px] font-medium text-cyan-accent hover:border-[#06B6D4] flex items-center gap-1 transition-colors whitespace-nowrap"
@@ -109,6 +147,20 @@ export function PlaygroundCompareGrid({
                     <span>Burst</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => onRollWildForSlot(sw)}
+                  title={`Apply random wacky mod flavor to ${sw.name}`}
+                  aria-label={`Apply random wacky mod to ${sw.name}`}
+                  className={`px-2 py-1 min-h-[30px] sm:min-h-0 rounded border text-[11px] font-medium flex items-center gap-1 transition-colors whitespace-nowrap ${
+                    customEntry
+                      ? 'border-[#4F46E5]/55 bg-indigo-soft text-indigo-accent'
+                      : 'border-line bg-canvas text-indigo-accent hover:border-[#4F46E5]/60'
+                  }`}
+                >
+                  <Dices className="w-3 h-3 shrink-0" />
+                  <span>Wild</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => onSwapSlot(sw.id)}

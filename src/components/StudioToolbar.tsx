@@ -108,7 +108,7 @@ export function StudioToolbar({
         <button
           type="button"
           onClick={onOpenSources}
-          className="px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md border border-line-strong bg-surface text-ink-3 hover:border-[#047857] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0"
+          className="col-span-2 sm:col-span-1 px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md border border-line-strong bg-surface text-ink-3 hover:border-[#047857] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0"
         >
           <Database className="w-3.5 h-3.5 text-emerald-accent shrink-0" />
           <span className="truncate">Public Sources</span>

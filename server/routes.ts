@@ -1,12 +1,12 @@
-import crypto from 'crypto';
-import type { Express, NextFunction, Request, Response } from 'express';
+import type { Express, Request } from 'express';
 import { generateForceCurve } from '../src/data/switches.ts';
 import type { SwitchProfile } from '../src/types/switch.ts';
-import { hasValidAudioMagicBytes, toCdnUrl } from '../src/utils/cdnUrl.ts';
-import { buildDspFallbackProvider, enrichSwitchProfile, getSnapshotBuiltAt, scrapeSources, switchCatalog } from './catalog.ts';
+import { toCdnUrl } from '../src/utils/cdnUrl.ts';
+import { buildDspFallbackProvider, enrichSwitchProfile, scrapeSources, switchCatalog } from './catalog.ts';
 import { inferAcousticSignature, inferEstimatedPrice, inferHardwareSpecs, inferMountPins, inferSoundProfile, inferSpringSpec, inferSwitchType, pickVisualColors } from './inference.ts';
+import { createRateLimiter, fetchAudioProxyCached, getCatalogSnapshotPayload, invalidateCatalogCache } from './proxyCache.ts';
 import { runSourceScrape } from './scrapersAudio.ts';
-import { fetchBytesSafe, fetchJsonSafe, sanitizeText, slugifyId, validateExternalHttpsUrl } from './security.ts';
+import { fetchJsonSafe, sanitizeText, slugifyId, validateExternalHttpsUrl } from './security.ts';
 import { analyzeRemoteWavDetailed } from './wavAnalyzer.ts';
 
 type ScrapeResult = Awaited<ReturnType<typeof runSourceScrape>>;
@@ -15,67 +15,8 @@ const SCRAPE_COOLDOWN_MS = 60_000;
 const inFlightScrapes = new Map<string, Promise<ScrapeResult>>();
 const lastScrapeAt = new Map<string, number>();
 
-const SAFE_AUDIO_CONTENT_TYPES = new Set([
-  'audio/wav',
-  'audio/x-wav',
-  'audio/wave',
-  'audio/mpeg',
-  'audio/mp3',
-  'audio/ogg',
-  'audio/flac',
-  'audio/x-flac',
-  'application/octet-stream',
-]);
-
-let cachedCatalogJson: string | null = null;
-let cachedCatalogEtag = '';
-let cachedCatalogSize = -1;
-
-function getCatalogSnapshotPayload(): { json: string; etag: string } {
-  const currentSize = switchCatalog.size;
-  if (cachedCatalogJson && cachedCatalogSize === currentSize) {
-    return { json: cachedCatalogJson, etag: cachedCatalogEtag };
-  }
-  const json = JSON.stringify({
-    switches: Array.from(switchCatalog.values()),
-    sources: scrapeSources,
-    totalCount: currentSize,
-    builtAt: getSnapshotBuiltAt(),
-  });
-  cachedCatalogJson = json;
-  cachedCatalogSize = currentSize;
-  cachedCatalogEtag = `"${crypto.createHash('sha1').update(json).digest('hex').slice(0, 16)}"`;
-  return { json, etag: cachedCatalogEtag };
-}
-
-function invalidateCatalogCache() {
-  cachedCatalogJson = null;
-  cachedCatalogSize = -1;
-}
-
-function createRateLimiter(maxRequests: number, windowMs: number) {
-  const hits = new Map<string, { count: number; resetAt: number }>();
-  return (req: Request, res: Response, next: NextFunction) => {
-    const now = Date.now();
-    if (hits.size > 5000) {
-      for (const [k, v] of hits.entries()) {
-        if (v.resetAt <= now) hits.delete(k);
-      }
-    }
-    const key = req.ip || 'unknown';
-    const entry = hits.get(key);
-    if (!entry || entry.resetAt <= now) {
-      hits.set(key, { count: 1, resetAt: now + windowMs });
-      return next();
-    }
-    entry.count += 1;
-    if (entry.count > maxRequests) {
-      const retrySec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
-      res.setHeader('Retry-After', String(retrySec));
-      return res.status(429).json({ error: 'Rate limit exceeded. Please wait briefly before retrying.' });
-    }
-    return next();
-  };
+function isPlainBody(req: Request): boolean {
+  return req.body === undefined || (typeof req.body === 'object' && req.body !== null && !Array.isArray(req.body));
 }
 
 async function runDeduplicatedScrape(sourceId: string): Promise<ScrapeResult> {
@@ -109,19 +50,31 @@ export function registerApiRoutes(app: Express) {
   const audioProxyLimiter = createRateLimiter(60, 60_000);
 
   app.get('/api/switches', (req, res) => {
-    const { json, etag } = getCatalogSnapshotPayload();
+    const { json, gzip, etag } = getCatalogSnapshotPayload();
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.setHeader('Vary', 'Accept-Encoding');
     if (req.headers['if-none-match'] === etag) {
       return res.status(304).end();
     }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    if (/\bgzip\b/i.test(acceptEncoding)) {
+      res.setHeader('Content-Encoding', 'gzip');
+      return res.send(gzip);
+    }
     return res.send(json);
   });
 
   app.post('/api/scrape', scrapeLimiter, async (req, res) => {
+    if (!isPlainBody(req)) {
+      return res.status(400).json({ error: 'Invalid request body.' });
+    }
     const requestedTier = typeof req.body?.tier === 'string' ? req.body.tier : '';
     const requested = typeof req.body?.sourceId === 'string' ? req.body.sourceId : '';
+    if (requested && requested !== 'all' && !scrapeSources.some((s) => s.id === requested)) {
+      return res.status(400).json({ error: 'Unknown scrape source ID.' });
+    }
     const targets = requestedTier === 'extended'
       ? scrapeSources.filter((s) => s.tier === 'extended').map((s) => s.id)
       : requestedTier === 'default'
@@ -132,10 +85,13 @@ export function registerApiRoutes(app: Express) {
             ? [requested]
             : scrapeSources.filter((s) => s.unlocked).map((s) => s.id);
     const results = await Promise.all(targets.map((t) => runDeduplicatedScrape(t)));
-    res.json({ results, switches: Array.from(switchCatalog.values()), sources: scrapeSources });
+    return res.json({ results, switches: Array.from(switchCatalog.values()), sources: scrapeSources });
   });
 
   app.post('/api/scrape/import-pack', importLimiter, async (req, res) => {
+    if (!isPlainBody(req)) {
+      return res.status(400).json({ error: 'Invalid request body.' });
+    }
     const manifestUrlRaw = typeof req.body?.manifestUrl === 'string' ? toCdnUrl(req.body.manifestUrl.trim()) : '';
     const customName = sanitizeText(req.body?.switchName || '', 60);
     try {
@@ -143,7 +99,7 @@ export function registerApiRoutes(app: Express) {
       if (!parsedUrl.pathname.endsWith('.json')) {
         return res.status(400).json({ error: 'Manifest URL must point to a .json soundpack configuration file.' });
       }
-      const parsedRaw = await fetchJsonSafe(parsedUrl.toString());
+      const parsedRaw = await fetchJsonSafe(parsedUrl.toString(), 8000, 2 * 1024 * 1024);
       if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) {
         return res.status(400).json({ error: 'Sound-pack manifest must be a JSON object.' });
       }
@@ -218,7 +174,6 @@ export function registerApiRoutes(app: Express) {
         },
       };
       const enriched = enrichSwitchProfile(rawSwitch, wavDetailed ? { source: 'audio-waveform' } : undefined);
-      // Keep user-imported sound packs scoped to the requesting viewer's browser cache
       return res.json({ imported: enriched });
     } catch (err) {
       return res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to import sound-pack manifest.' });
@@ -232,24 +187,16 @@ export function registerApiRoutes(app: Express) {
       if (!/\.(wav|mp3|ogg|flac)$/i.test(targetUrl.pathname)) {
         return res.status(400).json({ error: 'Only audio file extensions (.wav, .mp3, .ogg, .flac) are supported.' });
       }
-      const { bytes, contentType } = await fetchBytesSafe(
-        targetUrl.toString(),
-        5 * 1024 * 1024,
-        'audio/*',
-        8000,
-        'SwitchLab-Audio-Proxy/1.0'
-      );
-      if (!hasValidAudioMagicBytes(bytes)) {
-        return res.status(400).json({ error: 'Audio file failed format signature or size validation.' });
+      const { buffer, contentType, etag } = await fetchAudioProxyCached(targetUrl.toString());
+      res.setHeader('ETag', etag);
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      if (req.headers['if-none-match'] === etag) {
+        return res.status(304).end();
       }
-
-      const normalizedType = contentType.split(';')[0].trim().toLowerCase();
-      const safeContentType = SAFE_AUDIO_CONTENT_TYPES.has(normalizedType) ? normalizedType : 'audio/mpeg';
-      res.setHeader('Content-Type', safeContentType);
+      res.setHeader('Content-Type', contentType);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'inline');
-      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
-      return res.send(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+      return res.send(buffer);
     } catch (err) {
       return res.status(400).json({ error: err instanceof Error ? err.message : 'Audio proxy error' });
     }

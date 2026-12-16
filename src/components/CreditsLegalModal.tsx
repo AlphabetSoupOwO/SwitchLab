@@ -119,12 +119,9 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
               descriptive comparison. Audio DSP mod effects and derived telemetry scores are deterministic physical approximations.
             </p>
             <p>
-              Upstream datasets and audio packs remain the property of their respective authors and licenses. If you are a maintainer
-              or rights holder and wish to update attribution or request removal, please contact{' '}
-              <a href="mailto:alphabetsoupowo@gmail.com" className="text-cyan-accent hover:underline font-mono">
-                alphabetsoupowo@gmail.com
-              </a>
-              .
+              Upstream datasets and audio packs remain the property of their respective authors and licenses. Maintainers or rights
+              holders who wish to update attribution or request dataset removal may do so through the upstream source repositories
+              listed above.
             </p>
           </section>
         </div>

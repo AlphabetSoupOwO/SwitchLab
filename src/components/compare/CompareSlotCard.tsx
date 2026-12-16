@@ -82,7 +82,7 @@ export function CompareSlotCard({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-            {canCustomizeSlot && canAddSlot && onCloneSlot && (
+            {canAddSlot && onCloneSlot && (
               <button
                 type="button" onClick={onCloneSlot} title="Clone this switch into a new slot to compare different sources or mods"
                 className="px-2.5 sm:px-2 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-[11px] font-medium rounded border border-line-strong bg-canvas text-ink-3 hover:border-[#0E7490] dark:hover:border-[#06B6D4] flex items-center gap-1 whitespace-nowrap"

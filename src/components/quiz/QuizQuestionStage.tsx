@@ -73,7 +73,7 @@ export function QuizQuestionStage({
                 </div>
               </button>
 
-              <div className="px-4 py-2.5 sm:py-2 border-t border-line-soft flex items-center justify-between gap-2 text-xs">
+              <div className="px-4 py-2.5 sm:py-2 border-t border-line-soft flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-subtle font-mono">{isSelected ? 'Selected' : 'Tap card to choose'}</span>
                 <button
                   type="button"

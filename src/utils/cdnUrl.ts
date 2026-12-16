@@ -32,7 +32,7 @@ export function toCdnUrl(url: string): string {
     return trimmed;
   }
 
-  const host = parsed.hostname.toLowerCase();
+  const host = parsed.hostname.replace(/\.+$/, '').toLowerCase();
   if (host === 'cdn.jsdelivr.net') return parsed.toString();
 
   const segments = parsed.pathname.split('/').filter(Boolean);
@@ -94,7 +94,8 @@ export function isAllowedCdnAudioUrl(rawUrl: string): boolean {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
     if (parsed.port && parsed.port !== '443') return false;
-    if (!ALLOWED_AUDIO_HOSTS.has(parsed.hostname.toLowerCase())) return false;
+    const host = parsed.hostname.replace(/\.+$/, '').toLowerCase();
+    if (!ALLOWED_AUDIO_HOSTS.has(host)) return false;
     return AUDIO_EXT_RE.test(parsed.pathname);
   } catch {
     return false;
@@ -102,7 +103,7 @@ export function isAllowedCdnAudioUrl(rawUrl: string): boolean {
 }
 
 export function hasValidAudioMagicBytes(input: ArrayBuffer | Uint8Array): boolean {
-  const byteLength = input instanceof Uint8Array ? input.byteLength : input.byteLength;
+  const byteLength = input.byteLength;
   if (byteLength < 12 || byteLength > 5 * 1024 * 1024) return false;
   const b = input instanceof Uint8Array ? input.subarray(0, 12) : new Uint8Array(input, 0, 12);
   return (
@@ -112,4 +113,39 @@ export function hasValidAudioMagicBytes(input: ArrayBuffer | Uint8Array): boolea
     (b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) || // OggS
     (b[0] === 0x66 && b[1] === 0x4c && b[2] === 0x61 && b[3] === 0x43) // fLaC
   );
+}
+
+export async function readResponseBytesWithLimit(res: Response, maxBytes: number): Promise<Uint8Array> {
+  const len = Number(res.headers.get('content-length') || 0);
+  if (len > maxBytes) throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
+  if (!res.body) {
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.byteLength > maxBytes) throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
+    return buf;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new Error(`Payload exceeds ${Math.round(maxBytes / 1024)}KB limit.`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return merged;
 }

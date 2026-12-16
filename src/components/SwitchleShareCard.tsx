@@ -56,36 +56,36 @@ export function SwitchleShareCard({
         {discordText}
       </pre>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
         <button
           type="button"
           onClick={() => copyShare('discord')}
-          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:opacity-90 flex items-center gap-1.5"
+          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:opacity-90 flex items-center gap-1.5 whitespace-nowrap"
         >
-          {copiedFmt === 'discord' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          {copiedFmt === 'discord' ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
           {copiedFmt === 'discord' ? 'Copied Discord Card!' : 'Copy for Discord'}
         </button>
         <button
           type="button"
           onClick={() => copyShare('reddit')}
-          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border border-line-strong bg-surface text-ink hover:border-[#06B6D4] flex items-center gap-1.5"
+          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border border-line-strong bg-surface text-ink hover:border-[#06B6D4] flex items-center gap-1.5 whitespace-nowrap"
         >
-          {copiedFmt === 'reddit' ? <Check className="w-3.5 h-3.5 text-emerald-accent" /> : <Copy className="w-3.5 h-3.5 text-cyan-accent" />}
+          {copiedFmt === 'reddit' ? <Check className="w-3.5 h-3.5 text-emerald-accent shrink-0" /> : <Copy className="w-3.5 h-3.5 text-cyan-accent shrink-0" />}
           {copiedFmt === 'reddit' ? 'Copied Reddit Table!' : 'Copy for Reddit'}
         </button>
         <button
           type="button"
           onClick={onAuditionTarget}
-          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border border-line bg-canvas text-ink-2 hover:border-[#F59E0B]"
+          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border border-line bg-canvas text-ink-2 hover:border-[#F59E0B] whitespace-nowrap"
         >
           Load Switch in Typing Deck
         </button>
         <button
           type="button"
           onClick={onStartPractice}
-          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border border-[#06B6D4]/50 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 ml-auto"
+          className="px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border border-[#06B6D4]/50 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 sm:ml-auto whitespace-nowrap"
         >
-          <Sparkles className="w-3.5 h-3.5 text-cyan-accent" /> Play Practice Round
+          <Sparkles className="w-3.5 h-3.5 text-cyan-accent shrink-0" /> Play Practice Round
         </button>
       </div>
     </div>

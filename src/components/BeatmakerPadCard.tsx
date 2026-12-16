@@ -109,7 +109,7 @@ export function BeatmakerPadCard({
           aria-label={`Mod flavor for Pad ${pad.slot}`}
           value={pad.flavorId}
           onChange={(e) => onChangeFlavor(e.target.value)}
-          className="w-full max-w-full min-w-0 px-2 py-1.5 min-h-[38px] sm:min-h-0 text-base sm:text-[11px] rounded border border-line bg-canvas text-ink focus:outline-none focus:border-[#F59E0B] truncate"
+          className="w-full max-w-full min-w-0 px-2 h-9 sm:h-8 text-base sm:text-[11px] rounded border border-line bg-canvas text-ink focus:outline-none focus:border-[#F59E0B] truncate"
         >
           {BEATMAKER_FLAVORS.map((fl) => (
             <option key={fl.id} value={fl.id}>
@@ -122,7 +122,7 @@ export function BeatmakerPadCard({
           aria-label={`Key role for Pad ${pad.slot}`}
           value={pad.keyRole}
           onChange={(e) => onChangeRole(e.target.value as KeyRole)}
-          className="w-full max-w-full min-w-0 px-2 py-1.5 min-h-[38px] sm:min-h-0 text-base sm:text-[11px] rounded border border-line bg-canvas text-ink focus:outline-none focus:border-[#F59E0B] truncate"
+          className="w-full max-w-full min-w-0 px-2 h-9 sm:h-8 text-base sm:text-[11px] rounded border border-line bg-canvas text-ink focus:outline-none focus:border-[#F59E0B] truncate"
         >
           <option value="alpha">1u Alpha Key</option>
           <option value="modifier">2u Modifier</option>

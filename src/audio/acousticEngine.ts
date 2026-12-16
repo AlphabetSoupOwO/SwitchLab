@@ -1,5 +1,5 @@
 import type { AcousticPhase, ModRackState, PhaseEvent, ProviderSample, SwitchProfile, SwitchType } from '../types/switch';
-import { hasValidAudioMagicBytes, isAllowedCdnAudioUrl, unwrapProxyToCdnUrl } from '../utils/cdnUrl';
+import { hasValidAudioMagicBytes, isAllowedCdnAudioUrl, readResponseBytesWithLimit, unwrapProxyToCdnUrl } from '../utils/cdnUrl';
 import { getCachedAudioBytes, putCachedAudioBytes } from '../utils/idbCache';
 import { analyzeSwitchAudioBuffer } from './audioBufferAnalyzer';
 import { computeSampleModPitch } from './dspCoefficients';
@@ -11,6 +11,7 @@ export type { KeyRole };
 type PhaseListener = (event: PhaseEvent) => void;
 type AnalysisListener = (switchId: string, patch: Partial<SwitchProfile>) => void;
 const FFT_BANDS = [80, 140, 220, 340, 520, 800, 1200, 1800, 2400, 3600, 5200, 7500];
+const MAX_MEMORY_AUDIO_BUFFERS = 48;
 
 class AcousticStudioEngine {
   private ctx: AudioContext | null = null;
@@ -133,7 +134,7 @@ class AcousticStudioEngine {
       const cachedBytes = await getCachedAudioBytes(resolvedUrl);
       if (cachedBytes) {
         const decoded = await decoder.decodeAudioData(cachedBytes.slice(0));
-        this.sampleCache.set(resolvedUrl, decoded);
+        this.cacheAudioBuffer(resolvedUrl, decoded);
         this.maybeAnalyzeBuffer(sw, decoded);
         return;
       }
@@ -144,16 +145,14 @@ class AcousticStudioEngine {
         referrerPolicy: 'no-referrer',
       });
       if (res.ok && (!res.url || isAllowedCdnAudioUrl(res.url))) {
-        const cl = Number(res.headers.get('content-length') || 0);
-        if (cl <= 5 * 1024 * 1024) {
-          const bytes = await res.arrayBuffer();
-          if (bytes.byteLength <= 5 * 1024 * 1024 && hasValidAudioMagicBytes(bytes)) {
-            void putCachedAudioBytes(resolvedUrl, bytes.slice(0));
-            const decoded = await decoder.decodeAudioData(bytes);
-            if (decoded.duration <= 12) {
-              this.sampleCache.set(resolvedUrl, decoded);
-              this.maybeAnalyzeBuffer(sw, decoded);
-            }
+        const bytesUint = await readResponseBytesWithLimit(res, 5 * 1024 * 1024);
+        const bytes = bytesUint.buffer.slice(bytesUint.byteOffset, bytesUint.byteOffset + bytesUint.byteLength) as ArrayBuffer;
+        if (hasValidAudioMagicBytes(bytes)) {
+          void putCachedAudioBytes(resolvedUrl, bytes.slice(0));
+          const decoded = await decoder.decodeAudioData(bytes);
+          if (decoded.duration <= 12) {
+            this.cacheAudioBuffer(resolvedUrl, decoded);
+            this.maybeAnalyzeBuffer(sw, decoded);
           }
         }
       }
@@ -161,6 +160,16 @@ class AcousticStudioEngine {
       window.clearTimeout(timer);
       this.loadingSamples.delete(resolvedUrl);
     }
+  }
+
+  private cacheAudioBuffer(url: string, buffer: AudioBuffer) {
+    if (this.sampleCache.has(url)) {
+      this.sampleCache.delete(url);
+    } else if (this.sampleCache.size >= MAX_MEMORY_AUDIO_BUFFERS) {
+      const oldest = this.sampleCache.keys().next().value;
+      if (oldest !== undefined) this.sampleCache.delete(oldest);
+    }
+    this.sampleCache.set(url, buffer);
   }
 
   private clearPhaseTimers() {

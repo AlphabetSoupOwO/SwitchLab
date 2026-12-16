@@ -43,7 +43,7 @@ export function validateExternalHttpsUrl(rawUrl: string): URL {
   if (parsed.port && parsed.port !== '443') {
     throw new Error('Non-standard ports are not permitted.');
   }
-  const host = parsed.hostname.toLowerCase();
+  const host = parsed.hostname.replace(/\.+$/, '').toLowerCase();
   if (PRIVATE_IP_PATTERNS.some((re) => re.test(host))) {
     throw new Error('Private or loopback addresses are blocked.');
   }
@@ -126,6 +126,7 @@ export async function fetchResponseSafe(
 
       if (res.status >= 300 && res.status < 400) {
         const location = res.headers.get('location');
+        await res.body?.cancel().catch(() => {});
         if (!location || hop === maxRedirects) {
           throw new Error('Upstream exceeded safe redirect limit.');
         }
@@ -133,7 +134,10 @@ export async function fetchResponseSafe(
         continue;
       }
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        throw new Error(`HTTP ${res.status}`);
+      }
       return res;
     }
     throw new Error('Upstream redirect loop blocked.');
@@ -154,13 +158,22 @@ export async function fetchBytesSafe(
   return { bytes, contentType: res.headers.get('content-type') || '' };
 }
 
-export async function fetchTextSafe(url: string, accept = 'text/plain,application/json', timeoutMs = 8000): Promise<string> {
-  const { bytes } = await fetchBytesSafe(url, 8 * 1024 * 1024, accept, timeoutMs);
+export async function fetchTextSafe(
+  url: string,
+  accept = 'text/plain,application/json',
+  timeoutMs = 8000,
+  maxBytes = 8 * 1024 * 1024
+): Promise<string> {
+  const { bytes } = await fetchBytesSafe(url, maxBytes, accept, timeoutMs);
   return new TextDecoder('utf-8').decode(bytes);
 }
 
-export async function fetchJsonSafe(url: string, timeoutMs = 8000): Promise<unknown> {
-  const text = await fetchTextSafe(url, 'application/json', timeoutMs);
+export async function fetchJsonSafe(
+  url: string,
+  timeoutMs = 8000,
+  maxBytes = 8 * 1024 * 1024
+): Promise<unknown> {
+  const text = await fetchTextSafe(url, 'application/json', timeoutMs, maxBytes);
   return JSON.parse(text);
 }
 

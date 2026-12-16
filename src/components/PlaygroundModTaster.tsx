@@ -9,10 +9,11 @@ interface WildModButtonProps {
   activeSwitch: SwitchProfile;
   onApplyMods: (next: ModRackState) => void;
   onRolled?: (recipe: SurpriseModRecipe) => void;
+  skipAudio?: boolean;
   className?: string;
 }
 
-export function WildModFlavorButton({ activeSwitch, onApplyMods, onRolled, className }: WildModButtonProps) {
+export function WildModFlavorButton({ activeSwitch, onApplyMods, onRolled, skipAudio = false, className }: WildModButtonProps) {
   const [lastRollName, setLastRollName] = useState<string | null>(null);
 
   const handleWildRoll = () => {
@@ -21,7 +22,9 @@ export function WildModFlavorButton({ activeSwitch, onApplyMods, onRolled, class
     onApplyMods(nextMods);
     setLastRollName(`${recipe.name}: ${recipe.summary}`);
     onRolled?.(recipe);
-    acousticEngine.playTypingBurst(activeSwitch, nextMods, activeSwitch.providers[0]);
+    if (!skipAudio) {
+      acousticEngine.playTypingBurst(activeSwitch, nextMods, activeSwitch.providers[0]);
+    }
   };
 
   return (

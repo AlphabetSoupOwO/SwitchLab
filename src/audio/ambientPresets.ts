@@ -1,4 +1,13 @@
-export type AmbientThemeId = 'off' | 'lofi-cafe' | 'office-murmur' | 'rainy-study';
+export type AmbientThemeId =
+  | 'off'
+  | 'rainy-study'
+  | 'library-hall'
+  | 'lofi-cafe'
+  | 'fireplace-cabin'
+  | 'synth-late-night'
+  | 'ocean-porch'
+  | 'office-murmur'
+  | 'thunderstorm';
 
 export interface AmbientThemeMeta {
   id: AmbientThemeId;
@@ -10,9 +19,14 @@ export interface AmbientThemeMeta {
 
 export const AMBIENT_THEMES: AmbientThemeMeta[] = [
   { id: 'off', label: 'Isolated Studio Mic', shortLabel: 'Studio Off', noiseFloorDba: 22, summary: 'Zero room bed — pure close-mic switch & board acoustics.' },
-  { id: 'lofi-cafe', label: 'Late-Night Rainy Lo-Fi Café', shortLabel: 'Rainy Café', noiseFloorDba: 44, summary: 'Procedural rain on glass + warm algorithmic Rhodes chords + café air.' },
-  { id: 'office-murmur', label: 'Open Office Room Tone', shortLabel: 'Open Office', noiseFloorDba: 48, summary: 'Procedural HVAC hum + distant speech-band murmur to test silent builds.' },
-  { id: 'rainy-study', label: 'Midnight Rainy Study', shortLabel: 'Midnight Study', noiseFloorDba: 36, summary: 'Soft midnight window rain + quiet room tone (~36 dBA noise floor).' },
+  { id: 'rainy-study', label: 'Midnight Rainy Study', shortLabel: 'Midnight Study', noiseFloorDba: 36, summary: 'Soft midnight window rain + quiet room tone (~36 dBA).' },
+  { id: 'library-hall', label: 'Quiet Reading Library', shortLabel: 'Quiet Library', noiseFloorDba: 33, summary: 'Hushed hall air + distant soft page-turn rustles (~33 dBA).' },
+  { id: 'lofi-cafe', label: 'Late-Night Rainy Lo-Fi Café', shortLabel: 'Rainy Café', noiseFloorDba: 44, summary: 'Rain on glass + warm algorithmic Rhodes chords + café air.' },
+  { id: 'fireplace-cabin', label: 'Fireside Timber Cabin', shortLabel: 'Fireplace', noiseFloorDba: 40, summary: 'Cozy hearth warmth + procedural wood crackles & ember pops.' },
+  { id: 'synth-late-night', label: 'Late-Night Analog Synth Room', shortLabel: 'Analog Synth', noiseFloorDba: 42, summary: 'Warm detuned analog pad swells + gentle tape air (~42 dBA).' },
+  { id: 'ocean-porch', label: 'Coastal Ocean Porch', shortLabel: 'Ocean Surf', noiseFloorDba: 45, summary: 'Slow rolling surf LFO swells + coastal breeze (~45 dBA).' },
+  { id: 'office-murmur', label: 'Open Office Room Tone', shortLabel: 'Open Office', noiseFloorDba: 48, summary: 'Procedural HVAC hum + distant speech-band murmur (~48 dBA).' },
+  { id: 'thunderstorm', label: 'Heavy Distant Thunderstorm', shortLabel: 'Thunderstorm', noiseFloorDba: 51, summary: 'Steady downpour + deep rolling distant thunder (~51 dBA).' },
 ];
 
 export const LOFI_CHORDS: number[][] = [
@@ -20,6 +34,13 @@ export const LOFI_CHORDS: number[][] = [
   [220.0, 261.63, 329.63, 392.0, 493.88],  // Am9
   [174.61, 220.0, 261.63, 329.63, 392.0],  // Fmaj9
   [196.0, 246.94, 293.66, 329.63, 392.0],  // G6
+];
+
+export const SYNTH_PAD_CHORDS: number[][] = [
+  [130.81, 196.0, 246.94, 293.66], // Cmaj9 low
+  [110.0, 164.81, 196.0, 246.94],  // Am9 low
+  [87.31, 130.81, 174.61, 220.0],  // Fmaj7 low
+  [98.0, 146.83, 196.0, 246.94],   // G6sus low
 ];
 
 export function createPinkNoiseBuffer(ctx: AudioContext, seconds = 4): AudioBuffer {

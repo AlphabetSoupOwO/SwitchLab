@@ -4,6 +4,7 @@ import { getKeyCodeForChar, getRoleForCode, isLeftHandChar } from '../data/typin
 
 interface UseAutoTypeDemoParams {
   autoTyping: boolean;
+  targetWpm?: number;
   typedText: string;
   promptText: string;
   startTime: number | null;
@@ -19,36 +20,42 @@ interface UseAutoTypeDemoParams {
 
 const FAST_LETTERS = new Set('etaoinshrl'.split(''));
 
-function computeHumanDelayMs(prevCh: string, ch: string, idx: number): number {
+function computeHumanDelayMs(prevCh: string, ch: string, idx: number, speedScale: number): number {
   const wave = Math.sin(idx * 0.24) * 14 + Math.cos(idx * 0.09) * 10;
   const jitter = (Math.random() - 0.5) * 30;
+  let rawMs: number;
   if (ch === ' ') {
     const breath = prevCh === ',' || prevCh === ';' ? 55 : Math.random() < 0.14 ? 65 : 0;
-    return Math.max(92, Math.round(132 + wave * 0.6 + breath + jitter));
+    rawMs = Math.max(92, 132 + wave * 0.6 + breath + jitter);
+  } else if (prevCh === '.' || prevCh === '!' || prevCh === '?') {
+    rawMs = 360 + Math.random() * 160;
+  } else if (prevCh === ',' || prevCh === ';' || prevCh === ':') {
+    rawMs = 205 + Math.random() * 95;
+  } else {
+    let base = 98;
+    const lower = ch.toLowerCase();
+    if (FAST_LETTERS.has(lower)) base -= 11;
+    if (prevCh && /[a-zA-Z]/.test(prevCh) && /[a-zA-Z]/.test(ch)) {
+      if (prevCh.toLowerCase() === lower) base += 22;
+      else if (isLeftHandChar(prevCh) !== isLeftHandChar(ch)) base -= 17;
+      else base += 9;
+    }
+    if (/^[A-Z]$/.test(ch)) base += 42;
+    else if (!/^[a-zA-Z]$/.test(ch)) base += 48;
+    rawMs = Math.max(54, Math.min(260, base + wave + jitter));
   }
-  if (prevCh === '.' || prevCh === '!' || prevCh === '?') return Math.round(360 + Math.random() * 160);
-  if (prevCh === ',' || prevCh === ';' || prevCh === ':') return Math.round(205 + Math.random() * 95);
-  let base = 98;
-  const lower = ch.toLowerCase();
-  if (FAST_LETTERS.has(lower)) base -= 11;
-  if (prevCh && /[a-zA-Z]/.test(prevCh) && /[a-zA-Z]/.test(ch)) {
-    if (prevCh.toLowerCase() === lower) base += 22;
-    else if (isLeftHandChar(prevCh) !== isLeftHandChar(ch)) base -= 17;
-    else base += 9;
-  }
-  if (/^[A-Z]$/.test(ch)) base += 42;
-  else if (!/^[a-zA-Z]$/.test(ch)) base += 48;
-  return Math.max(54, Math.min(260, Math.round(base + wave + jitter)));
+  return Math.max(26, Math.min(680, Math.round(rawMs * speedScale)));
 }
 
-function computeHoldMs(role: KeyRole, delayMs: number): number {
-  const cadenceScale = Math.min(1.25, Math.max(0.85, delayMs / 105));
+function computeHoldMs(role: KeyRole, delayMs: number, speedScale: number): number {
+  const cadenceScale = Math.min(1.25, Math.max(0.42, Math.min(delayMs / 105, speedScale * 1.15)));
   const base = role === 'space' ? 74 : role === 'modifier' ? 68 : 54;
-  return Math.round((base + Math.random() * 20) * cadenceScale);
+  return Math.max(24, Math.round((base + Math.random() * 20) * cadenceScale));
 }
 
 export function useAutoTypeDemo({
   autoTyping,
+  targetWpm = 105,
   typedText,
   promptText,
   startTime,
@@ -63,6 +70,8 @@ export function useAutoTypeDemo({
 }: UseAutoTypeDemoParams) {
   const releaseTimersRef = useRef<Map<string, number>>(new Map());
   const wasAutoRef = useRef(false);
+  const targetWpmRef = useRef(targetWpm);
+  targetWpmRef.current = targetWpm;
   const onKeyUpRef = useRef(onKeyUpSound);
   const onKeyDownRef = useRef(onKeyDownSound);
   const onAdvanceRef = useRef(onAdvancePrompt);
@@ -95,8 +104,9 @@ export function useAutoTypeDemo({
     const code = getKeyCodeForChar(ch);
     const role = getRoleForCode(code);
     const needsShift = /^[A-Z]$/.test(ch);
-    const delayMs = computeHumanDelayMs(prevCh, ch, nextIdx);
-    const holdMs = computeHoldMs(role, delayMs);
+    const speedScale = 105 / Math.max(25, Math.min(220, targetWpmRef.current));
+    const delayMs = computeHumanDelayMs(prevCh, ch, nextIdx, speedScale);
+    const holdMs = computeHoldMs(role, delayMs, speedScale);
 
     const strokeTimer = window.setTimeout(() => {
       if (!startTime) onSetStartTime(Date.now());
