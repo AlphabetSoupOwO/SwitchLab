@@ -12,11 +12,12 @@ import {
   saveActiveMods, saveBaselineId, saveComfortCalibrated, saveCompareState, saveComplexityLevel,
   saveFavorites, saveModPresets, savePlaygroundCompareIds, saveShowCostPredictor, saveShowModRack, saveShowVisualizers,
 } from '../utils/storage';
+import { parseTabFromLocation, syncSeoForTab, TAB_SEO_META } from '../utils/seoMeta';
 
 const DEFAULT_PLAYGROUND_IDS = [INITIAL_SWITCHES[0].id, INITIAL_SWITCHES[2].id, INITIAL_SWITCHES[3].id];
 
 export function useStudioState() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(() => parseTabFromLocation());
   const [isCalibrated, setIsCalibrated] = useState<boolean>(() => loadComfortCalibrated());
   const [complexity, setComplexity] = useState<ComplexityLevel>(() => loadComplexityLevel());
   const [baselineId, setBaselineId] = useState<BaselineId>(() => loadBaselineId());
@@ -32,6 +33,27 @@ export function useStudioState() {
   const [playgroundIds, setPlaygroundIds] = useState<string[]>(() => loadPlaygroundCompareIds(DEFAULT_PLAYGROUND_IDS));
   const [visualGuide, setVisualGuide] = useState<{ open: boolean; topic: VisualDemoTopic }>({ open: false, topic: 'pe-foam' });
   const [activeSurprise, setActiveSurprise] = useState<SurpriseModRecipe | null>(null);
+
+  const setActiveTab = useCallback((nextTab: ActiveTab) => {
+    setActiveTabState(nextTab);
+    if (typeof window !== 'undefined') {
+      const targetPath = TAB_SEO_META[nextTab]?.path || '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ tab: nextTab }, '', targetPath);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    syncSeoForTab(activeTab);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => setActiveTabState(parseTabFromLocation());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => { acousticEngine.applyMods(mods); saveActiveMods(mods); }, [mods]);
   useEffect(() => { saveCompareState(compare); }, [compare]);

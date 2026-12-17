@@ -28,7 +28,7 @@ export function AppHeader({
     <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-line">
       <div className="max-w-[1440px] mx-auto px-2.5 min-[400px]:px-4 sm:px-6 h-12 md:h-14 flex items-center justify-between gap-3 md:gap-4 lg:gap-8">
         <a
-          href="#home"
+          href="/"
           onClick={(e) => {
             e.preventDefault();
             onSelectTab('home');
@@ -38,7 +38,7 @@ export function AppHeader({
           SwitchLab
         </a>
 
-        <nav className="hidden md:flex items-center gap-3 lg:gap-6 text-sm font-medium">
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-3 lg:gap-6 text-sm font-medium">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}

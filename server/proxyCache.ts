@@ -14,8 +14,14 @@ const SAFE_AUDIO_CONTENT_TYPES = new Set([
   'audio/ogg',
   'audio/flac',
   'audio/x-flac',
-  'application/octet-stream',
 ]);
+
+function detectAudioMimeFromBytes(b: Uint8Array): string {
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) return 'audio/wav';
+  if (b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) return 'audio/ogg';
+  if (b[0] === 0x66 && b[1] === 0x4c && b[2] === 0x61 && b[3] === 0x43) return 'audio/flac';
+  return 'audio/mpeg';
+}
 
 interface CatalogPayload {
   json: string;
@@ -121,7 +127,7 @@ export async function fetchAudioProxyCached(targetUrl: string): Promise<CachedAu
       throw new Error('Audio file failed format signature or size validation.');
     }
     const normalizedType = contentType.split(';')[0].trim().toLowerCase();
-    const safeContentType = SAFE_AUDIO_CONTENT_TYPES.has(normalizedType) ? normalizedType : 'audio/mpeg';
+    const safeContentType = SAFE_AUDIO_CONTENT_TYPES.has(normalizedType) ? normalizedType : detectAudioMimeFromBytes(bytes);
     const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const etag = `"${crypto.createHash('sha1').update(buffer).digest('hex').slice(0, 16)}"`;
 

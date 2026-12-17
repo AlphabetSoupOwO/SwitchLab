@@ -28,6 +28,9 @@ const PRIVATE_IP_PATTERNS = [
 export type { GitTreeEntry };
 
 export function validateExternalHttpsUrl(rawUrl: string): URL {
+  if (!rawUrl || rawUrl.length > 2048) {
+    throw new Error('URL exceeds maximum permitted length.');
+  }
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);

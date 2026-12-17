@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ExternalLink, Scale, Sparkles, X } from 'lucide-react';
+import { ExternalLink, Mail, Scale, Sparkles, X } from 'lucide-react';
 import { DATA_SOURCE_CREDITS, PROJECT_CREDITS, STACK_CREDITS } from '../data/creditsData';
 import { safeExternalHttpUrl } from '../utils/cdnUrl';
 
@@ -121,8 +121,18 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
             <p>
               Upstream datasets and audio packs remain the property of their respective authors and licenses. Maintainers or rights
               holders who wish to update attribution or request dataset removal may do so through the upstream source repositories
-              listed above.
+              listed above or by contacting us directly.
             </p>
+            <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2 text-ink-2">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink font-semibold">Contact Point</span>
+              <a
+                href="mailto:alphabetsoupowo@gmail.com"
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] text-cyan-accent hover:underline"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                alphabetsoupowo@gmail.com
+              </a>
+            </div>
           </section>
         </div>
       </div>

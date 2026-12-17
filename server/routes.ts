@@ -1,3 +1,4 @@
+import zlib from 'zlib';
 import type { Express, Request } from 'express';
 import { generateForceCurve } from '../src/data/switches.ts';
 import type { SwitchProfile } from '../src/types/switch.ts';
@@ -11,7 +12,7 @@ import { analyzeRemoteWavDetailed } from './wavAnalyzer.ts';
 
 type ScrapeResult = Awaited<ReturnType<typeof runSourceScrape>>;
 
-const SCRAPE_COOLDOWN_MS = 60_000;
+const SCRAPE_COOLDOWN_MS = 5 * 60_000;
 const inFlightScrapes = new Map<string, Promise<ScrapeResult>>();
 const lastScrapeAt = new Map<string, number>();
 
@@ -85,7 +86,14 @@ export function registerApiRoutes(app: Express) {
             ? [requested]
             : scrapeSources.filter((s) => s.unlocked).map((s) => s.id);
     const results = await Promise.all(targets.map((t) => runDeduplicatedScrape(t)));
-    return res.json({ results, switches: Array.from(switchCatalog.values()), sources: scrapeSources });
+    const payload = JSON.stringify({ results, switches: Array.from(switchCatalog.values()), sources: scrapeSources });
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (/\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''))) {
+      res.setHeader('Content-Encoding', 'gzip');
+      return res.send(zlib.gzipSync(payload, { level: 6 }));
+    }
+    return res.send(payload);
   });
 
   app.post('/api/scrape/import-pack', importLimiter, async (req, res) => {

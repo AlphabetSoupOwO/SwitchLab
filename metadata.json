@@ -1,6 +1,6 @@
 {
   "name": "SwitchLab",
-  "description": "Mechanical keyboard switch sound repository and acoustic studio with live public source scraping, real-time DSP mod rack, provider-matched comparisons, phase visualizers, and a switch finder quiz.",
+  "description": "Audition mechanical keyboard switches, test lube, foam, and plate mods in real time, compare force curves, and find your ideal switch with SwitchLab.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
