@@ -1,7 +1,7 @@
 import { analyzePcmDetailed } from '../src/audio/pcmSignalMath.ts';
 import type { AcousticSignature, AcousticTelemetry, SwitchType } from '../src/types/switch.ts';
 import { toCdnUrl } from '../src/utils/cdnUrl.ts';
-import { fetchBytesSafe } from './security.ts';
+import { fetchBytesSafe, validateExternalHttpsUrl } from './security.ts';
 
 function decodeWavBuffer(buf: Buffer): { samples: Float32Array; sampleRate: number } | null {
   if (buf.length < 44 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') return null;
@@ -26,13 +26,26 @@ function decodeWavBuffer(buf: Buffer): { samples: Float32Array; sampleRate: numb
       dataLen = Math.min(chunkSize, buf.length - dataStart);
       break;
     }
+    if (chunkSize > buf.length) break;
     offset += 8 + chunkSize + (chunkSize % 2);
   }
-  if (dataStart < 0 || dataLen < 128 || (audioFormat !== 1 && audioFormat !== 3)) return null;
+  if (
+    dataStart < 0 ||
+    dataLen < 128 ||
+    (audioFormat !== 1 && audioFormat !== 3) ||
+    sampleRate < 8000 ||
+    sampleRate > 192000 ||
+    channels < 1 ||
+    channels > 8 ||
+    (bitsPerSample !== 8 && bitsPerSample !== 16 && bitsPerSample !== 24 && bitsPerSample !== 32)
+  ) {
+    return null;
+  }
 
   const bytesPerSample = bitsPerSample / 8;
-  const frameSize = bytesPerSample * Math.max(1, channels);
+  const frameSize = bytesPerSample * channels;
   const frameCount = Math.min(Math.floor(dataLen / frameSize), sampleRate * 2);
+  if (frameCount < 32) return null;
   const samples = new Float32Array(frameCount);
 
   for (let i = 0; i < frameCount; i++) {
@@ -55,7 +68,8 @@ export async function analyzeRemoteWavDetailed(
   const safeUrl = toCdnUrl(url);
   if (!/\.wav(\?|$)/i.test(safeUrl)) return null;
   try {
-    const { bytes } = await fetchBytesSafe(safeUrl, 1.8 * 1024 * 1024, 'audio/wav,audio/*,*/*', 4500, 'SwitchLab-Analyzer/1.0');
+    const validated = validateExternalHttpsUrl(safeUrl);
+    const { bytes } = await fetchBytesSafe(validated.toString(), 1.8 * 1024 * 1024, 'audio/wav,audio/*,*/*', 4500, 'SwitchLab-Analyzer/1.0');
     const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const decoded = decodeWavBuffer(buf);
     if (!decoded) return null;

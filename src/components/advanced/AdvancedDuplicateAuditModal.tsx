@@ -57,15 +57,15 @@ export function AdvancedDuplicateAuditModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 dark:bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/68 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div
         role="dialog" aria-modal="true" aria-label="Advanced Duplicate Audit" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[92dvh] sm:max-h-[86dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-lg flex flex-col overflow-hidden shadow-2xl min-w-0"
+        className="w-full max-w-4xl max-h-[92dvh] sm:max-h-[86dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow min-w-0"
       >
         <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-line bg-canvas">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2">
-              <SearchCheck className="w-4 h-4 text-cyan-accent shrink-0" />
+              <SearchCheck className="w-4 h-4 text-amber-accent shrink-0" />
               Advanced Duplicate Culler &amp; Audit
             </h3>
             <p className="text-xs text-muted mt-0.5">
@@ -78,16 +78,16 @@ export function AdvancedDuplicateAuditModal({
         </div>
 
         <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-line-soft flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-md bg-canvas border border-line self-start max-w-full">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-canvas border border-line self-start max-w-full">
             <button
               type="button" onClick={() => setTab('clusters')}
-              className={`px-3 py-1.5 text-xs font-medium rounded flex items-center gap-1.5 ${tab === 'clusters' ? 'bg-panel text-cyan-accent border border-[#06B6D4]/40' : 'text-muted hover:text-ink'}`}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors ${tab === 'clusters' ? 'bg-amber-soft text-amber-tint border border-amber-mid' : 'text-muted hover:text-ink'}`}
             >
               <Layers className="w-3.5 h-3.5" /> Culled Clusters ({clusters.length})
             </button>
             <button
               type="button" onClick={() => setTab('near')}
-              className={`px-3 py-1.5 text-xs font-medium rounded flex items-center gap-1.5 ${tab === 'near' ? 'bg-panel text-amber-accent border border-[#F59E0B]/40' : 'text-muted hover:text-ink'}`}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors ${tab === 'near' ? 'bg-amber-soft text-amber-tint border border-amber-mid' : 'text-muted hover:text-ink'}`}
             >
               <SearchCheck className="w-3.5 h-3.5" /> Check Near-Duplicates
             </button>
@@ -98,7 +98,7 @@ export function AdvancedDuplicateAuditModal({
             <input
               type="text" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter switch or scraper..."
-              className="w-full pl-8 pr-8 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded text-ink placeholder:text-subtle focus:outline-none focus:border-[#06B6D4]"
+              className="w-full pl-8 pr-8 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded-lg text-ink placeholder:text-subtle focus:outline-none focus:border-amber-accent"
             />
             {query && (
               <button type="button" onClick={() => setQuery('')} aria-label="Clear filter" className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-subtle hover:text-ink">
@@ -114,13 +114,13 @@ export function AdvancedDuplicateAuditModal({
               <p className="text-xs text-muted text-center py-8">No merged duplicate clusters match this filter.</p>
             ) : (
               filteredClusters.map((c) => (
-                <div key={c.canonicalKey} className="p-3.5 rounded-lg bg-canvas border border-line space-y-2.5">
+                <div key={c.canonicalKey} className="p-3.5 rounded-xl bg-canvas border border-line space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-accent shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-amber-accent shrink-0" />
                         <span className="text-sm font-semibold text-ink">{c.winnerName}</span>
-                        <span className="text-[11px] font-mono text-cyan-accent">Best: {c.winnerScraper.label} ({c.winnerScraper.score})</span>
+                        <span className="text-[11px] font-mono text-amber-tint">Best: {c.winnerScraper.label} ({c.winnerScraper.score})</span>
                       </div>
                       {c.winnerScraper.reasons.length > 0 && (
                         <div className="text-[11px] text-muted mt-0.5 pl-6">{c.winnerScraper.reasons.join(' · ')}</div>
@@ -128,7 +128,7 @@ export function AdvancedDuplicateAuditModal({
                     </div>
                     <button
                       type="button" onClick={() => { onSelectSwitch(c.winnerId); onClose(); }}
-                      className="px-2.5 py-1 text-[11px] font-medium rounded border border-line-strong bg-surface text-ink-2 hover:border-[#F59E0B] whitespace-nowrap"
+                      className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 whitespace-nowrap"
                     >
                       Inspect Winner
                     </button>
@@ -136,7 +136,7 @@ export function AdvancedDuplicateAuditModal({
 
                   <div className="pl-3 sm:pl-5 space-y-1.5">
                     {c.culled.map((d) => (
-                      <div key={`${d.rawId}-${d.origin}`} className="flex flex-wrap items-center justify-between gap-2 text-[11px] py-1 px-2 rounded bg-surface border border-line-soft">
+                      <div key={`${d.rawId}-${d.origin}`} className="flex flex-wrap items-center justify-between gap-2 text-[11px] py-1 px-2.5 rounded-lg bg-surface border border-line-soft">
                         <div className="min-w-0">
                           <span className="text-ink-2 font-medium">{d.rawName}</span>
                           <span className="text-subtle font-mono ml-2">({d.rawId})</span>
@@ -144,7 +144,7 @@ export function AdvancedDuplicateAuditModal({
                         <div className="flex flex-wrap items-center gap-2 font-mono text-muted">
                           <span>{d.scraper.label} ({d.scraper.score})</span>
                           {d.inheritedAssets.length > 0 && (
-                            <span className="text-emerald-accent">+{d.inheritedAssets.join(', ')}</span>
+                            <span className="text-amber-tint">+{d.inheritedAssets.join(', ')}</span>
                           )}
                         </div>
                       </div>
@@ -157,7 +157,7 @@ export function AdvancedDuplicateAuditModal({
             <p className="text-xs text-muted text-center py-8">No near-duplicate candidates found above 72% token similarity.</p>
           ) : (
             filteredNear.map((p) => (
-              <div key={`${p.a.id}-${p.b.id}`} className="p-3 rounded-lg bg-canvas border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <div key={`${p.a.id}-${p.b.id}`} className="p-3 rounded-xl bg-canvas border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-[11px] font-semibold text-amber-accent">{p.similarityPct}% match</span>
@@ -172,7 +172,7 @@ export function AdvancedDuplicateAuditModal({
                 {onComparePair && (
                   <button
                     type="button" onClick={() => { onComparePair(p.a.id, p.b.id); onClose(); }}
-                    className="px-2.5 py-1.5 text-[11px] font-medium rounded border border-line-strong bg-surface text-cyan-accent hover:border-[#06B6D4] flex items-center gap-1 whitespace-nowrap shrink-0 self-start sm:self-center"
+                    className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1 whitespace-nowrap shrink-0 self-start sm:self-center"
                   >
                     <GitCompare className="w-3 h-3" /> Compare A vs B
                   </button>

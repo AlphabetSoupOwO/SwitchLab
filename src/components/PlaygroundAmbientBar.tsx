@@ -52,19 +52,19 @@ export function PlaygroundAmbientBar({
   const whisperPreset = PLAYGROUND_MOD_TASTERS.find((p) => p.id === 'taster-whisper');
 
   return (
-    <div className="p-3 rounded-md bg-canvas border border-line space-y-2.5 min-w-0 max-w-full">
+    <div className="p-3 rounded-xl bg-canvas border border-line space-y-2.5 min-w-0 max-w-full">
       <div className="flex flex-col gap-2.5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
             {theme === 'off' ? (
               <Headphones className="w-4 h-4 text-muted shrink-0 mt-0.5 sm:mt-0" />
             ) : (
-              <CloudRain className="w-4 h-4 text-cyan-accent shrink-0 mt-0.5 sm:mt-0" />
+              <CloudRain className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
             )}
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2 gap-y-0.5 text-xs">
                 <span className="font-semibold text-ink">Room Ambience</span>
-                <span aria-hidden="true" className="text-subtle">·</span>
+                <span aria-hidden="true" className="hidden sm:inline text-subtle">·</span>
                 <span className="font-mono text-[11px] text-muted break-words">{currentMeta.summary}</span>
               </div>
             </div>
@@ -75,7 +75,7 @@ export function PlaygroundAmbientBar({
               type="button"
               onClick={onTestStudioWhisper}
               title={whisperPreset.summary}
-              className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-medium rounded border border-line-strong bg-surface text-ink-2 hover:border-[#10B981] hover:text-emerald-accent transition-colors whitespace-nowrap shrink-0"
+              className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-2 hover:border-amber-mid hover:text-amber-tint transition-colors whitespace-nowrap shrink-0"
             >
               Load Studio Whisper
             </button>
@@ -89,9 +89,9 @@ export function PlaygroundAmbientBar({
               type="button"
               onClick={() => onSelectTheme(item.id)}
               title={`${item.label} (~${item.noiseFloorDba} dBA)`}
-              className={`px-2 py-1.5 min-h-[34px] text-xs font-medium rounded border transition-colors text-center truncate ${
+              className={`px-2 py-1.5 min-h-[34px] text-xs font-medium rounded-lg border transition-colors text-center truncate ${
                 theme === item.id
-                  ? 'border-[#0E7490] dark:border-[#06B6D4] bg-cyan-soft text-cyan-tint font-semibold'
+                  ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold'
                   : 'border-line bg-surface text-muted hover:text-ink'
               }`}
             >
@@ -106,7 +106,7 @@ export function PlaygroundAmbientBar({
           {theme === 'off' || volume === 0 ? (
             <VolumeX className="w-3.5 h-3.5 text-subtle shrink-0" />
           ) : (
-            <Volume2 className="w-3.5 h-3.5 text-cyan-accent shrink-0" />
+            <Volume2 className="w-3.5 h-3.5 text-amber-accent shrink-0" />
           )}
           <label htmlFor="ambient-vol" className="text-muted whitespace-nowrap">Room Level</label>
           <input

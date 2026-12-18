@@ -17,7 +17,7 @@ export function HomeDailySwitch({ switches, onOpenDailySurprise }: HomeDailySwit
   const summary = useMemo(() => getSwitchQuickSummary(daily.sw), [daily.sw]);
 
   return (
-    <section className="bg-surface border border-line rounded-lg p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 studio-card">
+    <section className="bg-surface border border-line rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 studio-card">
       <button
         type="button"
         onClick={() => onOpenDailySurprise(daily.sw, daily.recipe)}
@@ -28,13 +28,13 @@ export function HomeDailySwitch({ switches, onOpenDailySurprise }: HomeDailySwit
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-            <span className="font-mono font-semibold text-amber-accent">Switch of the Day</span>
+            <span className="font-medium text-amber-accent">Switch of the Day</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">{daily.dateKey}</span>
             <span aria-hidden="true">·</span>
             <span>{daily.sw.brand}</span>
             <span aria-hidden="true">·</span>
-            <span className="capitalize text-indigo-accent font-medium">{daily.sw.type}</span>
+            <span className="capitalize">{daily.sw.type}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">{daily.sw.bottomOutForce}gf</span>
           </div>
@@ -42,8 +42,8 @@ export function HomeDailySwitch({ switches, onOpenDailySurprise }: HomeDailySwit
             {daily.sw.name}
           </h2>
           <p className="text-xs text-muted leading-relaxed line-clamp-2">{summary.shortDesc}</p>
-          <p className="text-xs text-emerald-accent leading-snug">
-            Today&apos;s Surprise Build: <span className="font-semibold">{daily.recipe.name}</span> — {daily.recipe.summary}
+          <p className="text-xs text-ink-3 leading-snug">
+            Paired Mod: <span className="font-semibold text-ink">{daily.recipe.name}</span> — {daily.recipe.summary}
           </p>
         </div>
       </button>
@@ -52,18 +52,18 @@ export function HomeDailySwitch({ switches, onOpenDailySurprise }: HomeDailySwit
         <button
           type="button"
           onClick={() => acousticEngine.playTypingBurst(daily.sw, daily.recipe.mods, daily.sw.providers[0])}
-          className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-md border border-line-strong bg-canvas text-ink-2 hover:border-[#0E7490] dark:hover:border-[#06B6D4] flex items-center justify-center gap-1.5 whitespace-nowrap"
+          className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-line-strong bg-canvas text-ink-2 hover:text-ink hover:border-line-strong flex items-center justify-center gap-1.5 whitespace-nowrap"
         >
-          <Volume2 className="w-3.5 h-3.5 text-cyan-accent shrink-0" />
+          <Volume2 className="w-3.5 h-3.5 text-amber-accent shrink-0" />
           Hear Daily Build
         </button>
         <button
           type="button"
           onClick={() => onOpenDailySurprise(daily.sw, daily.recipe)}
-          className="px-4 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-md bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#92400E] dark:hover:bg-[#FBBF24] flex items-center justify-center gap-1.5 whitespace-nowrap"
+          className="px-4 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg border border-line-strong bg-surface-active text-ink hover:border-amber-accent flex items-center justify-center gap-1.5 whitespace-nowrap"
         >
-          <Dices className="w-3.5 h-3.5 shrink-0" />
-          Open Surprise in Repository
+          <Dices className="w-3.5 h-3.5 text-amber-accent shrink-0" />
+          Inspect in Glide Drawer
           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
         </button>
       </div>

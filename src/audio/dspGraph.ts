@@ -55,7 +55,7 @@ export function buildAcousticGraph(ctx: AudioContext): AcousticGraphNodes {
   const analyser = ctx.createAnalyser();
   const masterGain = ctx.createGain();
 
-  analyser.fftSize = 512;
+  analyser.fftSize = 1024;
   analyser.smoothingTimeConstant = 0.62;
   compressor.threshold.value = -9;
   compressor.knee.value = 12;

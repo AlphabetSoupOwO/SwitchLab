@@ -1,8 +1,7 @@
 import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import type { ModRackState, SwitchProfile } from '../../types/switch';
 import { getReadableSlotColor } from '../../utils/compareSlots';
-import { computeMechanicalCalculus } from '../../utils/mechanicalMath';
-import { computeDerivedRatings } from '../../utils/switchProfiler';
+import { computeModdedRatingsVector } from '../../utils/modRatings';
 
 export interface RadarSlotItem {
   uid: string;
@@ -15,21 +14,9 @@ export interface RadarSlotItem {
 
 const AXES = ['Warmth', 'Crispness', 'Smoothness', 'Control', 'Quietness', 'Speed'] as const;
 
-function getAxisVector(sw: SwitchProfile, mods: ModRackState): number[] {
-  const ratings = sw.ratings?.quietness !== undefined ? sw.ratings : computeDerivedRatings(sw);
-  const peShift = !mods.bypassed ? Math.round((mods.peFoam - 50) * 0.08 + mods.tapeMod * 1.4) : 0;
-  const lubeShift = !mods.bypassed ? Math.round(mods.lube205g0 * 0.12) : 0;
-  const warmth = Math.min(100, Math.max(10, ratings.warmth + peShift));
-  const smoothness = Math.min(100, Math.max(10, ratings.smoothness + lubeShift));
-  const quietShift = !mods.bypassed ? Math.round((mods.caseFoam - 50) * 0.08 - (mods.peFoam - 40) * 0.06) : 0;
-  const quietness = Math.min(100, Math.max(10, (ratings.quietness ?? 65) + quietShift));
-  const speed = Math.min(100, Math.max(15, ratings.speed ?? 72));
-  return [warmth, ratings.crispness, smoothness, ratings.control, quietness, speed];
-}
-
 export function CompareRadarChart({ items }: { items: RadarSlotItem[] }) {
   const isDark = useIsDarkTheme();
-  const vectors = items.map((it) => ({ ...it, vec: getAxisVector(it.sw, it.mods) }));
+  const vectors = items.map((it) => ({ ...it, vec: computeModdedRatingsVector(it.sw, it.mods) }));
   const cx = 135;
   const cy = 115;
   const rMax = 78;

@@ -25,18 +25,18 @@ export function QuizQuestionStage({
   const currentStep = steps[stepIdx];
 
   return (
-    <div className="pt-5 space-y-5">
-      <div className="grid grid-cols-2 min-[420px]:grid-cols-5 gap-1.5">
+    <div className="pt-4 sm:pt-5 space-y-4 sm:space-y-5">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 pb-0.5 sm:pb-0">
         {steps.map((st, idx) => (
           <button
             key={st.key}
             type="button"
             onClick={() => onSelectStep(idx)}
-            className={`px-2 sm:px-2.5 py-2 sm:py-1.5 rounded text-[11px] sm:text-xs font-mono text-left border transition-colors leading-tight ${
+            className={`px-2.5 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-mono text-left border transition-colors leading-tight whitespace-nowrap shrink-0 sm:shrink ${
               idx === stepIdx
-                ? 'border-amber-accent bg-[#F59E0B]/15 text-amber-tint'
+                ? 'border-amber-accent bg-amber-soft text-amber-tint font-semibold'
                 : idx < stepIdx
-                  ? 'border-[#06B6D4]/40 bg-[#06B6D4]/10 text-cyan-tint'
+                  ? 'border-amber-mid/50 bg-amber-soft/45 text-amber-tint'
                   : 'border-line bg-canvas text-subtle hover:text-ink-3'
             }`}
           >
@@ -56,8 +56,8 @@ export function QuizQuestionStage({
           return (
             <div
               key={opt.value}
-              className={`rounded-lg border transition-colors flex flex-col justify-between ${
-                isSelected ? 'border-amber-accent bg-[#F59E0B]/10' : 'border-line bg-canvas hover:border-line-strong'
+              className={`rounded-xl border transition-colors flex flex-col justify-between ${
+                isSelected ? 'border-amber-accent bg-amber-soft/75' : 'border-line bg-canvas hover:border-line-strong'
               }`}
             >
               <button type="button" onClick={() => onSelectOption(opt)} className="p-4 text-left flex-1 space-y-3">
@@ -78,7 +78,7 @@ export function QuizQuestionStage({
                 <button
                   type="button"
                   onClick={() => onPlayPreview(opt)}
-                  className="text-cyan-accent hover:text-cyan-tint font-medium flex items-center gap-1 py-1.5 px-1 sm:py-1 sm:px-0 min-h-[36px] sm:min-h-0"
+                  className="text-amber-accent hover:text-amber-tint font-medium flex items-center gap-1 py-1.5 px-1 sm:py-1 sm:px-0 min-h-[36px] sm:min-h-0"
                 >
                   <Volume2 className="w-3.5 h-3.5" /> Hear Preview
                 </button>
@@ -88,25 +88,26 @@ export function QuizQuestionStage({
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-3 pt-3 border-t border-line">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line">
         <button
           type="button"
           disabled={stepIdx === 0}
           onClick={() => onSelectStep(Math.max(0, stepIdx - 1))}
-          className="px-3.5 py-2.5 sm:py-2 text-xs font-medium rounded border border-line-strong text-ink-3 disabled:opacity-35 flex items-center gap-1.5"
+          className="px-3.5 py-2.5 sm:py-2 text-xs font-medium rounded-lg border border-line-strong text-ink-3 disabled:opacity-35 flex items-center gap-1.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Previous
         </button>
 
         <div className="flex items-center gap-3">
-          <span className="font-mono text-xs text-subtle tabular-nums hidden sm:inline">
-            Step {stepIdx + 1} of {steps.length}
+          <span className="font-mono text-xs text-subtle tabular-nums">
+            <span className="sm:hidden">{stepIdx + 1}/{steps.length}</span>
+            <span className="hidden sm:inline">Step {stepIdx + 1} of {steps.length}</span>
           </span>
           {stepIdx < steps.length - 1 ? (
             <button
               type="button"
               onClick={() => onSelectStep(stepIdx + 1)}
-              className="px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-md bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#9A4108] dark:hover:bg-[#FBBF24] flex items-center gap-1.5"
+              className="px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:opacity-90 flex items-center gap-1.5 shadow-xs"
             >
               Next Step <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -114,7 +115,7 @@ export function QuizQuestionStage({
             <button
               type="button"
               onClick={onSeeMatches}
-              className="px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-md bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#155E75] dark:hover:bg-[#22D3EE] flex items-center gap-1.5"
+              className="px-4 py-2.5 sm:py-2 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:opacity-90 flex items-center gap-1.5 shadow-xs"
             >
               See Matches <ArrowRight className="w-3.5 h-3.5" />
             </button>

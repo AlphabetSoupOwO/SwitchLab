@@ -19,14 +19,14 @@ export interface AmbientThemeMeta {
 
 export const AMBIENT_THEMES: AmbientThemeMeta[] = [
   { id: 'off', label: 'Isolated Studio Mic', shortLabel: 'Studio Off', noiseFloorDba: 22, summary: 'Zero room bed — pure close-mic switch & board acoustics.' },
-  { id: 'rainy-study', label: 'Midnight Rainy Study', shortLabel: 'Midnight Study', noiseFloorDba: 36, summary: 'Soft midnight window rain + quiet room tone (~36 dBA).' },
-  { id: 'library-hall', label: 'Quiet Reading Library', shortLabel: 'Quiet Library', noiseFloorDba: 33, summary: 'Hushed hall air + distant soft page-turn rustles (~33 dBA).' },
+  { id: 'rainy-study', label: 'Midnight Rainy Study', shortLabel: 'Rain Study', noiseFloorDba: 36, summary: 'Soft midnight window rain + quiet room tone (~36 dBA).' },
+  { id: 'library-hall', label: 'Quiet Reading Library', shortLabel: 'Library', noiseFloorDba: 33, summary: 'Hushed hall air + distant soft page-turn rustles (~33 dBA).' },
   { id: 'lofi-cafe', label: 'Late-Night Rainy Lo-Fi Café', shortLabel: 'Rainy Café', noiseFloorDba: 44, summary: 'Rain on glass + warm algorithmic Rhodes chords + café air.' },
   { id: 'fireplace-cabin', label: 'Fireside Timber Cabin', shortLabel: 'Fireplace', noiseFloorDba: 40, summary: 'Cozy hearth warmth + procedural wood crackles & ember pops.' },
   { id: 'synth-late-night', label: 'Late-Night Analog Synth Room', shortLabel: 'Analog Synth', noiseFloorDba: 42, summary: 'Warm detuned analog pad swells + gentle tape air (~42 dBA).' },
   { id: 'ocean-porch', label: 'Coastal Ocean Porch', shortLabel: 'Ocean Surf', noiseFloorDba: 45, summary: 'Slow rolling surf LFO swells + coastal breeze (~45 dBA).' },
   { id: 'office-murmur', label: 'Open Office Room Tone', shortLabel: 'Open Office', noiseFloorDba: 48, summary: 'Procedural HVAC hum + distant speech-band murmur (~48 dBA).' },
-  { id: 'thunderstorm', label: 'Heavy Distant Thunderstorm', shortLabel: 'Thunderstorm', noiseFloorDba: 51, summary: 'Steady downpour + deep rolling distant thunder (~51 dBA).' },
+  { id: 'thunderstorm', label: 'Heavy Distant Thunderstorm', shortLabel: 'Storm', noiseFloorDba: 51, summary: 'Steady downpour + deep rolling distant thunder (~51 dBA).' },
 ];
 
 export const LOFI_CHORDS: number[][] = [

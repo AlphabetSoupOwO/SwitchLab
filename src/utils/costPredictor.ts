@@ -18,11 +18,11 @@ export interface BuildCostPrediction {
 }
 
 const TIERS: Record<CostTierNumber, CostTierSummary> = {
-  1: { tier: 1, symbols: '$', label: 'Budget', textClass: 'text-emerald-accent' },
-  2: { tier: 2, symbols: '$$', label: 'Value', textClass: 'text-cyan-accent' },
+  1: { tier: 1, symbols: '$', label: 'Budget', textClass: 'text-muted' },
+  2: { tier: 2, symbols: '$$', label: 'Value', textClass: 'text-ink-2' },
   3: { tier: 3, symbols: '$$$', label: 'Mid-Range', textClass: 'text-amber-accent' },
-  4: { tier: 4, symbols: '$$$$', label: 'Enthusiast', textClass: 'text-indigo-accent' },
-  5: { tier: 5, symbols: '$$$$$', label: 'Boutique', textClass: 'text-rose-accent' },
+  4: { tier: 4, symbols: '$$$$', label: 'Enthusiast', textClass: 'text-amber-tint' },
+  5: { tier: 5, symbols: '$$$$$', label: 'Boutique', textClass: 'text-amber-tint font-bold' },
 };
 
 const PLATE_WEIGHT: Record<ModRackState['plateMaterial'], [number, string?]> = {
@@ -67,8 +67,14 @@ function inferSwitchCostWeight(sw: SwitchProfile): { tier: CostTierNumber; weigh
   return { tier: 2, weight: 1.6 };
 }
 
+const SWITCH_COST_CACHE = new WeakMap<SwitchProfile, CostTierSummary>();
+
 export function estimateSwitchCostTier(sw: SwitchProfile): CostTierSummary {
-  return TIERS[inferSwitchCostWeight(sw).tier];
+  const cached = SWITCH_COST_CACHE.get(sw);
+  if (cached) return cached;
+  const tier = TIERS[inferSwitchCostWeight(sw).tier];
+  SWITCH_COST_CACHE.set(sw, tier);
+  return tier;
 }
 
 export function estimateModsConfigCost(mods: ModRackState): { tier: CostTierSummary; score: number; drivers: string[] } {

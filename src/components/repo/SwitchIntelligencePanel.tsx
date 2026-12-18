@@ -27,7 +27,7 @@ export function SwitchIntelligencePanel({
   };
 
   return (
-    <div className="p-3 sm:p-3.5 rounded-md bg-canvas border border-line space-y-3">
+    <div className="p-3 sm:p-3.5 rounded-xl bg-canvas border border-line space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-ink">Autonomous Switch Conclusions</span>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-muted">
@@ -35,7 +35,7 @@ export function SwitchIntelligencePanel({
           {isStudioPlus && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-cyan-accent">{intel.curveShapeLabel}</span>
+              <span className="text-amber-tint">{intel.curveShapeLabel}</span>
               <span aria-hidden="true">·</span>
               <span>{intel.fatigueClass} ({intel.energyPer1000KeysJ} J / 1k keys)</span>
             </>
@@ -47,7 +47,14 @@ export function SwitchIntelligencePanel({
         {intel.polymerVerdict}
         {isStudioPlus && (
           <span className="text-muted">
-            {' '}Compared with {percentiles.peerCount} {percentiles.peerLabel}, it is heavier than {percentiles.heavierThanPct}% and deeper in pitch than {percentiles.deeperPitchThanPct}%.
+            {' '}Compared with {percentiles.peerCount} {percentiles.peerLabel}, it is{' '}
+            {percentiles.heavierThanPct >= 50
+              ? `heavier than ${Math.min(99, percentiles.heavierThanPct)}%`
+              : `lighter than ${Math.min(99, 100 - percentiles.heavierThanPct)}%`}{' '}
+            and{' '}
+            {percentiles.deeperPitchThanPct >= 50
+              ? `deeper in pitch than ${Math.min(99, percentiles.deeperPitchThanPct)}%`
+              : `higher in pitch than ${Math.min(99, 100 - percentiles.deeperPitchThanPct)}%`}.
             {intel.isLongPole ? ' Shortened long-pole travel sharpens bottom-out focus.' : ''}
             {intel.isSpeedTrigger ? ' Early actuation distance rewards rapid double-taps.' : ''}
           </span>
@@ -72,11 +79,11 @@ export function SwitchIntelligencePanel({
         </div>
         <div className={`grid grid-cols-1 ${visiblePrescriptions.length > 1 ? '@2xl/workspace:grid-cols-3' : ''} gap-2`}>
           {visiblePrescriptions.map((rx) => (
-            <div key={rx.id} className="p-2.5 rounded bg-surface border border-line-soft flex flex-col justify-between gap-2">
+            <div key={rx.id} className="p-2.5 rounded-lg bg-surface border border-line-soft flex flex-col justify-between gap-2">
               <div className="space-y-0.5">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-ink">{rx.title}</span>
-                  <span className="font-mono text-[10px] text-cyan-accent shrink-0">{rx.impactLabel}</span>
+                  <span className="font-mono text-[10px] text-amber-tint shrink-0">{rx.impactLabel}</span>
                 </div>
                 <p className="text-[11px] text-muted leading-snug">{rx.reason}</p>
               </div>
@@ -84,7 +91,7 @@ export function SwitchIntelligencePanel({
                 <button
                   type="button"
                   onClick={() => applyPrescription(rx)}
-                  className="self-start px-2.5 py-1 text-[11px] font-medium rounded border border-[#B45309]/50 dark:border-[#F59E0B]/50 bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1 whitespace-nowrap"
+                  className="self-start px-2.5 py-1 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1 whitespace-nowrap transition-colors"
                 >
                   {mods.bypassed ? <Wand2 className="w-3 h-3" /> : <Check className="w-3 h-3" />}
                   Apply Suggested Build

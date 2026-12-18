@@ -1,7 +1,7 @@
 import { DEFAULT_MOD_RACK } from '../data/modPresets';
 import type { ModRackState, SwitchProfile } from '../types/switch';
 import { computeMechanicalCalculus } from './mechanicalMath';
-import { computeDerivedRatings } from './switchProfiler';
+import { computeDerivedRatings, estimateSwitchDba } from './switchProfiler';
 
 export interface ModPrescription {
   id: string;
@@ -36,9 +36,12 @@ export interface SwitchIntelligence {
   simpleVerdictLine: string;
 }
 
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(n)));
+const INTEL_CACHE = new WeakMap<SwitchProfile, SwitchIntelligence>();
 
 export function deriveSwitchIntelligence(sw: SwitchProfile): SwitchIntelligence {
+  const cached = INTEL_CACHE.get(sw);
+  if (cached) return cached;
+
   const ratings = sw.ratings?.quietness !== undefined ? sw.ratings : computeDerivedRatings(sw);
   const mech = computeMechanicalCalculus(sw);
   const sig = sw.acousticSignature;
@@ -46,18 +49,15 @@ export function deriveSwitchIntelligence(sw: SwitchProfile): SwitchIntelligence 
   const top = sw.topHousing.toLowerCase();
   const bot = sw.bottomHousing.toLowerCase();
 
-  const estDba = clamp(
-    (sw.type === 'silent' ? 39 : sw.type === 'clicky' ? 63 : 51) + sig.clickPresence * 10 + (sw.totalTravel <= 3.65 ? 2.5 : 0) - sig.thockBias * 3.5,
-    38,
-    72
-  );
+  const estDba = estimateSwitchDba(sw);
   const roomVerdict =
     estDba <= 44 ? 'Whisper / Mic-Safe' : estDba <= 53 ? 'Desk-Friendly' : estDba <= 60 ? 'Lively Solo Desk' : 'Loud / Private Room';
 
   const isLongPole = sw.totalTravel <= 3.65;
   const isSpeedTrigger = sw.preTravel <= 1.5;
   const curveShapeLabel =
-    sw.type === 'clicky' ? 'Click-Bar / Jacket Snap'
+    sw.type === 'clicky'
+      ? (/box|bar|clickiez/.test(sw.name.toLowerCase()) ? 'Click-Bar Snap' : 'Click-Jacket Snap')
       : mech.tactileDropPct >= 20 ? 'Sharp P-Bump Tactile'
         : mech.tactileDropGf >= 6 ? 'Rounded D-Bump Tactile'
           : mech.preloadGf >= sw.bottomOutForce * 0.68 ? 'Slow-Curve / High Preload'
@@ -140,9 +140,11 @@ export function deriveSwitchIntelligence(sw: SwitchProfile): SwitchIntelligence 
 
   const simpleVerdictLine = `${useCases[0].label} standout · ${prescriptions[0].priority === 'optional' ? 'Ready out of the box' : `Tip: ${prescriptions[0].title}`}`;
 
-  return {
+  const intel: SwitchIntelligence = {
     estDba, roomVerdict, curveShapeLabel, linearityR2: mech.linearityR2, isLongPole, isSpeedTrigger,
     fatigueClass, energyPer1000KeysJ, polymerVerdict, useCases, prescriptions: prescriptions.slice(0, 3),
     confidencePct: Math.min(98, confidencePct), evidenceSignals, simpleVerdictLine,
   };
+  INTEL_CACHE.set(sw, intel);
+  return intel;
 }

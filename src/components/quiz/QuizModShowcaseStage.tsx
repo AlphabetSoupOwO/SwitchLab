@@ -26,7 +26,7 @@ export function QuizModShowcaseStage({
 }: QuizModShowcaseStageProps) {
   return (
     <div className="pt-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-lg bg-canvas border border-[#F59E0B]/45">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-canvas border border-amber-mid">
         <div className="flex items-center gap-3.5 min-w-0">
           <SwitchGlyph sw={chosenSwitch} size={44} />
           <div className="min-w-0">
@@ -41,7 +41,7 @@ export function QuizModShowcaseStage({
         <button
           type="button"
           onClick={onChangeSwitch}
-          className="px-3.5 py-2 text-xs font-medium rounded border border-line-strong bg-surface text-ink-3 hover:text-ink flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
+          className="px-3.5 py-2 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-3 hover:text-ink flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Change Switch
         </button>
@@ -62,8 +62,8 @@ export function QuizModShowcaseStage({
           return (
             <article
               key={sc.id}
-              className={`p-4 rounded-lg border flex flex-col justify-between gap-4 transition-colors ${
-                isSelected ? 'bg-surface-active border-[#06B6D4]' : 'bg-canvas border-line hover:border-line-strong'
+              className={`p-4 rounded-xl border flex flex-col justify-between gap-4 transition-colors ${
+                isSelected ? 'bg-surface-active border-amber-accent' : 'bg-canvas border-line hover:border-line-strong'
               }`}
             >
               <div className="space-y-2.5">
@@ -92,24 +92,26 @@ export function QuizModShowcaseStage({
                   <button
                     type="button"
                     onClick={() => onAuditionShowcase(sc, 'key')}
-                    className="flex-1 py-2 sm:py-1.5 px-2.5 text-xs font-medium rounded border border-line-strong bg-surface text-ink hover:border-[#F59E0B] flex items-center justify-center gap-1"
+                    className="flex-1 py-2 sm:py-1.5 px-2.5 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink hover:border-amber-mid flex items-center justify-center gap-1"
                   >
                     <Volume2 className="w-3.5 h-3.5 text-amber-accent" /> Key
                   </button>
                   <button
                     type="button"
                     onClick={() => onAuditionShowcase(sc, 'burst')}
-                    className="flex-1 py-2 sm:py-1.5 px-2.5 text-xs font-medium rounded border border-line-strong bg-surface text-ink hover:border-[#06B6D4] flex items-center justify-center gap-1"
+                    className="flex-1 py-2 sm:py-1.5 px-2.5 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink hover:border-amber-mid flex items-center justify-center gap-1"
                   >
-                    <AudioLines className="w-3.5 h-3.5 text-cyan-accent" /> Typing Burst
+                    <AudioLines className="w-3.5 h-3.5 text-amber-accent" /> Typing Burst
                   </button>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => onAuditionShowcase(sc, 'burst')}
-                  className={`w-full py-2 px-3 text-xs font-semibold rounded transition-colors ${
-                    isSelected ? 'bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10]' : 'bg-panel border border-line-strong text-ink-2 hover:border-[#0E7490] dark:hover:border-[#06B6D4]'
+                  className={`w-full py-2 px-3 text-xs font-semibold rounded-lg transition-colors ${
+                    isSelected
+                      ? 'bg-cta text-cta-ink shadow-xs'
+                      : 'bg-amber-soft border border-amber-mid text-amber-tint hover:opacity-90'
                   }`}
                 >
                   {isSelected ? 'Selected Preferred Sound' : 'I Like This Sound'}

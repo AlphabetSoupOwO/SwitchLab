@@ -48,7 +48,7 @@ export function SwitchleHintsPanel({ target, revealedHints, finished, onRevealNe
       content: (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
           <div><span className="text-[10px] text-subtle block">FUNDAMENTAL</span><span className="text-amber-accent font-semibold">{target.acousticSignature.fundamentalHz} Hz</span></div>
-          <div><span className="text-[10px] text-subtle block">BOTTOM-OUT</span><span className="text-cyan-accent font-semibold">{target.acousticSignature.bottomOutHz} Hz</span></div>
+          <div><span className="text-[10px] text-subtle block">BOTTOM-OUT</span><span className="text-amber-tint font-semibold">{target.acousticSignature.bottomOutHz} Hz</span></div>
           <div><span className="text-[10px] text-subtle block">DECAY</span><span className="text-ink font-semibold">{target.acousticSignature.decayMs} ms</span></div>
           <div><span className="text-[10px] text-subtle block">SOUND PROFILE</span><span className="text-ink font-semibold capitalize">{target.soundProfile}</span></div>
         </div>
@@ -72,7 +72,7 @@ export function SwitchleHintsPanel({ target, revealedHints, finished, onRevealNe
       content: (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono">
           <div><span className="text-[10px] text-subtle block">MAKER</span><span className="text-ink font-semibold">{target.brand}</span></div>
-          <div><span className="text-[10px] text-subtle block">MASKED NAME</span><span className="text-cyan-accent font-semibold tracking-wider">{maskSwitchName(target.name)}</span></div>
+          <div><span className="text-[10px] text-subtle block">MASKED NAME</span><span className="text-amber-tint font-semibold tracking-wider">{maskSwitchName(target.name)}</span></div>
           <div><span className="text-[10px] text-subtle block">SPRING</span><span className="text-ink font-semibold">{target.springSpec}</span></div>
         </div>
       ),
@@ -80,7 +80,7 @@ export function SwitchleHintsPanel({ target, revealedHints, finished, onRevealNe
   ];
 
   return (
-    <div className="p-3.5 rounded-md bg-canvas border border-line space-y-3">
+    <div className="p-3.5 rounded-xl bg-canvas border border-line space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-bold text-ink">Progressive Acoustic & Spec Hints</h3>
@@ -92,9 +92,9 @@ export function SwitchleHintsPanel({ target, revealedHints, finished, onRevealNe
           <button
             type="button"
             onClick={onRevealNextHint}
-            className="px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded border border-[#06B6D4]/55 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1.5 whitespace-nowrap"
           >
-            <Eye className="w-3.5 h-3.5 text-cyan-accent" />
+            <Eye className="w-3.5 h-3.5 shrink-0" />
             Reveal Hint {effectiveRevealed + 1}
           </button>
         )}
@@ -106,7 +106,7 @@ export function SwitchleHintsPanel({ target, revealedHints, finished, onRevealNe
           return (
             <div
               key={h.step}
-              className={`rounded border p-2.5 transition-colors ${
+              className={`rounded-lg border p-2.5 transition-colors ${
                 unlocked ? 'border-line-strong bg-surface' : 'border-line-soft bg-surface/40 opacity-70'
               }`}
             >

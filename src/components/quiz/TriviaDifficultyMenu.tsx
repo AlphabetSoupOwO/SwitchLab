@@ -29,16 +29,16 @@ export function TriviaDifficultyMenu({ kind, title, subtitle, onStart }: TriviaD
               key={diff.id}
               type="button"
               onClick={() => onStart(diff.id)}
-              className={`p-4 rounded-lg border text-left transition-colors flex flex-col justify-between gap-3 ${
+              className={`p-4 rounded-xl border text-left transition-colors flex flex-col justify-between gap-3 ${
                 isEndless
-                  ? 'border-[#06B6D4]/55 bg-cyan-soft/40 hover:border-[#06B6D4]'
-                  : 'border-line bg-canvas hover:border-[#F59E0B]'
+                  ? 'border-amber-mid bg-amber-soft/45 hover:border-amber-accent'
+                  : 'border-line bg-canvas hover:border-amber-mid'
               }`}
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-sm font-bold ${isEndless ? 'text-cyan-accent' : 'text-ink'}`}>{label}</span>
-                  {isEndless && <Flame className="w-4 h-4 text-cyan-accent shrink-0" />}
+                  <span className={`text-sm font-bold ${isEndless ? 'text-amber-accent' : 'text-ink'}`}>{label}</span>
+                  {isEndless && <Flame className="w-4 h-4 text-amber-accent shrink-0" />}
                 </div>
                 <p className="text-xs text-muted leading-snug">{desc}</p>
               </div>

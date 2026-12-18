@@ -91,8 +91,18 @@ export async function scrapeThereminGoatCurves(limitFolders = 300, maxCsvFetch =
     };
 
     if (matched) {
+      const measuredPatch = parsedCurve.length > 0 && curveMetrics
+        ? {
+            type,
+            actuationForce: specs.actuationForce,
+            bottomOutForce: specs.bottomOutForce,
+            preTravel: specs.preTravel,
+            totalTravel: specs.totalTravel,
+            forceCurve: parsedCurve,
+          }
+        : {};
       upsertScrapedSwitch(
-        { ...matched, forceCurve: parsedCurve.length > 0 ? parsedCurve : matched.forceCurve, providers: [prov], scrapedMetadata },
+        { ...matched, ...measuredPatch, providers: [prov], scrapedMetadata },
         parsedCurve.length > 0 ? { source: 'force-curve', basisNote } : undefined
       );
     } else {

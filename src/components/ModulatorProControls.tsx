@@ -25,18 +25,18 @@ export function ModulatorProControls({
   onTestSpacebar?: () => void;
 }) {
   return (
-    <div className={`space-y-3.5 pt-2 border-t border-line ${mods.bypassed ? 'opacity-45 pointer-events-none' : ''}`}>
-      <div className="space-y-1.5">
+    <div className={`space-y-3.5 pt-2 border-t border-line min-w-0 ${mods.bypassed ? 'opacity-45 pointer-events-none' : ''}`}>
+      <div className="space-y-1.5 min-w-0">
         <span className="text-xs text-ink-3 block">Case Mounting</span>
-        <div className="grid grid-cols-4 gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="grid grid-cols-2 min-[340px]:grid-cols-4 gap-1 p-0.5 rounded-lg bg-canvas border border-line min-w-0">
           {MOUNTS.map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => onChange({ ...mods, mountStyle: m.id })}
-              className={`py-2 sm:py-1 text-xs rounded transition-colors whitespace-nowrap ${
+              className={`min-w-0 px-1.5 py-2 sm:py-1 text-xs rounded-md transition-colors truncate ${
                 mods.mountStyle === m.id
-                  ? 'bg-panel text-amber-accent font-semibold border border-[#F59E0B]/45'
+                  ? 'bg-amber-soft text-amber-tint font-semibold border border-amber-mid'
                   : 'text-muted hover:text-ink'
               }`}
             >
@@ -46,22 +46,22 @@ export function ModulatorProControls({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
           <span className="text-ink-3">Spring Weight Swap</span>
-          <span className="font-mono text-[11px] text-cyan-accent font-medium">
+          <span className="font-mono text-[11px] text-amber-accent font-medium shrink-0">
             {mods.springSwapWeight ? `${mods.springSwapWeight}gf` : 'Stock'}
           </span>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-1 p-0.5 rounded-lg bg-canvas border border-line min-w-0">
           {SPRINGS.map((w) => (
             <button
               key={w ?? 'stock'}
               type="button"
               onClick={() => onChange({ ...mods, springSwapWeight: w })}
-              className={`py-2 sm:py-1.5 text-[11px] font-mono rounded transition-colors whitespace-nowrap ${
+              className={`min-w-0 px-1 py-2 sm:py-1.5 text-[11px] font-mono rounded-md transition-colors truncate ${
                 mods.springSwapWeight === w
-                  ? 'bg-panel text-cyan-accent font-semibold border border-[#06B6D4]/45'
+                  ? 'bg-amber-soft text-amber-tint font-semibold border border-amber-mid'
                   : 'text-muted hover:text-ink'
               }`}
             >
@@ -71,28 +71,28 @@ export function ModulatorProControls({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
           <span className="text-ink-3">Stabilizer Tuning</span>
           {onTestSpacebar && (
             <button
               type="button"
               onClick={onTestSpacebar}
-              className="text-[11px] font-medium text-amber-accent hover:opacity-80 whitespace-nowrap py-1"
+              className="text-[11px] font-medium text-amber-accent hover:opacity-80 whitespace-nowrap py-1 shrink-0"
             >
               Test Spacebar
             </button>
           )}
         </div>
-        <div className="grid grid-cols-3 gap-1 p-0.5 rounded bg-canvas border border-line">
+        <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-canvas border border-line min-w-0">
           {STABS.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => onChange({ ...mods, stabTuning: s.id })}
-              className={`py-2 sm:py-1 text-xs rounded transition-colors whitespace-nowrap ${
+              className={`min-w-0 px-1.5 py-2 sm:py-1 text-xs rounded-md transition-colors truncate ${
                 mods.stabTuning === s.id
-                  ? 'bg-panel text-amber-accent font-semibold border border-[#F59E0B]/45'
+                  ? 'bg-amber-soft text-amber-tint font-semibold border border-amber-mid'
                   : 'text-muted hover:text-ink'
               }`}
             >

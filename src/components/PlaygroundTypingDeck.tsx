@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { KeyRole } from '../audio/acousticEngine';
 import { getPassagesByCategory, getRoleForCode, type PromptCategory } from '../data/typingDeck';
 import { useAutoTypeDemo } from '../hooks/useAutoTypeDemo';
-import type { BaselineId, ComplexityLevel, ModRackState, SwitchProfile } from '../types/switch';
+import type { BaselineId, ModRackState, SwitchProfile } from '../types/switch';
 import { pickRandomSwitches } from '../utils/surpriseRecipes';
 import { BaselineDeltaStrip } from './BaselineDeltaStrip';
 import type { PlaygroundSlotModEntry } from './PlaygroundCompareGrid';
@@ -18,7 +19,6 @@ interface PlaygroundTypingDeckProps {
   mods: ModRackState;
   slotMods: Record<string, PlaygroundSlotModEntry>;
   baselineId: BaselineId;
-  complexity: ComplexityLevel;
   showCostPredictor?: boolean;
   category: PromptCategory;
   autoTyping: boolean;
@@ -40,7 +40,7 @@ interface PlaygroundTypingDeckProps {
 }
 
 export function PlaygroundTypingDeck({
-  switches, compareSwitches, activeSwitch, mods, slotMods, baselineId, complexity, showCostPredictor = false,
+  switches, compareSwitches, activeSwitch, mods, slotMods, baselineId, showCostPredictor = false,
   category, autoTyping, autoTypeWpm, resetSignal,
   onChangeBaseline, onToggleBypass, onSelectSwitch, onUpdatePlaygroundIds, onChangeMods,
   onApplySlotMod, onClearSlotMod, onAudition, onTypingBurst, onKeyDownSound, onKeyUpSound, onStatsChange, onStopAuto,
@@ -133,7 +133,7 @@ export function PlaygroundTypingDeck({
     <>
       <PlaygroundSwitchBar
         switches={switches} compareSwitches={compareSwitches} activeSwitch={activeSwitch} mods={mods} slotMods={slotMods}
-        complexity={complexity} showCostPredictor={showCostPredictor} autoCycle={autoCycle} onToggleAutoCycle={() => setAutoCycle((p) => !p)}
+        showCostPredictor={showCostPredictor} autoCycle={autoCycle} onToggleAutoCycle={() => setAutoCycle((p) => !p)}
         onSelectSwitch={(id) => onSelectSwitch(id, autoTyping)}
         onAddCompareSwitch={(id) => {
           onUpdatePlaygroundIds((prev) => (prev.includes(id) || prev.length >= 6 ? prev : [...prev, id]));
@@ -163,9 +163,17 @@ export function PlaygroundTypingDeck({
         effectiveWeight={!effectiveActiveMods.bypassed && effectiveActiveMods.springSwapWeight ? effectiveActiveMods.springSwapWeight : undefined}
         onChangeBaseline={onChangeBaseline}
       />
-      {(complexity === 'advanced' || showCostPredictor) && (
-        <PlaygroundTelemetryStrip sw={activeSwitch} mods={effectiveActiveMods} wpm={wpm} keystrokes={keystrokes} complexity={complexity} showCostPredictor={showCostPredictor} />
-      )}
+
+      <details open={showCostPredictor} className="group rounded-lg bg-canvas border border-line px-3 py-2">
+        <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-medium text-muted hover:text-ink">
+          <span>Acoustic &amp; Cost Telemetry</span>
+          <ChevronDown className="w-3.5 h-3.5 group-open:rotate-180 transition-transform" />
+        </summary>
+        <div className="pt-2">
+          <PlaygroundTelemetryStrip sw={activeSwitch} mods={effectiveActiveMods} wpm={wpm} keystrokes={keystrokes} complexity="advanced" showCostPredictor={showCostPredictor} />
+        </div>
+      </details>
+
       <TypingPromptBox
         passage={currentPassage} passageIndex={safePromptIdx} passageCount={passages.length}
         typedText={typedText} inputRef={inputRef} onChangeText={setTypedText}

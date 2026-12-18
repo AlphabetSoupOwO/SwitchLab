@@ -1,4 +1,5 @@
 import type { ForceCurvePoint, SwitchProfile } from '../types/switch';
+import { findTactileBumpMetrics } from './curveSanitizer';
 import { getSpringAdjustedCurve } from './forceCurveGeometry';
 
 export interface MechanicalCalculus {
@@ -38,13 +39,28 @@ function calcLinearityR2(pts: ForceCurvePoint[]): number {
   return Number(Math.max(0, Math.min(1, (num * num) / (dx2 * dy2))).toFixed(3));
 }
 
+function fitSpringSlope(pts: ForceCurvePoint[]): number {
+  if (pts.length < 3) return 8;
+  const n = pts.length;
+  const mx = pts.reduce((s, p) => s + p.mm, 0) / n;
+  const my = pts.reduce((s, p) => s + p.gf, 0) / n;
+  let num = 0, den = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = pts[i].mm - mx;
+    num += dx * (pts[i].gf - my);
+    den += dx * dx;
+  }
+  if (den <= 0.05) return 8;
+  return Number(Math.max(1, Math.min(35, num / den)).toFixed(2));
+}
+
 export function computeMechanicalCalculus(
   sw: SwitchProfile,
   springSwapWeight: number | null = null
 ): MechanicalCalculus {
-  const curve: ForceCurvePoint[] = getSpringAdjustedCurve(sw, springSwapWeight);
-  const sorted = [...curve].sort((a, b) => a.mm - b.mm);
-  const preloadGf = sorted[0]?.gf ?? Math.round(sw.actuationForce * 0.58);
+  const sorted: ForceCurvePoint[] = getSpringAdjustedCurve(sw, springSwapWeight);
+  const preloadPt = sorted.find((p) => p.mm >= 0.08 && p.gf >= 12) || sorted[0];
+  const preloadGf = preloadPt?.gf ?? Math.round(sw.actuationForce * 0.58);
 
   let totalAreaGfMm = 0;
   let actAreaGfMm = 0;
@@ -64,40 +80,37 @@ export function computeMechanicalCalculus(
     slopeSeries.push({ mm: cur.mm, gf: cur.gf, slopeGfMm });
   }
 
-  let peakEarlyGf = preloadGf;
-  let peakMm = sorted[0]?.mm ?? 0;
-  let peakIdx = 0;
-  for (let i = 0; i < Math.max(1, sorted.length - 2); i++) {
-    if (sorted[i].mm <= sw.totalTravel * 0.72 && sorted[i].gf > peakEarlyGf) {
-      peakEarlyGf = sorted[i].gf;
-      peakMm = sorted[i].mm;
-      peakIdx = i;
-    }
-  }
-  let postMinGf = peakEarlyGf;
-  let valleyMm = peakMm;
-  for (let i = peakIdx; i < sorted.length - 1; i++) {
-    if (sorted[i].gf < postMinGf) { postMinGf = sorted[i].gf; valleyMm = sorted[i].mm; }
-  }
+  const maxCurveMm = sorted[sorted.length - 1]?.mm ?? sw.totalTravel;
+  const bump = findTactileBumpMetrics(sorted, maxCurveMm);
+  const hasBump = bump.dropGf >= 4;
+  const peakEarlyGf = hasBump ? bump.peakGf : preloadGf;
+  const tactileDropGf = bump.dropGf;
+  const tactileDropPct = bump.dropPct;
+  const bumpSpanMm = bump.bumpSpanMm;
 
-  const tactileDropGf = Math.max(0, Math.round(peakEarlyGf - postMinGf));
-  const tactileDropPct = peakEarlyGf > 0 ? Math.round((tactileDropGf / peakEarlyGf) * 100) : 0;
-  const bumpSpanMm = tactileDropGf >= 4 ? Number(Math.max(0.2, valleyMm - peakMm).toFixed(2)) : 0;
-
-  const tailStart = sorted.find((p) => p.mm >= sw.preTravel) || sorted[0];
-  const tailEnd = sorted[sorted.length - 1];
-  const tailDx = Math.max(0.4, (tailEnd?.mm ?? sw.totalTravel) - (tailStart?.mm ?? sw.preTravel));
-  const springRateGfPerMm = Number((((tailEnd?.gf ?? sw.bottomOutForce) - (tailStart?.gf ?? sw.actuationForce)) / tailDx).toFixed(2));
+  // Exclude final housing-contact bottom-out uptick when estimating spring rate k
+  const lastIdx = sorted.length - 1;
+  const hasTerminalContactUptick =
+    sorted.length >= 5 &&
+    sorted[lastIdx].gf - sorted[lastIdx - 1].gf >= 8 &&
+    (sorted[lastIdx].gf - sorted[lastIdx - 1].gf) > Math.max(6, (sorted[lastIdx - 1].gf - sorted[lastIdx - 2].gf) * 2.1);
+  const linearEndIdx = hasTerminalContactUptick ? lastIdx : sorted.length;
+  const linearStartIdx = hasBump ? Math.min(linearEndIdx - 3, bump.valleyIdx) : (sorted[0]?.gf < 12 ? 1 : 0);
+  const linearSegment = sorted.slice(Math.max(0, linearStartIdx), Math.max(linearStartIdx + 3, linearEndIdx));
+  const springRateGfPerMm = fitSpringSlope(linearSegment.length >= 3 ? linearSegment : sorted);
 
   const effectiveBottom = springSwapWeight ?? sw.bottomOutForce;
   const actuationWorkMj = Number((actAreaGfMm * GF_MM_TO_MJ).toFixed(2));
   const totalWorkMj = Number((totalAreaGfMm * GF_MM_TO_MJ).toFixed(2));
   const travelRatioPct = Math.round((sw.preTravel / Math.max(1, sw.totalTravel)) * 100);
   const snapbackIndex = Math.min(99, Math.max(35, Math.round((preloadGf / Math.max(20, effectiveBottom)) * 75 + springRateGfPerMm * 2.2)));
-  const impactVelocityMs = Number((0.18 + (sw.totalTravel - sw.preTravel) * 0.045 + (effectiveBottom < 55 ? 0.03 : 0)).toFixed(3));
+  const impactVelocityMs = Number(
+    Math.max(0.14, Math.min(0.36, 0.20 + (sw.totalTravel - sw.preTravel) * 0.042 - (effectiveBottom - 55) * 0.0012)).toFixed(3)
+  );
   const kineticEnergyMj = Number((0.5 * 0.0014 * impactVelocityMs * impactVelocityMs * 1000).toFixed(3));
-  const rawR2 = sw.scrapedMetadata?.rawSpecFields?.['curve.linearityR2'];
-  const linearityR2 = typeof rawR2 === 'number' ? rawR2 : calcLinearityR2(tactileDropGf >= 6 ? sorted.slice(peakIdx + 1) : sorted);
+  const rawR2 = !springSwapWeight ? sw.scrapedMetadata?.rawSpecFields?.['curve.linearityR2'] : undefined;
+  const computedR2 = calcLinearityR2(hasBump ? sorted.slice(bump.valleyIdx, linearEndIdx) : sorted.slice(sorted[0]?.gf < 12 ? 1 : 0, linearEndIdx));
+  const linearityR2 = typeof rawR2 === 'number' && rawR2 >= 0.65 ? rawR2 : computedR2;
   const rawHyst = sw.scrapedMetadata?.rawSpecFields?.['curve.hysteresisGf'];
   const hysteresisGf = typeof rawHyst === 'number' ? rawHyst : null;
 

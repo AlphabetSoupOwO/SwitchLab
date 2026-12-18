@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { analyzePcmDetailed } from '../audio/pcmSignalMath';
+import { DEFAULT_MOD_RACK } from '../data/modPresets';
+import { INITIAL_SWITCHES } from '../data/switches';
+import { deriveEffectiveTelemetry } from './acousticTelemetry';
+import { computeModdedRatingsVector } from './modRatings';
+import { computeMechanicalCalculus } from './mechanicalMath';
+import { computeQuizMatches } from './quizMatchScoring';
+import { estimateSpectrumCurve } from './spectrumEstimate';
+import { cullDuplicateSwitches } from './switchDeduplicator';
+import { computeCatalogPercentiles } from './switchPercentiles';
+import { buildAutonomousDescription, estimateSwitchDba } from './switchProfiler';
+import { estimateSwitchLoudness } from './switchSummary';
+
+test('linear switches with +12g terminal stop do not falsely report progressive rate', () => {
+  const red = INITIAL_SWITCHES.find((s) => s.type === 'linear')!;
+  const calc = computeMechanicalCalculus(red);
+  assert.ok(calc.springRateGfPerMm < 12, `expected k < 12 for linear switch, got ${calc.springRateGfPerMm}`);
+  assert.equal(calc.tactileDropGf, 0);
+
+  const swapped = computeMechanicalCalculus(red, 80);
+  assert.ok(swapped.springRateGfPerMm > calc.springRateGfPerMm);
+});
+
+test('DSP spectrum & telemetry honor brass/PC plates, SA/ABS caps, and preserve bypassed empirical telemetry', () => {
+  const sw = INITIAL_SWITCHES[0];
+  const brassSpectrum = estimateSpectrumCurve(sw, { ...DEFAULT_MOD_RACK, plateMaterial: 'brass', bypassed: false });
+  const ppSpectrum = estimateSpectrumCurve(sw, { ...DEFAULT_MOD_RACK, plateMaterial: 'pp', bypassed: false });
+  assert.ok(ppSpectrum[1] > brassSpectrum[1], 'PP plate should boost low end vs brass');
+  assert.ok(brassSpectrum[9] > ppSpectrum[9], 'Brass plate should boost 3.6kHz brightness vs PP');
+
+  const saVec = computeModdedRatingsVector(sw, { ...DEFAULT_MOD_RACK, keycapProfile: 'abs-sa', plateMaterial: 'pp' });
+  const brassVec = computeModdedRatingsVector(sw, { ...DEFAULT_MOD_RACK, keycapProfile: 'abs-cherry', plateMaterial: 'brass' });
+  assert.ok(saVec[0] > brassVec[0], 'SA+PP warmth should exceed ABS Cherry+Brass');
+  assert.ok(brassVec[1] > saVec[1], 'ABS Cherry+Brass crispness should exceed SA+PP');
+
+  const empSw = {
+    ...sw,
+    acousticTelemetry: {
+      sourceKind: 'measured-wav' as const,
+      sampleRateHz: 48000,
+      spectralCentroidHz: 512,
+      spectralRolloffHz: 1950,
+      spectralFlatness: 0.19,
+      zeroCrossingRateHz: 610,
+      crestFactorDb: 14.2,
+      attackTimeMs: 1.0,
+      decay60Ms: 68,
+      harmonicToNoiseDb: 18.4,
+      bandEnergyPct: { subBass: 33, body: 41, presence: 18, air: 8 },
+      harmonicPeaksHz: [165, 520, 1400],
+      fftBins32: new Array(32).fill(50),
+      waveformEnvelope: new Array(24).fill(40),
+    },
+  };
+  const bypassedTel = deriveEffectiveTelemetry(empSw, { ...DEFAULT_MOD_RACK, bypassed: true });
+  assert.deepEqual(bypassedTel.bandEnergyPct, empSw.acousticTelemetry.bandEnergyPct);
+  assert.equal(bypassedTel.sourceKind, 'measured-wav');
+});
+
+test('analyzePcmDetailed separates clean thock pulse from decaying spring ping', () => {
+  const sr = 48000;
+  const len = Math.round(sr * 0.12);
+  const thockSamples = new Float32Array(len);
+  const pingSamples = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    const bodyEnv = t >= 0.01 ? Math.exp(-(t - 0.01) / 0.014) : 0;
+    thockSamples[i] = Math.sin(2 * Math.PI * 165 * t) * bodyEnv * 0.9;
+    const tailEnv = t >= 0.01 ? Math.exp(-(t - 0.01) / 0.045) : 0;
+    pingSamples[i] = thockSamples[i] + Math.sin(2 * Math.PI * 2600 * t) * tailEnv * 0.42;
+  }
+  const cleanRes = analyzePcmDetailed(thockSamples, sr, 'linear');
+  const pingRes = analyzePcmDetailed(pingSamples, sr, 'linear');
+  assert.ok(cleanRes && pingRes);
+  assert.ok(cleanRes.signature.thockBias > 0.7);
+  assert.ok(pingRes.signature.pingFactor > cleanRes.signature.pingFactor + 0.05);
+});
+
+test('loudness aligns with estDba, percentiles break ties via mid-rank, and deduper inherits polymers & CSV', () => {
+  const ordered = [...INITIAL_SWITCHES].sort((a, b) => estimateSwitchDba(a) - estimateSwitchDba(b));
+  for (let i = 1; i < ordered.length; i++) {
+    assert.ok(estimateSwitchLoudness(ordered[i]) >= estimateSwitchLoudness(ordered[i - 1]));
+  }
+
+  const tiedCatalog = Array.from({ length: 6 }, (_, i) => ({
+    ...INITIAL_SWITCHES[0],
+    id: `tie-${i}`,
+    ratings: { ...INITIAL_SWITCHES[0].ratings!, smoothness: 80 },
+  }));
+  const pct = computeCatalogPercentiles(tiedCatalog[0], tiedCatalog);
+  assert.equal(pct.smoothnessTopPct, 50);
+
+  const loser = {
+    ...INITIAL_SWITCHES[0],
+    id: 'kailh-box-jade-switchdb',
+    name: 'Kailh Box Jade',
+    stemMaterial: 'POM',
+    topHousing: 'Polycarbonate',
+    bottomHousing: 'PA66 Nylon',
+    sourceOrigin: 'scraped-switchdb' as const,
+  };
+  const winner = {
+    ...INITIAL_SWITCHES[0],
+    id: 'kailh-box-jade',
+    name: 'Kailh Box Jade',
+    stemMaterial: 'POM',
+    topHousing: 'Polycarbonate',
+    bottomHousing: 'Standard Nylon',
+    sourceOrigin: 'scraped-theremingoat' as const,
+    communityScore: 78,
+  };
+  const deduped = cullDuplicateSwitches([winner, loser]);
+  assert.equal(deduped.switches.length, 1);
+  assert.equal(deduped.switches[0].bottomHousing, 'PA66 Nylon');
+
+  const desc = buildAutonomousDescription({ ...INITIAL_SWITCHES[0], type: 'linear', soundProfile: 'crisp', name: 'Test Bright Linear' });
+  assert.ok(!/click-bar/i.test(desc));
+
+  const matches = computeQuizMatches(INITIAL_SWITCHES, {
+    soundGoal: 'clack', feelType: 'linear', weightClass: 'medium', travelStyle: 'standard',
+    sessionUse: 'mixed-work', materialPref: 'long-pole', boardContext: 'rigid-top',
+    environment: 'studio', modPreference: 'mod-friendly', budgetStance: 'balanced',
+  });
+  assert.equal(matches[0].suggestedModName, 'GMK O-Ring Alu Clack');
+});

@@ -1,6 +1,7 @@
 import type { ComplexityLevel, SwitchDerivedRatings, SwitchProfile } from '../../types/switch';
 import type { SwitchIntelligence } from '../../utils/switchIntelligence';
 import type { CatalogPercentiles } from '../../utils/switchPercentiles';
+import { TierGradeBadge } from './TierGradeBadge';
 
 interface SwitchRatingsPanelProps {
   sw: SwitchProfile;
@@ -45,7 +46,7 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
                 <span className="text-ink-2 font-medium">{friendlyWord(b.score)}</span>
               </div>
               <div className="h-1.5 rounded-sm bg-canvas border border-line-soft overflow-hidden">
-                <div className="h-full bg-[#B45309] dark:bg-[#F59E0B]" style={{ width: `${b.score}%` }} />
+                <div className="h-full bg-cta" style={{ width: `${b.score}%` }} />
               </div>
             </div>
           ))}
@@ -56,16 +57,16 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
 
   const isStudioPlus = complexity === 'pro' || complexity === 'advanced';
   const categories: Array<{ label: string; val: number; accent: string; pctNote?: string }> = [
-    { label: 'Smoothness', val: ratings.smoothness, accent: 'bg-[#0E7490] dark:bg-[#06B6D4]', pctNote: `Top ${percentiles.smoothnessTopPct}%` },
-    { label: 'Warmth / Thock', val: ratings.warmth, accent: 'bg-[#B45309] dark:bg-[#F59E0B]', pctNote: `Top ${percentiles.warmthTopPct}%` },
-    { label: 'Crispness / Snap', val: ratings.crispness, accent: 'bg-[#4338CA] dark:bg-[#818CF8]' },
-    { label: 'Stability & Control', val: ratings.control, accent: 'bg-[#047857] dark:bg-[#10B981]' },
-    { label: 'Quietness', val: quiet, accent: 'bg-[#0E7490] dark:bg-[#22D3EE]', pctNote: `Top ${percentiles.quietnessTopPct}%` },
-    { label: 'Gaming Speed', val: speed, accent: 'bg-[#B45309] dark:bg-[#FBBF24]', pctNote: `Top ${percentiles.speedTopPct}%` },
+    { label: 'Smoothness', val: ratings.smoothness, accent: 'bg-cta', pctNote: `Top ${percentiles.smoothnessTopPct}%` },
+    { label: 'Warmth / Thock', val: ratings.warmth, accent: 'bg-cta/85', pctNote: `Top ${percentiles.warmthTopPct}%` },
+    { label: 'Crispness / Snap', val: ratings.crispness, accent: 'bg-cta/75' },
+    { label: 'Stability & Control', val: ratings.control, accent: 'bg-cta/90' },
+    { label: 'Quietness', val: quiet, accent: 'bg-cta/65', pctNote: `Top ${percentiles.quietnessTopPct}%` },
+    { label: 'Gaming Speed', val: speed, accent: 'bg-cta/80', pctNote: `Top ${percentiles.speedTopPct}%` },
     ...(isStudioPlus
       ? [
-          { label: 'Typing Comfort', val: comfort, accent: 'bg-[#047857] dark:bg-[#34D399]' },
-          { label: 'Stock Readiness', val: stock, accent: 'bg-[#4338CA] dark:bg-[#A5B4FC]' },
+          { label: 'Typing Comfort', val: comfort, accent: 'bg-cta/95' },
+          { label: 'Stock Readiness', val: stock, accent: 'bg-cta/70' },
         ]
       : []),
   ];
@@ -76,8 +77,10 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-ink">Category Scorecard</span>
           <span aria-hidden="true" className="text-subtle">·</span>
-          <span className="font-mono tabular-nums font-semibold text-amber-accent">
-            Tier {grade} ({ratings.overall}/100)
+          <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-amber-accent">
+            <span>Tier</span>
+            <TierGradeBadge grade={grade} />
+            <span>({ratings.overall}/100)</span>
           </span>
           {sw.communityScore && (
             <>
@@ -87,7 +90,7 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
           )}
         </div>
         {isStudioPlus && (
-          <div className="font-mono text-[11px] text-cyan-accent tabular-nums">
+          <div className="font-mono text-[11px] text-amber-tint tabular-nums">
             {intel.confidencePct}% Evidence Confidence · {intel.evidenceSignals.join(' + ')}
           </div>
         )}
@@ -101,7 +104,7 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
               <span className="font-mono tabular-nums text-ink font-semibold shrink-0">
                 {cat.val}
                 {isStudioPlus && cat.pctNote && (
-                  <span className="text-cyan-accent font-normal ml-1">({cat.pctNote})</span>
+                  <span className="text-amber-tint font-normal ml-1">({cat.pctNote})</span>
                 )}
               </span>
             </div>

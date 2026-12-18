@@ -41,7 +41,7 @@ export function AdvancedMechanicsTab({ sw, springSwapWeight }: AdvancedMechanics
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
         {kpis.map(([label, val]) => (
-          <div key={label} className="p-2.5 rounded bg-canvas border border-line-soft">
+          <div key={label} className="p-2.5 rounded-lg bg-canvas border border-line-soft">
             <div className="text-[11px] text-subtle">{label}</div>
             <div className="font-mono tabular-nums text-ink font-medium mt-0.5">{val}</div>
           </div>
@@ -49,7 +49,7 @@ export function AdvancedMechanicsTab({ sw, springSwapWeight }: AdvancedMechanics
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className="lg:col-span-6 bg-canvas border border-line rounded-md p-3 space-y-2">
+        <div className="lg:col-span-6 bg-canvas border border-line rounded-xl p-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-ink">Force-Displacement Integral Curve</span>
             <span className="font-mono text-[11px] text-amber-accent">{calc.totalWorkMj} mJ total work</span>
@@ -57,13 +57,13 @@ export function AdvancedMechanicsTab({ sw, springSwapWeight }: AdvancedMechanics
           <ForceCurveChart primary={sw} springSwapWeight={springSwapWeight} height={175} />
         </div>
 
-        <div className="lg:col-span-6 bg-canvas border border-line rounded-md p-3 space-y-2">
+        <div className="lg:col-span-6 bg-canvas border border-line rounded-xl p-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-ink">Sampled Travel Table ({calc.slopeSeries.length} pts)</span>
             <button
               type="button"
               onClick={exportCsv}
-              className="px-2.5 py-1 text-[11px] font-medium rounded border border-line-strong bg-surface text-cyan-accent hover:border-cyan-accent flex items-center gap-1"
+              className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1 transition-colors"
             >
               <Download className="w-3 h-3" /> Export CSV
             </button>
@@ -82,7 +82,7 @@ export function AdvancedMechanicsTab({ sw, springSwapWeight }: AdvancedMechanics
                   <tr key={row.mm}>
                     <td className="py-1 px-2.5">{row.mm.toFixed(2)}</td>
                     <td className="py-1 px-2.5 text-amber-accent">{row.gf}</td>
-                    <td className={`py-1 px-2.5 ${row.slopeGfMm < 0 ? 'text-cyan-accent' : 'text-muted'}`}>
+                    <td className={`py-1 px-2.5 ${row.slopeGfMm < 0 ? 'text-amber-tint' : 'text-muted'}`}>
                       {row.slopeGfMm > 0 ? `+${row.slopeGfMm}` : row.slopeGfMm} gf/mm
                     </td>
                   </tr>

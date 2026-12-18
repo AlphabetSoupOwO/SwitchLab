@@ -80,8 +80,8 @@ export function CompareMetricsTable({ items, isAdvanced = false, showCostPredict
             <div className="grid grid-cols-2 gap-2">
               {items.map((it, idx) => (
                 <div key={it.uid} className="p-2 rounded bg-canvas border border-line-soft min-w-0">
-                  <div className="text-[10px] leading-snug" style={{ color: getReadableSlotColor(it.color, isDark) }}>{it.label} · {it.sw.name}</div>
-                  <div className={`${r.mono ? 'font-mono tabular-nums' : ''} text-ink mt-0.5 leading-snug`}>{r.values[idx]}</div>
+                  <div className="text-[10px] leading-snug truncate" style={{ color: getReadableSlotColor(it.color, isDark) }}>{it.label} · {it.sw.name}</div>
+                  <div className={`${r.mono ? 'font-mono tabular-nums' : ''} text-ink mt-0.5 leading-snug break-words`}>{r.values[idx]}</div>
                 </div>
               ))}
             </div>

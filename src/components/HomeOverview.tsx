@@ -1,66 +1,69 @@
+import { SlidersHorizontal } from 'lucide-react';
+import { FAMILIAR_BASELINES } from '../data/baselineProfiles';
 import type { SurpriseModRecipe } from '../data/surpriseModPool';
-import type { AcousticPhase, BaselineId, ComplexityLevel, SwitchProfile } from '../types/switch';
-import { ComfortSetupCard, type ComfortSetupResult } from './ComfortSetupCard';
+import type { BaselineId, SwitchProfile } from '../types/switch';
+import type { ActiveTab } from './AppHeader';
 import type { VisualDemoTopic } from './FeatureVisualDemos';
+import { HomeCapabilitiesGrid } from './home/HomeCapabilitiesGrid';
 import { HomeCraftGallery } from './home/HomeCraftGallery';
 import { HomeDailySwitch } from './home/HomeDailySwitch';
 import { HomeHeroSection } from './home/HomeHeroSection';
-import { HomeModShowcase } from './home/HomeModShowcase';
 import { HomeNavigationIndex } from './home/HomeNavigationIndex';
-import { HomeSwitchTypesGrid } from './home/HomeSwitchTypesGrid';
-
-export type { ComplexityLevel };
 
 interface HomeOverviewProps {
   switches: SwitchProfile[];
-  currentPhase: AcousticPhase;
-  isCalibrated: boolean;
-  complexity: ComplexityLevel;
-  showVisualizers: boolean;
-  showModRack: boolean;
   baselineId: BaselineId;
-  onChangeBaseline: (id: BaselineId) => void;
-  onApplySetup: (setup: ComfortSetupResult, navigateTo?: 'repository' | 'quiz') => void;
-  onReopenSetup: () => void;
+  onOpenPreferences: () => void;
   onAudition: (sw: SwitchProfile) => void;
   onStemDown: (sw: SwitchProfile) => void;
   onStemUp: (sw: SwitchProfile) => void;
   onOpenDailySurprise: (sw: SwitchProfile, recipe: SurpriseModRecipe) => void;
-  onNavigate: (tab: 'repository' | 'compare' | 'playground' | 'quiz' | 'sources') => void;
+  onNavigate: (tab: ActiveTab) => void;
   onOpenVisualGuide: (topic: VisualDemoTopic) => void;
 }
 
 export function HomeOverview({
-  switches, currentPhase, isCalibrated, complexity, showVisualizers, showModRack,
-  baselineId, onChangeBaseline, onApplySetup, onReopenSetup, onAudition, onStemDown, onStemUp,
-  onOpenDailySurprise, onNavigate, onOpenVisualGuide,
+  switches,
+  baselineId,
+  onOpenPreferences,
+  onAudition,
+  onStemDown,
+  onStemUp,
+  onOpenDailySurprise,
+  onNavigate,
+  onOpenVisualGuide,
 }: HomeOverviewProps) {
+  const baselineLabel = FAMILIAR_BASELINES.find((b) => b.id === baselineId)?.shortName || 'No baseline selected';
+
   return (
-    <div className="space-y-8 sm:space-y-11 py-1 sm:py-3">
+    <div className="space-y-8 sm:space-y-10 py-1 sm:py-3">
       <HomeHeroSection
         switches={switches}
-        currentPhase={currentPhase}
         onAudition={onAudition}
         onStemDown={onStemDown}
         onStemUp={onStemUp}
         onNavigate={onNavigate}
       />
-      <div className="space-y-4">
-        <HomeDailySwitch switches={switches} onOpenDailySurprise={onOpenDailySurprise} />
-        <ComfortSetupCard
-          isCalibrated={isCalibrated}
-          currentComplexity={complexity}
-          currentShowVisualizers={showVisualizers}
-          currentShowModRack={showModRack}
-          baselineId={baselineId}
-          onChangeBaseline={onChangeBaseline}
-          onApplySetup={onApplySetup}
-          onReopenSetup={onReopenSetup}
-        />
+
+      <div className="bg-surface border border-line rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs studio-card">
+        <div className="text-muted">
+          Baseline Translator: <strong className="text-ink font-medium">{baselineLabel}</strong>
+          <span aria-hidden="true"> · </span>
+          <span>All specs &amp; sound tools unlocked with zero mode gates</span>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenPreferences}
+          className="self-start sm:self-auto px-3 py-1.5 rounded-md border border-line bg-canvas text-ink-2 hover:text-ink hover:border-amber-accent flex items-center gap-1.5 whitespace-nowrap transition-colors"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-amber-accent" />
+          Preferences &amp; Theme
+        </button>
       </div>
+
+      <HomeCapabilitiesGrid onNavigate={onNavigate} />
+      <HomeDailySwitch switches={switches} onOpenDailySurprise={onOpenDailySurprise} />
       <HomeCraftGallery onOpenVisualGuide={onOpenVisualGuide} />
-      <HomeSwitchTypesGrid switches={switches} onAudition={onAudition} onOpenVisualGuide={onOpenVisualGuide} />
-      <HomeModShowcase switches={switches} onOpenVisualGuide={onOpenVisualGuide} />
       <HomeNavigationIndex onNavigate={onNavigate} onOpenVisualGuide={onOpenVisualGuide} />
     </div>
   );

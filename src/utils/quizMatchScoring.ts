@@ -1,22 +1,7 @@
-import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../data/switches';
-import type { ModRackState, QuizAnswers, QuizMatch, SwitchProfile } from '../types/switch';
+import type { QuizAnswers, QuizMatch, SwitchProfile } from '../types/switch';
 import { estimateSwitchCostTier } from './costPredictor';
+import { getSuggestedModPair } from './quizModShowcases';
 import { computeDerivedRatings } from './switchProfiler';
-
-function getSuggestedModPair(sw: SwitchProfile, answers: QuizAnswers): { name?: string; mods?: Partial<ModRackState> } {
-  if (answers.modPreference === 'stock') return { name: 'Stock Reference', mods: BUILT_IN_MOD_PRESETS[0].mods };
-  if (answers.modPreference === 'light-tune') {
-    const plate = answers.boardContext === 'flex-gasket' ? 'polycarbonate' : answers.boardContext === 'rigid-top' ? 'pom' : 'fr4';
-    return {
-      name: 'Lightly Tuned Clean',
-      mods: { ...DEFAULT_MOD_RACK, lube205g0: sw.type === 'tactile' ? 45 : 65, tapeMod: 1, caseFoam: 60, plateMaterial: plate },
-    };
-  }
-  if (answers.soundGoal === 'marbly' || answers.soundGoal === 'creamy') return { name: 'PE Foam + Tape Marbly', mods: BUILT_IN_MOD_PRESETS[1].mods };
-  if (answers.soundGoal === 'thock') return { name: 'Deep Thock Build', mods: BUILT_IN_MOD_PRESETS[2].mods };
-  if (answers.soundGoal === 'clack' || answers.soundGoal === 'crisp') return { name: 'No-Foam Brass Clack', mods: BUILT_IN_MOD_PRESETS[3].mods };
-  return {};
-}
 
 export function computeQuizMatches(switches: SwitchProfile[], answers: QuizAnswers): QuizMatch[] {
   const scored = switches.map((sw) => {
@@ -96,10 +81,16 @@ export function computeQuizMatches(switches: SwitchProfile[], answers: QuizAnswe
       score += 5;
     }
 
-    const housingText = `${sw.topHousing} ${sw.bottomHousing} ${sw.stemMaterial}`.toLowerCase();
-    if (answers.materialPref === 'nylon' && (housingText.includes('nylon') || housingText.includes('pa66'))) {
-      score += 9;
-      reasons.push(`Warm ${sw.bottomHousing} housing polymer`);
+    const topLow = sw.topHousing.toLowerCase();
+    const botLow = sw.bottomHousing.toLowerCase();
+    const housingText = `${topLow} ${botLow} ${sw.stemMaterial.toLowerCase()}`;
+    if (answers.materialPref === 'nylon') {
+      if (/nylon|pa66|pa12|ink/.test(topLow) || /pa66|ink|pa12/.test(botLow)) {
+        score += 10;
+        reasons.push(`True Nylon-family ${sw.bottomHousing} housing`);
+      } else if (botLow.includes('nylon')) {
+        score += 4;
+      }
     } else if (answers.materialPref === 'long-pole' && (sw.totalTravel <= 3.7 || /long-pole|pom|ly/.test(housingText))) {
       score += 9;
       reasons.push(`Crisp ${sw.stemMaterial} stem projection`);
@@ -142,6 +133,7 @@ export function computeQuizMatches(switches: SwitchProfile[], answers: QuizAnswe
     } else if (answers.modPreference === 'light-tune' && sw.factoryLubed) {
       score += 5;
     } else if (answers.modPreference === 'mod-friendly' && !sw.factoryLubed && sw.acousticSignature.scratchFactor > 0.15) {
+      score += 7;
       reasons.push('Responds dramatically to Krytox 205g0 & films');
     }
 

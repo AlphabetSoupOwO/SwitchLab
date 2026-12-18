@@ -29,7 +29,7 @@ export function SourcePackImporter({
   };
 
   return (
-    <section className="bg-surface border border-line rounded-lg p-3.5 sm:p-5 space-y-4">
+    <section className="bg-surface border border-line rounded-xl p-3.5 sm:p-5 space-y-4 studio-card">
       <div className="flex items-center gap-2.5">
         <Upload className="w-4 h-4 text-amber-accent" />
         <h3 className="text-sm font-semibold text-ink">Import Public GitHub Sound-Pack Manifest</h3>
@@ -45,19 +45,19 @@ export function SourcePackImporter({
           value={manifestUrl}
           onChange={(e) => setManifestUrl(e.target.value)}
           placeholder="https://cdn.jsdelivr.net/gh/.../config.json"
-          className="md:col-span-7 px-3 py-2 text-base sm:text-xs font-mono bg-canvas border border-line-strong rounded text-ink placeholder:text-subtle focus:outline-none focus:border-amber-accent"
+          className="md:col-span-7 px-3 py-2 text-base sm:text-xs font-mono bg-canvas border border-line-strong rounded-lg text-ink placeholder:text-subtle focus:outline-none focus:border-amber-accent"
         />
         <input
           type="text"
           value={packTitle}
           onChange={(e) => setPackTitle(e.target.value)}
           placeholder="Switch Name (optional)"
-          className="md:col-span-3 px-3 py-2 text-base sm:text-xs bg-canvas border border-line-strong rounded text-ink placeholder:text-subtle focus:outline-none focus:border-amber-accent"
+          className="md:col-span-3 px-3 py-2 text-base sm:text-xs bg-canvas border border-line-strong rounded-lg text-ink placeholder:text-subtle focus:outline-none focus:border-amber-accent"
         />
         <button
           type="submit"
           disabled={importing}
-          className="md:col-span-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#155E75] dark:hover:bg-[#22D3EE] disabled:opacity-50 whitespace-nowrap"
+          className="md:col-span-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
         >
           {importing ? 'Importing...' : 'Import Pack'}
         </button>
@@ -65,9 +65,9 @@ export function SourcePackImporter({
 
       {importFeedback && (
         <div
-          className={`text-xs px-3 py-2 rounded border ${
+          className={`text-xs px-3 py-2 rounded-lg border ${
             importFeedback.ok
-              ? 'border-[#06B6D4]/40 bg-[#06B6D4]/10 text-cyan-tint'
+              ? 'border-amber-mid bg-amber-soft/50 text-amber-tint'
               : 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
           }`}
         >

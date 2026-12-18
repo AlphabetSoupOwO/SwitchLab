@@ -31,11 +31,13 @@ export function useCatalogSync(onImportedId?: (id: string) => void) {
       getCachedImportedPacks(),
     ]);
 
+    let manifestBuiltAt: string | undefined;
     if (cachedSnap && !noCache) {
       setSwitches(mergeCatalogEntries(cachedSnap.switches, extendedCaches, importedPacks, cachedSnap.forceCurves));
       setSources(mergeSourcesWithCache(cachedSnap.sources, extendedCaches));
       setSnapshotBuiltAt(cachedSnap.builtAt);
       const manifest = await fetchSnapshotManifest();
+      manifestBuiltAt = manifest?.builtAt;
       if (manifest && manifest.builtAt === cachedSnap.builtAt) {
         setSyncNotice(null);
         return;
@@ -43,7 +45,7 @@ export function useCatalogSync(onImportedId?: (id: string) => void) {
     }
 
     try {
-      const fresh = await fetchStaticSnapshot(noCache);
+      const fresh = await fetchStaticSnapshot(noCache, manifestBuiltAt);
       setSwitches(mergeCatalogEntries(fresh.switches, extendedCaches, importedPacks, fresh.forceCurves));
       setSources(mergeSourcesWithCache(fresh.sources, extendedCaches));
       setSnapshotBuiltAt(fresh.builtAt);

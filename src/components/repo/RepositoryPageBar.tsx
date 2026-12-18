@@ -22,7 +22,7 @@ export function RepositoryPageBar({
   if (totalItems === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-surface border border-line text-xs min-w-0">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface border border-line text-xs min-w-0">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
         <span className="flex items-center gap-1.5 font-mono tabular-nums text-ink font-medium whitespace-nowrap">
           <BookOpen className="w-3.5 h-3.5 text-amber-accent shrink-0" />
@@ -36,7 +36,7 @@ export function RepositoryPageBar({
           <button
             type="button"
             onClick={() => onPageChange(activeSwitchPage)}
-            className="px-2 py-0.5 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/12 text-amber-tint hover:bg-[#F59E0B]/20 transition-colors whitespace-nowrap"
+            className="px-2 py-0.5 rounded-md border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 transition-colors whitespace-nowrap"
           >
             Active on p.{activeSwitchPage}
           </button>
@@ -45,14 +45,14 @@ export function RepositoryPageBar({
 
       <div className="flex flex-wrap items-center gap-2 max-w-full">
         {!isSimple && (
-          <div className="flex items-center gap-1 p-0.5 rounded bg-canvas border border-line" role="group" aria-label="Switches per page">
+          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-canvas border border-line" role="group" aria-label="Switches per page">
             {([12, 24, 48] as PageSizeOption[]).map((size) => (
               <button
                 key={size}
                 type="button"
                 onClick={() => onPageSizeChange(size)}
-                className={`px-2 py-1 rounded font-mono text-[11px] tabular-nums transition-colors ${
-                  pageSize === size ? 'bg-panel text-amber-accent font-semibold' : 'text-muted hover:text-ink'
+                className={`px-2 py-1 rounded-md font-mono text-[11px] tabular-nums transition-colors ${
+                  pageSize === size ? 'bg-amber-soft text-amber-tint font-semibold' : 'text-muted hover:text-ink'
                 }`}
               >
                 {size}
@@ -68,7 +68,7 @@ export function RepositoryPageBar({
               disabled={currentPage <= 1}
               onClick={() => onPageChange(currentPage - 1)}
               aria-label="Previous page"
-              className="px-2.5 py-1 rounded border border-line bg-canvas text-ink-3 hover:border-[#F59E0B] disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1 whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg border border-line bg-canvas text-ink-3 hover:border-amber-mid disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1 whitespace-nowrap"
             >
               <ChevronLeft className="w-3.5 h-3.5" /> Prev
             </button>
@@ -77,7 +77,7 @@ export function RepositoryPageBar({
               disabled={currentPage >= totalPages}
               onClick={() => onPageChange(currentPage + 1)}
               aria-label="Next page"
-              className="px-2.5 py-1 rounded border border-line bg-canvas text-ink-3 hover:border-[#F59E0B] disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1 whitespace-nowrap"
+              className="px-2.5 py-1 rounded-lg border border-line bg-canvas text-ink-3 hover:border-amber-mid disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1 whitespace-nowrap"
             >
               Next <ChevronRight className="w-3.5 h-3.5" />
             </button>

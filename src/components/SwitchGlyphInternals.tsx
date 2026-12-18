@@ -17,7 +17,7 @@ export function SwitchGlyphInternals({
   isClicky: boolean;
   isTactile: boolean;
   isDark?: boolean;
-  stemGradId: string;
+  stemGradId?: string;
 }) {
   return (
     <>
@@ -28,7 +28,7 @@ export function SwitchGlyphInternals({
           {isClicky && <line x1="20" y1="38" x2="29" y2="35" stroke="#06B6D4" strokeWidth="1.8" strokeLinecap="round" />}
         </g>
       )}
-      <rect x="24.5" y="12.5" width="15" height="8.5" rx="1.8" fill={`url(#${stemGradId})`} stroke={isDark ? 'rgba(255,255,255,0.32)' : 'rgba(15,23,42,0.28)'} strokeWidth="1.1" />
+      <rect x="24.5" y="12.5" width="15" height="8.5" rx="1.8" fill={detailed && stemGradId ? `url(#${stemGradId})` : sw.colors.stem} stroke={isDark ? 'rgba(255,255,255,0.32)' : 'rgba(15,23,42,0.28)'} strokeWidth="1.1" />
       {isSilent && (
         <>
           <rect x="23" y="14" width="2" height="5" rx="0.8" fill="#06B6D4" />

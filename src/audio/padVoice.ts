@@ -1,37 +1,12 @@
 import type { ModRackState, ProviderSample, SwitchProfile } from '../types/switch';
-import { computeDspFilterTargets, computeSampleModPitch } from './dspCoefficients';
+import { computeSampleModPitch } from './dspCoefficients';
 import type { AcousticGraphNodes } from './dspGraph';
 import { getProviderRigBias, triggerFilteredNoise, triggerPitchOsc, type KeyRole } from './synthPrimitives';
 
-function createPadToneBus(ctx: AudioContext, nodes: AcousticGraphNodes, mods: ModRackState, gainScale = 1): GainNode {
+function createPadToneBus(ctx: AudioContext, nodes: AcousticGraphNodes, gainScale = 1): GainNode {
   const padInput = ctx.createGain();
-  const lpf = ctx.createBiquadFilter();
-  const plate = ctx.createBiquadFilter();
-  const pe = ctx.createBiquadFilter();
-  const sub = ctx.createBiquadFilter();
-  const out = ctx.createGain();
-
-  const t = computeDspFilterTargets(mods);
-  lpf.type = 'lowpass';
-  lpf.frequency.value = t.lubeLpfHz;
-  lpf.Q.value = mods.bypassed ? 0.5 : 0.65;
-
-  plate.type = 'peaking';
-  plate.frequency.value = t.plateHz;
-  plate.Q.value = t.plateQ;
-  plate.gain.value = t.plateDb;
-
-  pe.type = 'peaking';
-  pe.frequency.value = t.peFoamHz;
-  pe.Q.value = t.peFoamQ;
-  pe.gain.value = t.peFoamPeakDb;
-
-  sub.type = 'lowshelf';
-  sub.frequency.value = 185;
-  sub.gain.value = t.caseSubDb;
-
-  out.gain.value = 0.95 * gainScale;
-  padInput.connect(lpf).connect(plate).connect(pe).connect(sub).connect(out).connect(nodes.compressor);
+  padInput.gain.value = 0.95 * gainScale;
+  padInput.connect(nodes.inputBus);
   return padInput;
 }
 
@@ -46,7 +21,7 @@ export function triggerPolyphonicPadHit(
   pitchOffset = 1,
   gainBoost = 1
 ) {
-  const padBus = createPadToneBus(ctx, nodes, mods, gainBoost);
+  const padBus = createPadToneBus(ctx, nodes, gainBoost);
   const rig = getProviderRigBias(provider);
   const rolePitch = keyRole === 'space' ? 0.7 : keyRole === 'modifier' ? 0.88 : 1.0;
   const modPitch = computeSampleModPitch(mods, sw);

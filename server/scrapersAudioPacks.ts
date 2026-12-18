@@ -105,8 +105,9 @@ export async function scrapeAudioPackCollection(spec: AudioRepoSpec): Promise<nu
     };
 
     const id = slugifyId(packFolder);
+    const titleSlug = slugifyId(displayTitle);
     const existingMatch = Array.from(switchCatalog.values()).find(
-      (sw) => sw.id === id || sw.name.toLowerCase() === displayTitle.toLowerCase()
+      (sw) => sw.id === id || sw.id === titleSlug || sw.name.toLowerCase() === displayTitle.toLowerCase()
     );
     const analyzeOpts = wavDetailed ? { source: 'audio-waveform' as const } : undefined;
     if (existingMatch) {

@@ -88,7 +88,7 @@ export function SwitchleMode({ switches, onLoadSwitchInDeck }: SwitchleModeProps
 
   return (
     <div className="space-y-4 min-w-0 max-w-full">
-      <div className="p-3.5 rounded-md bg-canvas border border-line flex flex-col @4xl/workspace:flex-row @4xl/workspace:items-center justify-between gap-3 min-w-0 max-w-full">
+      <div className="p-3.5 rounded-xl bg-canvas border border-line flex flex-col @4xl/workspace:flex-row @4xl/workspace:items-center justify-between gap-3 min-w-0 max-w-full">
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           <HelpCircle className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
           <div className="min-w-0">
@@ -106,22 +106,22 @@ export function SwitchleMode({ switches, onLoadSwitchInDeck }: SwitchleModeProps
           <button
             type="button"
             onClick={() => acousticEngine.playAuditionCycle(target, DEFAULT_MOD_RACK, target.providers[0])}
-            className="flex-1 sm:flex-none justify-center px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border border-[#F59E0B]/60 bg-[#F59E0B]/15 text-amber-tint hover:bg-[#F59E0B]/22 flex items-center gap-1.5 whitespace-nowrap"
+            className="flex-1 sm:flex-none justify-center px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1.5 whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5 shrink-0" fill="currentColor" /> Single Keystroke
           </button>
           <button
             type="button"
             onClick={() => acousticEngine.playTypingBurst(target, DEFAULT_MOD_RACK, target.providers[0])}
-            className="flex-1 sm:flex-none justify-center px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border border-[#06B6D4]/55 bg-cyan-soft text-cyan-tint hover:opacity-85 flex items-center gap-1.5 whitespace-nowrap"
+            className="flex-1 sm:flex-none justify-center px-3 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg border border-line-strong bg-surface text-ink-2 hover:border-amber-mid flex items-center gap-1.5 whitespace-nowrap"
           >
-            <AudioLines className="w-3.5 h-3.5 text-cyan-accent shrink-0" /> Typing Burst
+            <AudioLines className="w-3.5 h-3.5 text-amber-accent shrink-0" /> Typing Burst
           </button>
           {isPractice ? (
             <button
               type="button"
               onClick={returnToDaily}
-              className="flex-1 sm:flex-none justify-center px-2.5 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border border-line-strong bg-surface text-ink flex items-center gap-1.5 whitespace-nowrap"
+              className="flex-1 sm:flex-none justify-center px-2.5 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink flex items-center gap-1.5 whitespace-nowrap"
             >
               <Calendar className="w-3.5 h-3.5 text-amber-accent shrink-0" /> Back to Daily
             </button>
@@ -129,9 +129,9 @@ export function SwitchleMode({ switches, onLoadSwitchInDeck }: SwitchleModeProps
             <button
               type="button"
               onClick={startPractice}
-              className="flex-1 sm:flex-none justify-center px-2.5 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded border border-line bg-surface text-muted hover:text-ink flex items-center gap-1.5 whitespace-nowrap"
+              className="flex-1 sm:flex-none justify-center px-2.5 py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-lg border border-line bg-surface text-muted hover:text-ink flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-cyan-accent shrink-0" /> Practice
+              <Sparkles className="w-3.5 h-3.5 text-amber-accent shrink-0" /> Practice
             </button>
           )}
         </div>

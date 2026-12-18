@@ -2,8 +2,9 @@ import { INITIAL_SWITCHES } from '../data/switches';
 import { generateForceCurve } from '../data/switchHelpers';
 import type { ForceCurvePoint, ProviderSample, ScrapeSourceSummary, SwitchProfile } from '../types/switch';
 import { toCdnUrl, unwrapProxyToCdnUrl } from './cdnUrl';
+import { sanitizeDownstrokeCurve } from './curveSanitizer';
 import type { CachedExtendedSource } from './idbCache';
-import { computeDerivedRatings } from './switchProfiler';
+import { buildAutonomousDescription, computeDerivedRatings } from './switchProfiler';
 
 export async function fetchSnapshotManifest(): Promise<{ builtAt: string; totalCount?: number } | null> {
   try {
@@ -16,11 +17,12 @@ export async function fetchSnapshotManifest(): Promise<{ builtAt: string; totalC
   }
 }
 
-export async function fetchStaticSnapshot(noCache = false) {
+export async function fetchStaticSnapshot(noCache = false, versionTag?: string) {
   const opts: RequestInit = noCache ? { cache: 'no-cache' } : {};
+  const qs = versionTag ? `?v=${encodeURIComponent(versionTag)}` : '';
   const [swRes, fcRes] = await Promise.all([
-    fetch('/data/default-switches.json', opts),
-    fetch('/data/force-curves.json', opts).catch(() => null),
+    fetch(`/data/default-switches.json${qs}`, opts),
+    fetch(`/data/force-curves.json${qs}`, opts).catch(() => null),
   ]);
   if (!swRes.ok) throw new Error(`Static snapshot HTTP ${swRes.status}`);
   const swJson = (await swRes.json()) as { builtAt?: string; switches?: SwitchProfile[]; sources?: ScrapeSourceSummary[] };
@@ -61,13 +63,12 @@ export function hydrateSwitchCurves(
   forceCurves?: Record<string, ForceCurvePoint[]>
 ): SwitchProfile[] {
   return switches.map((sw) => {
-    const curve = forceCurves?.[sw.id];
+    const rawCurve = forceCurves?.[sw.id] || sw.forceCurve;
+    const sanitized = Array.isArray(rawCurve) && rawCurve.length >= 5 ? sanitizeDownstrokeCurve(rawCurve) : [];
     const resolvedCurve =
-      curve && curve.length >= 5
-        ? curve
-        : sw.forceCurve && sw.forceCurve.length >= 5
-          ? sw.forceCurve
-          : generateForceCurve(sw.type, sw.actuationForce, sw.bottomOutForce, sw.preTravel, sw.totalTravel);
+      sanitized.length >= 5
+        ? sanitized
+        : generateForceCurve(sw.type, sw.actuationForce, sw.bottomOutForce, sw.preTravel, sw.totalTravel);
     const hydrated: SwitchProfile = {
       ...sw,
       forceCurve: resolvedCurve,
@@ -99,18 +100,28 @@ export function mergeCatalogEntries(
       }
       const mergedProviders = [...existing.providers];
       for (const prov of sw.providers) {
-        if (!mergedProviders.some((p) => p.providerId === prov.providerId)) {
-          mergedProviders.push(prov);
-        }
+        if (!mergedProviders.some((p) => p.providerId === prov.providerId)) mergedProviders.push(prov);
       }
-      map.set(sw.id, {
+      const useExtCsv = Boolean(sw.scrapedMetadata?.csvPointCount) && !existing.scrapedMetadata?.csvPointCount && existing.sourceOrigin !== 'curated';
+      const useExtAudio = sw.audioAnalyzed && !existing.audioAnalyzed;
+      const next: SwitchProfile = {
         ...existing,
         providers: mergedProviders,
-        forceCurve: sw.scrapedMetadata?.csvPointCount && existing.sourceOrigin !== 'curated' ? sw.forceCurve : existing.forceCurve,
+        forceCurve: useExtCsv ? sw.forceCurve : existing.forceCurve,
+        actuationForce: useExtCsv ? sw.actuationForce : existing.actuationForce,
+        bottomOutForce: useExtCsv ? sw.bottomOutForce : existing.bottomOutForce,
+        preTravel: useExtCsv ? sw.preTravel : existing.preTravel,
+        totalTravel: useExtCsv ? sw.totalTravel : existing.totalTravel,
         audioAnalyzed: existing.audioAnalyzed || sw.audioAnalyzed,
-        acousticSignature: sw.audioAnalyzed ? sw.acousticSignature : existing.acousticSignature,
-        acousticTelemetry: sw.acousticTelemetry ?? existing.acousticTelemetry,
-      });
+        acousticSignature: useExtAudio ? sw.acousticSignature : existing.acousticSignature,
+        acousticTelemetry: useExtAudio ? sw.acousticTelemetry : existing.acousticTelemetry ?? sw.acousticTelemetry,
+        soundProfile: useExtAudio ? sw.soundProfile : existing.soundProfile,
+      };
+      if ((useExtCsv || useExtAudio) && existing.sourceOrigin !== 'curated') {
+        next.ratings = computeDerivedRatings(next, useExtAudio ? 'audio-waveform' : 'force-curve');
+        next.description = buildAutonomousDescription(next);
+      }
+      map.set(sw.id, next);
     }
   }
   for (const imp of hydrateSwitchCurves(importedPacks, forceCurves)) {

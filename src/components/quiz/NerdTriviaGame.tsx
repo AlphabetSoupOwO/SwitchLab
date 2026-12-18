@@ -137,7 +137,7 @@ export function NerdTriviaGame({ switches }: NerdTriviaGameProps) {
             Round {roundIdx + 1}{diffCfg.rounds ? `/${diffCfg.rounds}` : ' (Endless)'}
           </span>
           <span className="text-subtle">·</span>
-          <span className="text-cyan-accent">{difficulty === 'endless' ? getEndlessTierLabel(question.tier, 'nerd-lab') : diffCfg.nerdLabel}</span>
+          <span className="text-amber-accent">{difficulty === 'endless' ? getEndlessTierLabel(question.tier, 'nerd-lab') : diffCfg.nerdLabel}</span>
           <span className="text-subtle">·</span>
           <span className="text-muted">{question.category}</span>
         </div>
@@ -153,7 +153,7 @@ export function NerdTriviaGame({ switches }: NerdTriviaGameProps) {
         <button
           type="button"
           onClick={() => acousticEngine.playAuditionCycle(question.primaryAudioSwitch, DEFAULT_MOD_RACK)}
-          className="px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded border border-[#F59E0B]/60 bg-amber-soft text-amber-tint flex items-center gap-1.5 shrink-0 self-start"
+          className="px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1.5 shrink-0 self-start transition-colors"
         >
           <Play className="w-3.5 h-3.5" fill="currentColor" /> Audition Anchor
         </button>
@@ -173,13 +173,13 @@ export function NerdTriviaGame({ switches }: NerdTriviaGameProps) {
             type="button"
             disabled={hintsLeft <= 0 || isAnswered}
             onClick={() => { setHintsLeft((h) => h - 1); setHintOpen(true); }}
-            className="px-3 py-1.5 text-xs font-semibold rounded border border-line-strong bg-surface text-cyan-accent hover:border-[#06B6D4] disabled:opacity-40 flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 disabled:opacity-40 flex items-center gap-1.5 transition-colors"
           >
             <Eye className="w-3.5 h-3.5" /> Formula / Hint ({hintsLeft} left)
           </button>
         ) : (
-          <div className="px-3 py-2 rounded border border-[#06B6D4]/45 bg-cyan-soft/50 text-xs text-ink-2">
-            <strong className="text-cyan-accent">Lab Hint:</strong> {question.hintText}
+          <div className="px-3.5 py-2.5 rounded-lg border border-amber-mid bg-amber-soft/50 text-xs text-ink-2">
+            <strong className="text-amber-accent">Lab Hint:</strong> {question.hintText}
           </div>
         )}
       </div>
@@ -189,7 +189,7 @@ export function NerdTriviaGame({ switches }: NerdTriviaGameProps) {
           const isPicked = selectedOpt === opt;
           const isTrue = opt === question.correctAnswer;
           const style = !isAnswered
-            ? 'border-line bg-canvas hover:border-[#F59E0B] text-ink'
+            ? 'border-line bg-canvas hover:border-amber-mid text-ink'
             : isTrue
               ? 'border-emerald-500/70 bg-emerald-soft text-emerald-accent'
               : isPicked
@@ -198,7 +198,7 @@ export function NerdTriviaGame({ switches }: NerdTriviaGameProps) {
           return (
             <button
               key={opt} type="button" disabled={isAnswered} onClick={() => handleSelectAnswer(opt)}
-              className={`p-3.5 min-h-[46px] rounded-md border text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${style}`}
+              className={`p-3.5 min-h-[46px] rounded-lg border text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${style}`}
             >
               <span>{opt}</span>
               {isAnswered && isTrue && <CheckCircle2 className="w-4 h-4 shrink-0" />}
@@ -209,11 +209,11 @@ export function NerdTriviaGame({ switches }: NerdTriviaGameProps) {
       </div>
 
       {isAnswered && (
-        <div className="p-3.5 rounded-md border border-line-strong bg-surface-active flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl border border-line-strong bg-surface-active flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-xs text-ink-2 leading-relaxed">{question.explanation}</p>
           <button
             type="button" onClick={handleNext}
-            className="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:opacity-90 flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
+            className="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
           >
             {isEndlessEnd || (diffCfg.rounds !== null && roundIdx + 1 >= diffCfg.rounds) ? 'View Scorecard' : 'Next Round'}
             <ArrowRight className="w-3.5 h-3.5" />

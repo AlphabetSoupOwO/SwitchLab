@@ -37,6 +37,12 @@ export const TAB_SEO_META: Record<ActiveTab, TabSeoEntry> = {
     description:
       'Take the 10-step Mechanical Switch Finder Quiz for tailored switch and mod matches, or test your acoustic skills in Switch Trivia and Pure Nerds Lab.',
   },
+  wiki: {
+    path: '/wiki',
+    title: 'Beginner Mechanical Keyboard & Switch Wiki | SwitchLab',
+    description:
+      'Learn mechanical keyboard anatomy, switch types, sound words like thock and clack, force curves, acoustic mods, and how SwitchLab works.',
+  },
   sources: {
     path: '/sources',
     title: 'Public Switch Datasets & Sound Packs | SwitchLab',
@@ -45,7 +51,7 @@ export const TAB_SEO_META: Record<ActiveTab, TabSeoEntry> = {
   },
 };
 
-const VALID_TABS: ActiveTab[] = ['home', 'repository', 'compare', 'playground', 'quiz', 'sources'];
+const VALID_TABS: ActiveTab[] = ['home', 'repository', 'compare', 'playground', 'quiz', 'wiki', 'sources'];
 
 export function parseTabFromLocation(): ActiveTab {
   if (typeof window === 'undefined') return 'home';

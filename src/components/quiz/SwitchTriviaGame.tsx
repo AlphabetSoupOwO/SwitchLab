@@ -139,7 +139,7 @@ export function SwitchTriviaGame({ switches }: SwitchTriviaGameProps) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-bold text-ink">Round {roundIdx + 1}{diffCfg.rounds ? `/${diffCfg.rounds}` : ' (Endless)'}</span>
           <span className="text-subtle">·</span>
-          <span className="text-cyan-accent">{difficulty === 'endless' ? getEndlessTierLabel(question.tier, 'switch-trivia') : diffCfg.label}</span>
+          <span className="text-amber-accent">{difficulty === 'endless' ? getEndlessTierLabel(question.tier, 'switch-trivia') : diffCfg.label}</span>
           <span className="text-subtle">·</span>
           <span className="text-muted">{question.archetype}</span>
         </div>
@@ -161,13 +161,13 @@ export function SwitchTriviaGame({ switches }: SwitchTriviaGameProps) {
           const isPicked = selectedOpt === opt;
           const isTrue = opt === question.correctAnswer;
           const style = !isAnswered
-            ? 'border-line bg-canvas hover:border-[#F59E0B] text-ink'
+            ? 'border-line bg-canvas hover:border-amber-mid text-ink'
             : isTrue ? 'border-emerald-500/70 bg-emerald-soft text-emerald-accent'
               : isPicked ? 'border-rose-500/70 bg-rose-soft text-rose-accent' : 'border-line bg-canvas/50 text-muted opacity-70';
           return (
             <button
               key={opt} type="button" disabled={isAnswered} onClick={() => handleSelectAnswer(opt)}
-              className={`p-3.5 min-h-[46px] rounded-md border text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${style}`}
+              className={`p-3.5 min-h-[46px] rounded-lg border text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${style}`}
             >
               <span>{opt}</span>
               {isAnswered && isTrue && <CheckCircle2 className="w-4 h-4 shrink-0" />}
@@ -178,11 +178,11 @@ export function SwitchTriviaGame({ switches }: SwitchTriviaGameProps) {
       </div>
 
       {isAnswered && (
-        <div className="p-3.5 rounded-md border border-line-strong bg-surface-active flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl border border-line-strong bg-surface-active flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-xs text-ink-2 leading-relaxed">{question.explanation}</p>
           <button
             type="button" onClick={handleNext}
-            className="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:opacity-90 flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
+            className="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
           >
             {isEndlessEnd || (diffCfg.rounds !== null && roundIdx + 1 >= diffCfg.rounds) ? 'View Scorecard' : 'Next Round'}
             <ArrowRight className="w-3.5 h-3.5" />

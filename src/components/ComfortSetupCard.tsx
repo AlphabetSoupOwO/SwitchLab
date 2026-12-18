@@ -34,9 +34,9 @@ export function ComfortSetupCard({
   if (isCalibrated) {
     const label = EXPERIENCE_PRESETS.find((p) => p.id === currentComplexity)?.title || 'Normal';
     return (
-      <div className="bg-surface border border-line rounded-lg px-3.5 sm:px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 text-xs studio-card">
+      <div className="bg-surface border border-line rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 text-xs studio-card">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-          <Check className="w-4 h-4 text-emerald-accent shrink-0" />
+          <Check className="w-4 h-4 text-amber-accent shrink-0" />
           <span>Mode: <strong className="text-ink font-medium">{label}</strong></span>
           <span aria-hidden="true">·</span>
           <span>Stem Visuals: {currentShowVisualizers ? 'On' : 'Off'}</span>
@@ -50,7 +50,7 @@ export function ComfortSetupCard({
             <select
               value={baselineId}
               onChange={(e) => onChangeBaseline(e.target.value as BaselineId)}
-              className="flex-1 sm:flex-initial min-w-0 px-2 py-1.5 sm:py-1 text-base sm:text-xs bg-canvas border border-line-strong rounded text-ink focus:outline-none focus:border-[#0891B2]"
+              className="flex-1 sm:flex-initial min-w-0 px-2 py-1.5 sm:py-1 text-base sm:text-xs bg-canvas border border-line-strong rounded-lg text-ink focus:outline-none focus:border-amber-accent"
             >
               <option value="none">None selected</option>
               {FAMILIAR_BASELINES.map((b) => <option key={b.id} value={b.id}>{b.shortName}</option>)}
@@ -69,7 +69,7 @@ export function ComfortSetupCard({
   }
 
   return (
-    <section className="bg-surface border border-[#D97706]/35 dark:border-[#F59E0B]/40 rounded-lg p-4 sm:p-5 space-y-4 studio-card">
+    <section className="bg-surface border border-amber-mid rounded-xl p-4 sm:p-5 space-y-4 studio-card">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line">
         <div className="flex items-start gap-3">
           <SlidersHorizontal className="w-5 h-5 text-amber-accent shrink-0 mt-0.5" />
@@ -87,13 +87,13 @@ export function ComfortSetupCard({
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-3 py-2.5 rounded-md bg-canvas border border-line text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-3 py-2.5 rounded-lg bg-canvas border border-line text-xs">
         <span className="text-ink-3">What keyboard do you currently type on? <span className="text-subtle">(Optional beginner translator)</span></span>
         <select
           aria-label="Current familiar keyboard"
           value={baselineId}
           onChange={(e) => onChangeBaseline(e.target.value as BaselineId)}
-          className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1 text-base sm:text-xs bg-surface border border-line-strong rounded text-ink focus:outline-none focus:border-[#06B6D4]"
+          className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1 text-base sm:text-xs bg-surface border border-line-strong rounded-lg text-ink focus:outline-none focus:border-amber-accent"
         >
           <option value="none">No baseline yet</option>
           {FAMILIAR_BASELINES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -112,15 +112,15 @@ export function ComfortSetupCard({
                 setModRack(preset.autoModRack);
                 setStep(2);
               }}
-              className={`text-left p-4 rounded-lg border transition-colors flex flex-col justify-between gap-2.5 ${
-                selectedLevel === preset.id ? 'border-[#F59E0B] bg-[#F59E0B]/10' : 'border-line bg-canvas hover:border-line-strong'
+              className={`text-left p-4 rounded-xl border transition-colors flex flex-col justify-between gap-2.5 ${
+                selectedLevel === preset.id ? 'border-amber-accent bg-amber-soft' : 'border-line bg-canvas hover:border-line-strong'
               }`}
             >
               <div className="space-y-1">
                 <div className="text-sm font-semibold text-ink">{preset.title}</div>
                 <p className="text-xs text-muted leading-relaxed">{preset.subtitle}</p>
               </div>
-              <div className="pt-2 border-t border-line text-[11px] font-mono text-cyan-accent">{preset.summary}</div>
+              <div className="pt-2 border-t border-line text-[11px] font-mono text-amber-tint">{preset.summary}</div>
             </button>
           ))}
         </div>

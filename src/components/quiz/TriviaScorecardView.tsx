@@ -44,7 +44,7 @@ export function TriviaScorecardView({
 
   return (
     <div className="pt-5 space-y-5">
-      <div className="p-4 sm:p-5 rounded-lg border border-[#F59E0B]/55 bg-surface-active space-y-4">
+      <div className="p-4 sm:p-5 rounded-xl border border-amber-mid bg-surface-active studio-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line">
           <div className="flex items-start gap-3">
             <Award className="w-6 h-6 text-amber-accent shrink-0 mt-0.5" />
@@ -61,7 +61,7 @@ export function TriviaScorecardView({
 
           <div className="grid grid-cols-2 min-[420px]:grid-cols-4 gap-3 font-mono text-xs tabular-nums shrink-0">
             <div><span className="text-[10px] text-subtle block">SCORE</span><span className="text-base font-bold text-amber-accent">{score}</span></div>
-            <div><span className="text-[10px] text-subtle block">ACCURACY</span><span className="text-base font-bold text-cyan-accent">{pct}%</span></div>
+            <div><span className="text-[10px] text-subtle block">ACCURACY</span><span className="text-base font-bold text-amber-tint">{pct}%</span></div>
             <div><span className="text-[10px] text-subtle block">STREAK</span><span className="text-base font-bold text-ink">{maxStreak}</span></div>
             <div><span className="text-[10px] text-subtle block">HINTS</span><span className="text-base font-bold text-ink">{hintsUsed}</span></div>
           </div>
@@ -71,7 +71,7 @@ export function TriviaScorecardView({
           <div className="text-xs font-semibold text-ink">Round Breakdown ({correctCount}/{results.length})</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto studio-scroll pr-1">
             {results.map((r) => (
-              <div key={r.round} className="p-2 rounded border border-line bg-canvas text-xs flex items-center justify-between gap-2">
+              <div key={r.round} className="p-2 rounded-lg border border-line bg-canvas text-xs flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-semibold text-ink truncate">
                     #{r.round} {r.promptShort}
@@ -81,7 +81,7 @@ export function TriviaScorecardView({
                     {!r.correct && <> · Yours: {r.chosenLabel}</>}
                   </div>
                 </div>
-                <span className={`font-mono text-[11px] font-semibold shrink-0 ${!r.correct ? 'text-rose-accent' : r.usedHint ? 'text-amber-accent' : 'text-emerald-accent'}`}>
+                <span className={`font-mono text-[11px] font-semibold shrink-0 ${!r.correct ? 'text-rose-accent' : r.usedHint ? 'text-muted' : 'text-amber-accent'}`}>
                   {!r.correct ? '✕ Miss' : r.usedHint ? '✓ Hint' : '✓ Clean'}
                 </span>
               </div>
@@ -89,34 +89,34 @@ export function TriviaScorecardView({
           </div>
         </div>
 
-        <pre className="p-3 rounded border border-line bg-canvas font-mono text-[11px] leading-relaxed text-ink-2 overflow-x-auto whitespace-pre">
+        <pre className="p-3 rounded-lg border border-line bg-canvas font-mono text-[11px] leading-relaxed text-ink-2 overflow-x-auto whitespace-pre">
           {sharePreview}
         </pre>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button" onClick={() => copyShare('discord')}
-            className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:opacity-90 flex items-center gap-1.5"
+            className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:opacity-90 flex items-center gap-1.5"
           >
             {copiedFmt === 'discord' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedFmt === 'discord' ? 'Copied Discord Card!' : 'Share for Discord'}
           </button>
           <button
             type="button" onClick={() => copyShare('reddit')}
-            className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded border border-line-strong bg-surface text-ink hover:border-[#06B6D4] flex items-center gap-1.5"
+            className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg border border-line-strong bg-surface text-ink hover:border-amber-mid flex items-center gap-1.5"
           >
-            {copiedFmt === 'reddit' ? <Check className="w-3.5 h-3.5 text-emerald-accent" /> : <Copy className="w-3.5 h-3.5 text-cyan-accent" />}
+            {copiedFmt === 'reddit' ? <Check className="w-3.5 h-3.5 text-amber-accent" /> : <Copy className="w-3.5 h-3.5 text-amber-accent" />}
             {copiedFmt === 'reddit' ? 'Copied Reddit Card!' : 'Share for Reddit'}
           </button>
           <button
             type="button" onClick={onPlayAgain}
-            className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded border border-[#F59E0B]/60 bg-amber-soft text-amber-tint flex items-center gap-1.5 ml-auto"
+            className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1.5 ml-auto"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Play Again
           </button>
           <button
             type="button" onClick={onChangeDifficulty}
-            className="px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded border border-line bg-canvas text-muted hover:text-ink"
+            className="px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-line bg-canvas text-muted hover:text-ink"
           >
             Change Difficulty
           </button>

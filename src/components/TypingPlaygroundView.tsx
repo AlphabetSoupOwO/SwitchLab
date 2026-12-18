@@ -3,7 +3,7 @@ import { acousticEngine, type KeyRole } from '../audio/acousticEngine';
 import { ambientEngine, type AmbientThemeId } from '../audio/ambientEngine';
 import { PLAYGROUND_MOD_TASTERS } from '../data/surpriseModPool';
 import type { PromptCategory } from '../data/typingDeck';
-import type { BaselineId, ComplexityLevel, ModRackState, SwitchProfile } from '../types/switch';
+import type { BaselineId, ModRackState, SwitchProfile } from '../types/switch';
 import { BeatmakerMode } from './BeatmakerMode';
 import { PlaygroundAmbientBar } from './PlaygroundAmbientBar';
 import type { PlaygroundSlotModEntry } from './PlaygroundCompareGrid';
@@ -17,7 +17,6 @@ interface TypingPlaygroundViewProps {
   activeSwitch: SwitchProfile;
   mods: ModRackState;
   baselineId: BaselineId;
-  complexity: ComplexityLevel;
   showCostPredictor?: boolean;
   onChangeBaseline: (id: BaselineId) => void;
   onToggleBypass: () => void;
@@ -31,7 +30,7 @@ interface TypingPlaygroundViewProps {
 }
 
 export function TypingPlaygroundView({
-  switches, playgroundIds, activeSwitch, mods, baselineId, complexity, showCostPredictor = false, onChangeBaseline, onToggleBypass,
+  switches, playgroundIds, activeSwitch, mods, baselineId, showCostPredictor = false, onChangeBaseline, onToggleBypass,
   onSelectSwitch, onUpdatePlaygroundIds, onChangeMods, onAudition, onTypingBurst, onKeyDownSound, onKeyUpSound,
 }: TypingPlaygroundViewProps) {
   const [mode, setMode] = useState<PlaygroundSubMode>('typing');
@@ -109,7 +108,7 @@ export function TypingPlaygroundView({
 
   return (
     <div className="space-y-6 min-w-0">
-      <section className="bg-surface border border-line rounded-lg p-3.5 sm:p-5 space-y-4 min-w-0">
+      <section className="bg-surface border border-line rounded-xl p-3.5 sm:p-5 space-y-4 min-w-0 studio-card">
         <PlaygroundHeader
           mode={mode} onSelectMode={setMode} activeSwitch={activeSwitch} mods={effectiveActiveMods}
           wpm={stats.wpm} accuracy={stats.accuracy} keystrokes={stats.keystrokes}
@@ -149,7 +148,7 @@ export function TypingPlaygroundView({
         {mode === 'typing' && (
           <PlaygroundTypingDeck
             switches={switches} compareSwitches={compareSwitches} activeSwitch={activeSwitch} mods={mods} slotMods={slotMods}
-            baselineId={baselineId} complexity={complexity} showCostPredictor={showCostPredictor} category={category}
+            baselineId={baselineId} showCostPredictor={showCostPredictor} category={category}
             autoTyping={autoTyping} autoTypeWpm={autoTypeWpm}
             resetSignal={resetSignal} onChangeBaseline={onChangeBaseline} onToggleBypass={onToggleBypass}
             onSelectSwitch={handleSelectSwitch} onUpdatePlaygroundIds={onUpdatePlaygroundIds} onChangeMods={onChangeMods}

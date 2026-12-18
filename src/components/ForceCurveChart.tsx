@@ -24,7 +24,6 @@ export function ForceCurveChart({ primary, secondary, springSwapWeight = null, o
   const isDark = useIsDarkTheme();
   const w = 440;
   const h = height;
-  const { plotW, toX, toY, buildPath } = createCurveScales(w, h);
 
   const series = useMemo(() => {
     const items: ForceCurveOverlay[] = overlays && overlays.length > 0
@@ -38,6 +37,17 @@ export function ForceCurveChart({ primary, secondary, springSwapWeight = null, o
       curve: getSpringAdjustedCurve(item.sw, item.springSwapWeight ?? null),
     }));
   }, [overlays, primary, secondary, springSwapWeight]);
+
+  const stockCleanCurve = useMemo(() => getSpringAdjustedCurve(primary, null), [primary]);
+  const maxGf = useMemo(() => {
+    let peak = 0;
+    for (const s of series) {
+      for (const pt of s.curve) if (pt.gf > peak) peak = pt.gf;
+    }
+    return peak > 98 ? 120 : 100;
+  }, [series]);
+  const yTicks = maxGf > 100 ? [20, 40, 60, 80, 100, 120] : [20, 40, 60, 80, 100];
+  const { plotW, toX, toY, buildPath } = createCurveScales(w, h, maxGf);
 
   const hoverPoints = useMemo(() => {
     if (hoverMm === null) return null;
@@ -58,7 +68,7 @@ export function ForceCurveChart({ primary, secondary, springSwapWeight = null, o
   return (
     <div className="relative w-full">
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto cursor-crosshair select-none" onMouseMove={handleMouseMove} onMouseLeave={() => setHoverMm(null)}>
-        {[20, 40, 60, 80, 100].map((gf) => (
+        {yTicks.map((gf) => (
           <g key={gf}>
             <line x1={CHART_PAD.left} y1={toY(gf)} x2={w - CHART_PAD.right} y2={toY(gf)} stroke="var(--studio-border-soft)" strokeWidth="1" />
             <text x={CHART_PAD.left - 6} y={toY(gf) + 3} textAnchor="end" fill="var(--studio-subtle)" fontSize="9" fontFamily="JetBrains Mono, monospace">{gf}g</text>
@@ -72,7 +82,7 @@ export function ForceCurveChart({ primary, secondary, springSwapWeight = null, o
         ))}
 
         <line x1={toX(series[0].sw.preTravel)} y1={CHART_PAD.top} x2={toX(series[0].sw.preTravel)} y2={h - CHART_PAD.bottom} stroke="rgba(245, 158, 11, 0.45)" strokeDasharray="3 3" strokeWidth="1" />
-        {!overlays && springSwapWeight && <path d={buildPath(primary.forceCurve)} fill="none" stroke="rgba(245,158,11,0.38)" strokeDasharray="3 3" strokeWidth="1.4" />}
+        {!overlays && springSwapWeight && <path d={buildPath(stockCleanCurve)} fill="none" stroke="rgba(245,158,11,0.38)" strokeDasharray="3 3" strokeWidth="1.4" />}
         {[...series].reverse().map((s, idx) => (
           <path key={`${s.label}-${idx}`} d={buildPath(s.curve)} fill="none" stroke={s.color} strokeWidth={idx === series.length - 1 ? '2.4' : '2'} strokeLinejoin="round" />
         ))}

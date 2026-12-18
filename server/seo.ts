@@ -6,6 +6,7 @@ const SEO_PATHS = [
   { path: '/compare', changefreq: 'weekly', priority: '0.85' },
   { path: '/playground', changefreq: 'weekly', priority: '0.85' },
   { path: '/quiz', changefreq: 'weekly', priority: '0.85' },
+  { path: '/wiki', changefreq: 'weekly', priority: '0.9' },
   { path: '/sources', changefreq: 'monthly', priority: '0.65' },
 ];
 

@@ -27,7 +27,7 @@ export function PlaygroundTelemetryStrip({ sw, mods, wpm, keystrokes, complexity
     <div className="space-y-2.5">
       {showCostPredictor && <BuildCostStrip sw={sw} mods={mods} variant="spotlight" />}
       {complexity === 'advanced' && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-md bg-canvas border border-[#06B6D4]/30 font-mono text-[11px] tabular-nums">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-canvas border border-line font-mono text-[11px] tabular-nums">
           <div>
             <span className="block font-sans text-[10px] text-subtle">Stroke Work / Rate</span>
             <span className="text-amber-accent font-semibold">{mech.totalWorkMj} mJ/key · k={mech.springRateGfPerMm}</span>
@@ -38,7 +38,7 @@ export function PlaygroundTelemetryStrip({ sw, mods, wpm, keystrokes, complexity
           </div>
           <div>
             <span className="block font-sans text-[10px] text-subtle">Pitch &amp; Centroid</span>
-            <span className="text-cyan-accent font-semibold">{sw.acousticSignature.fundamentalHz} Hz ({hzToMusicalNote(sw.acousticSignature.fundamentalHz)}) · {tel.spectralCentroidHz} Hz</span>
+            <span className="text-amber-tint font-semibold">{sw.acousticSignature.fundamentalHz} Hz ({hzToMusicalNote(sw.acousticSignature.fundamentalHz)}) · {tel.spectralCentroidHz} Hz</span>
           </div>
           <div>
             <span className="block font-sans text-[10px] text-subtle">Active DSP Filter</span>

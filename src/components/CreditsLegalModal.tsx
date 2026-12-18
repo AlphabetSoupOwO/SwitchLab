@@ -17,14 +17,14 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-black/68 flex items-center justify-center p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="credits-legal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[88dvh] bg-surface border border-line-strong rounded-xl shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-3xl max-h-[88dvh] bg-surface border border-line-strong rounded-2xl studio-float-shadow glow-border-focal flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-line flex items-center justify-between gap-3 bg-panel/60">
@@ -51,9 +51,9 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {PROJECT_CREDITS.map((item) => (
-                <div key={item.name} className="p-3 rounded-lg bg-canvas border border-line space-y-1">
+                <div key={item.name} className="p-3 rounded-xl bg-canvas border border-line space-y-1">
                   <div className="font-semibold text-ink">{item.name}</div>
-                  <div className="font-mono text-[11px] text-cyan-accent">{item.role}</div>
+                  <div className="font-mono text-[11px] text-amber-tint">{item.role}</div>
                   <p className="text-muted leading-relaxed">{item.note}</p>
                 </div>
               ))}
@@ -61,16 +61,16 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
           </section>
 
           <section className="space-y-2.5">
-            <h3 className="text-[11px] font-mono uppercase tracking-wider text-cyan-accent font-semibold">
+            <h3 className="text-[11px] font-mono uppercase tracking-wider text-amber-accent font-semibold">
               Community Data, Force Curves &amp; Audio Contributors
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {DATA_SOURCE_CREDITS.map((src) => (
-                <div key={src.name} className="p-3 rounded-lg bg-canvas border border-line space-y-1.5">
+                <div key={src.name} className="p-3 rounded-xl bg-canvas border border-line space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-semibold text-ink leading-snug">{src.name}</span>
                     {src.license && (
-                      <span className="px-1.5 py-0.5 rounded bg-panel border border-line font-mono text-[10px] text-ink-2 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded-md bg-panel border border-line font-mono text-[10px] text-ink-2 shrink-0">
                         {src.license}
                       </span>
                     )}
@@ -81,7 +81,7 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
                       href={safeExternalHttpUrl(src.url || '')}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-cyan-accent hover:underline font-mono text-[11px]"
+                      className="inline-flex items-center gap-1 text-amber-tint hover:underline font-mono text-[11px]"
                     >
                       Upstream Source <ExternalLink className="w-3 h-3" />
                     </a>
@@ -127,7 +127,7 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
               <span className="font-mono text-[11px] uppercase tracking-wider text-ink font-semibold">Contact Point</span>
               <a
                 href="mailto:alphabetsoupowo@gmail.com"
-                className="inline-flex items-center gap-1.5 font-mono text-[11px] text-cyan-accent hover:underline"
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] text-amber-tint hover:underline"
               >
                 <Mail className="w-3.5 h-3.5" />
                 alphabetsoupowo@gmail.com

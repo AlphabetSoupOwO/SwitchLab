@@ -1,6 +1,6 @@
 import { getBaselineRef } from '../data/baselineProfiles';
 import type { BaselineId, SwitchDerivedRatings, SwitchProfile } from '../types/switch';
-import { buildAutonomousDescription, computeDerivedRatings } from './switchProfiler';
+import { buildAutonomousDescription, computeDerivedRatings, estimateSwitchDba } from './switchProfiler';
 
 export interface SwitchQuickSummary {
   feelBadge: string;
@@ -14,20 +14,23 @@ export interface SwitchQuickSummary {
 }
 
 export function estimateSwitchLoudness(sw: SwitchProfile): number {
-  if (sw.type === 'silent' || sw.soundProfile === 'muted') return 1.2;
-  if (sw.type === 'clicky' || sw.soundProfile === 'crisp') return 4.8;
-  if (sw.bottomOutForce >= 66 || sw.soundProfile === 'clack') return 3.6;
-  if (sw.soundProfile === 'thock' || sw.soundProfile === 'creamy') return 2.8;
-  return 3.2;
+  const dba = estimateSwitchDba(sw);
+  return Number(Math.max(1.0, Math.min(5.0, 1.0 + (dba - 38) / 7.2)).toFixed(1));
 }
 
 const LEGACY_SCRAPE_DESC = /^(Scraped |Community specification|Scored review|Measured switch|Real sound-pack|Imported public)/i;
 
+const SUMMARY_CACHE = new WeakMap<SwitchProfile, SwitchQuickSummary>();
+
 export function getSwitchQuickSummary(sw: SwitchProfile): SwitchQuickSummary {
+  const cached = SUMMARY_CACHE.get(sw);
+  if (cached) return cached;
+
+  const isClickBar = /box|bar|clickiez/i.test(sw.name);
   const feelBadge =
     sw.type === 'linear' ? 'Smooth Linear (No Bump)'
       : sw.type === 'tactile' ? 'Tactile Bump Feel'
-        : sw.type === 'clicky' ? 'Audible Click-Bar Snap'
+        : sw.type === 'clicky' ? (isClickBar ? 'Audible Click-Bar Snap' : 'Audible Click-Jacket Snap')
           : 'Silicone-Dampened Quiet';
 
   const soundCue =
@@ -64,7 +67,9 @@ export function getSwitchQuickSummary(sw: SwitchProfile): SwitchQuickSummary {
   const hasRichDesc = sw.description && sw.description.trim().length > 18 && !LEGACY_SCRAPE_DESC.test(sw.description.trim());
   const shortDesc = hasRichDesc ? sw.description : buildAutonomousDescription(sw);
 
-  return { feelBadge, soundCue, loudnessScore, loudnessLabel, effortAnalogy, shortDesc, bestFor, ratings };
+  const summary = { feelBadge, soundCue, loudnessScore, loudnessLabel, effortAnalogy, shortDesc, bestFor, ratings };
+  SUMMARY_CACHE.set(sw, summary);
+  return summary;
 }
 
 export function compareSwitchToBaseline(sw: SwitchProfile, baselineId: BaselineId, effectiveWeight?: number) {

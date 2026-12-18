@@ -50,7 +50,7 @@ export function SwitchleGuessBoard({ switches, poolSwitches, guesses, finished, 
   return (
     <div className="space-y-3">
       {!finished && (
-        <div className="p-3 rounded-md bg-canvas border border-line space-y-2.5">
+        <div className="p-3 rounded-xl bg-canvas border border-line space-y-2.5">
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <Search className="w-3.5 h-3.5 text-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -60,14 +60,14 @@ export function SwitchleGuessBoard({ switches, poolSwitches, guesses, finished, 
                 onChange={(e) => { setQuery(e.target.value); setSelectedId(''); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && pickedSwitch) { e.preventDefault(); handleSubmit(); } }}
                 placeholder="Type switch name or pick below (e.g. Box Jade, Boba U4T, Oil King)..."
-                className="w-full pl-8 pr-3 py-2 text-base sm:text-xs rounded border border-line-strong bg-surface text-ink placeholder:text-subtle focus:outline-none focus:border-[#F59E0B]"
+                className="w-full pl-8 pr-3 py-2 text-base sm:text-xs rounded-lg border border-line-strong bg-surface text-ink placeholder:text-subtle focus:outline-none focus:border-amber-accent"
               />
             </div>
             <button
               type="button"
               disabled={!pickedSwitch}
               onClick={handleSubmit}
-              className="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs"
             >
               <Send className="w-3.5 h-3.5" />
               Guess ({guesses.length + 1}/6)
@@ -82,9 +82,9 @@ export function SwitchleGuessBoard({ switches, poolSwitches, guesses, finished, 
                   key={sw.id}
                   type="button"
                   onClick={() => setSelectedId(sw.id)}
-                  className={`max-w-full text-left px-2.5 py-1.5 text-xs rounded border transition-colors flex items-center gap-1.5 min-w-0 ${
+                  className={`max-w-full text-left px-2.5 py-1.5 text-xs rounded-lg border transition-colors flex items-center gap-1.5 min-w-0 ${
                     active
-                      ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-amber-tint font-semibold'
+                      ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold'
                       : 'border-line bg-surface text-ink-3 hover:border-line-strong'
                   }`}
                 >

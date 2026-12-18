@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { acousticEngine } from '../audio/acousticEngine';
 import type { ActiveTab } from '../components/AppHeader';
-import type { ComfortSetupResult } from '../components/ComfortSetupCard';
 import type { VisualDemoTopic } from '../components/FeatureVisualDemos';
 import type { SurpriseModRecipe } from '../data/surpriseModPool';
 import { DEFAULT_MOD_RACK, INITIAL_SWITCHES } from '../data/switches';
-import type { BaselineId, CompareState, ComplexityLevel, ModRackState, SavedModPreset } from '../types/switch';
+import type { BaselineId, CompareState, ModRackState, SavedModPreset } from '../types/switch';
 import {
-  loadActiveMods, loadBaselineId, loadComfortCalibrated, loadCompareState, loadComplexityLevel,
-  loadFavorites, loadPlaygroundCompareIds, loadSavedPresets, loadShowCostPredictor, loadShowModRack, loadShowVisualizers,
-  saveActiveMods, saveBaselineId, saveComfortCalibrated, saveCompareState, saveComplexityLevel,
-  saveFavorites, saveModPresets, savePlaygroundCompareIds, saveShowCostPredictor, saveShowModRack, saveShowVisualizers,
+  loadActiveMods, loadBaselineId, loadComfortCalibrated, loadCompareState,
+  loadFavorites, loadPlaygroundCompareIds, loadSavedPresets, loadShowCostPredictor,
+  saveActiveMods, saveBaselineId, saveComfortCalibrated, saveCompareState,
+  saveFavorites, saveModPresets, savePlaygroundCompareIds, saveShowCostPredictor,
 } from '../utils/storage';
 import { parseTabFromLocation, syncSeoForTab, TAB_SEO_META } from '../utils/seoMeta';
 
@@ -19,10 +18,8 @@ const DEFAULT_PLAYGROUND_IDS = [INITIAL_SWITCHES[0].id, INITIAL_SWITCHES[2].id, 
 export function useStudioState() {
   const [activeTab, setActiveTabState] = useState<ActiveTab>(() => parseTabFromLocation());
   const [isCalibrated, setIsCalibrated] = useState<boolean>(() => loadComfortCalibrated());
-  const [complexity, setComplexity] = useState<ComplexityLevel>(() => loadComplexityLevel());
+  const [preferencesOpen, setPreferencesOpen] = useState<boolean>(() => !loadComfortCalibrated());
   const [baselineId, setBaselineId] = useState<BaselineId>(() => loadBaselineId());
-  const [showModRackDrawer, setShowModRackDrawer] = useState<boolean>(() => loadShowModRack(loadComplexityLevel() !== 'simple'));
-  const [showVisualizers, setShowVisualizers] = useState<boolean>(() => loadShowVisualizers(true));
   const [showCostPredictor, setShowCostPredictor] = useState<boolean>(() => loadShowCostPredictor());
   const [activeSwitchId, setActiveSwitchId] = useState<string>(INITIAL_SWITCHES[0].id);
   const [activeProviderId, setActiveProviderId] = useState<string>('keybumps-studio');
@@ -66,26 +63,17 @@ export function useStudioState() {
     saveBaselineId(id);
   };
 
-  const handleSetComplexity = (level: ComplexityLevel) => {
-    setComplexity(level);
-    saveComplexityLevel(level);
-    const modEnabled = level !== 'simple';
-    setShowModRackDrawer(modEnabled);
-    setShowVisualizers(true);
-    saveShowModRack(modEnabled);
-    saveShowVisualizers(true);
+  const handleCompletePreferences = (navigateTo?: ActiveTab) => {
+    setIsCalibrated(true);
+    saveComfortCalibrated(true);
+    setPreferencesOpen(false);
+    if (navigateTo) setActiveTab(navigateTo);
   };
 
-  const handleApplyComfortSetup = (setup: ComfortSetupResult, navigateTo?: 'repository' | 'quiz') => {
-    setComplexity(setup.complexity);
-    setShowVisualizers(setup.showVisualizers);
-    setShowModRackDrawer(setup.showModRack);
+  const handleDismissPreferences = () => {
     setIsCalibrated(true);
-    saveComplexityLevel(setup.complexity);
-    saveShowVisualizers(setup.showVisualizers);
-    saveShowModRack(setup.showModRack);
     saveComfortCalibrated(true);
-    if (navigateTo) setActiveTab(navigateTo);
+    setPreferencesOpen(false);
   };
 
   const handleToggleBypass = () => setMods((prev) => ({ ...prev, bypassed: !prev.bypassed }));
@@ -134,12 +122,13 @@ export function useStudioState() {
   };
 
   return {
-    activeTab, setActiveTab, isCalibrated, setIsCalibrated, complexity, baselineId, handleSetBaseline,
-    showModRackDrawer, setShowModRackDrawer, showVisualizers, setShowVisualizers, showCostPredictor, handleToggleCostPredictor,
+    activeTab, setActiveTab, isCalibrated, preferencesOpen, setPreferencesOpen,
+    baselineId, handleSetBaseline, showCostPredictor, handleToggleCostPredictor,
     activeSwitchId, setActiveSwitchId, activeProviderId, setActiveProviderId,
     mods, setMods, handleToggleBypass, savedPresets, favorites, compare, setCompare,
     playgroundIds, setPlaygroundIds, ensureInPlayground, activeSurprise, setActiveSurprise,
     visualGuide, setVisualGuide, openVisualGuide,
-    handleSetComplexity, handleApplyComfortSetup, handleSavePreset, handleDeletePreset, handleToggleFavorite, applyModsOrDefault,
+    handleCompletePreferences, handleDismissPreferences,
+    handleSavePreset, handleDeletePreset, handleToggleFavorite, applyModsOrDefault,
   };
 }

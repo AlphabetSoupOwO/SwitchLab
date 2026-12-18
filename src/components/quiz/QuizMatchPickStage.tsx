@@ -45,7 +45,7 @@ export function QuizMatchPickStage({
           <button
             type="button"
             onClick={onEditAnswers}
-            className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded border border-line-strong bg-canvas text-ink-3 hover:text-ink flex items-center gap-1"
+            className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-line-strong bg-canvas text-ink-3 hover:text-ink flex items-center gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Edit Answers
           </button>
@@ -53,7 +53,7 @@ export function QuizMatchPickStage({
             <button
               type="button"
               onClick={() => onCompareTopTwo(topThree[0].switchProfile, topThree[1].switchProfile)}
-              className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-md border border-[#06B6D4]/50 bg-[#06B6D4]/10 text-cyan-tint hover:bg-[#06B6D4]/20 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 transition-opacity flex items-center gap-1.5 whitespace-nowrap"
             >
               <GitCompare className="w-3.5 h-3.5" /> Compare Top 2
             </button>
@@ -67,8 +67,8 @@ export function QuizMatchPickStage({
           return (
             <article
               key={sw.id}
-              className={`flex flex-col justify-between p-4 rounded-lg border ${
-                idx === 0 ? 'bg-surface-active border-[#F59E0B]/60' : 'bg-canvas border-line'
+              className={`flex flex-col justify-between p-4 rounded-xl border ${
+                idx === 0 ? 'bg-surface-active border-amber-accent' : 'bg-canvas border-line'
               }`}
             >
               <div className="space-y-3">
@@ -87,7 +87,7 @@ export function QuizMatchPickStage({
                 <ul className="space-y-1.5 text-xs text-ink-3">
                   {match.reasons.map((reason, rIdx) => (
                     <li key={rIdx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-cyan-accent shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-accent shrink-0 mt-0.5" />
                       <span>{reason}</span>
                     </li>
                   ))}
@@ -99,7 +99,7 @@ export function QuizMatchPickStage({
                   <button
                     type="button"
                     onClick={() => onAudition(sw)}
-                    className="flex-1 py-2 px-3 text-xs font-medium rounded border border-line-strong bg-surface text-ink hover:border-[#F59E0B] flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-3 text-xs font-medium rounded-lg border border-amber-mid/60 bg-amber-soft/50 text-ink hover:border-amber-accent flex items-center justify-center gap-1.5"
                   >
                     <Volume2 className="w-3.5 h-3.5 text-amber-accent" /> Hear Key
                   </button>
@@ -107,9 +107,9 @@ export function QuizMatchPickStage({
                     <button
                       type="button"
                       onClick={() => onTypingBurst(sw)}
-                      className="flex-1 py-2 px-3 text-xs font-medium rounded border border-line-strong bg-surface text-ink hover:border-[#06B6D4] flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2 px-3 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink hover:border-amber-mid flex items-center justify-center gap-1.5"
                     >
-                      <AudioLines className="w-3.5 h-3.5 text-cyan-accent" /> Hear Burst
+                      <AudioLines className="w-3.5 h-3.5 text-amber-accent" /> Hear Burst
                     </button>
                   )}
                 </div>
@@ -117,7 +117,7 @@ export function QuizMatchPickStage({
                 <button
                   type="button"
                   onClick={() => onSelectSwitch(sw)}
-                  className="w-full py-2.5 px-3 text-xs font-semibold rounded bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#9A4108] dark:hover:bg-[#FBBF24] flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 px-3 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:opacity-90 flex items-center justify-center gap-1.5"
                 >
                   <Layers className="w-3.5 h-3.5" /> Select &amp; Audition Mod Builds
                 </button>

@@ -1,4 +1,5 @@
-import type { ProviderSample, ScrapedRepoRecord, SwitchProfile } from '../types/switch';
+import type { SwitchProfile } from '../types/switch';
+import { buildMergedWinner } from './switchDedupeMerge';
 import { buildCanonicalSwitchKey, hasNoiseNaming } from './switchDuplicateKey';
 import { scoreSwitchCandidate, type ScraperQualitySummary } from './switchScraperRank';
 
@@ -26,36 +27,6 @@ export interface DedupeCatalogResult {
   clusterByWinnerId: Map<string, DuplicateClusterInfo>;
   clusters: DuplicateClusterInfo[];
   idRedirectMap: Map<string, string>;
-}
-
-function mergeProviders(winner: SwitchProfile, losers: SwitchProfile[]): { providers: ProviderSample[]; audioMerged: boolean } {
-  const out = [...winner.providers];
-  let audioMerged = false;
-  for (const loser of losers) {
-    for (const p of loser.providers) {
-      const existingIdx = out.findIndex((x) => x.providerId === p.providerId);
-      if (existingIdx < 0) {
-        out.push(p);
-        if (p.audioUrl) audioMerged = true;
-      } else if (!out[existingIdx].audioUrl && p.audioUrl) {
-        out[existingIdx] = { ...out[existingIdx], audioUrl: p.audioUrl, upAudioUrl: p.upAudioUrl ?? out[existingIdx].upAudioUrl };
-        audioMerged = true;
-      }
-    }
-  }
-  return { providers: out, audioMerged };
-}
-
-function mergeRepos(winner: SwitchProfile, losers: SwitchProfile[]): ScrapedRepoRecord[] {
-  const repos = [...(winner.scrapedMetadata?.sourceRepos || [])];
-  for (const loser of losers) {
-    for (const r of loser.scrapedMetadata?.sourceRepos || []) {
-      if (!repos.some((x) => x.sourceId === r.sourceId && x.filePath === r.filePath)) {
-        repos.push(r);
-      }
-    }
-  }
-  return repos;
 }
 
 export function cullDuplicateSwitches(rawSwitches: SwitchProfile[]): DedupeCatalogResult {
@@ -86,45 +57,14 @@ export function cullDuplicateSwitches(rawSwitches: SwitchProfile[]): DedupeCatal
 
     culledCount += rest.length;
     const losers = rest.map((r) => r.sw);
-    const { providers } = mergeProviders(winner, losers);
-    const mergedRepos = mergeRepos(winner, losers);
-    const bestMeasuredLoser = losers.find((l) => l.scrapedMetadata?.csvSourceFormat === 'csv-measured' && (l.scrapedMetadata.csvPointCount || 0) >= 6);
-    const bestAudioLoser = losers.find((l) => l.audioAnalyzed && l.acousticTelemetry);
-    const bestScoreLoser = losers.find((l) => l.scrapedMetadata?.scorecardBreakdown?.length || l.communityScore);
-    const bestPolymerLoser = losers.find((l) => l.stemMaterial !== 'Unspecified' && l.bottomHousing !== 'Unspecified');
-
-    const winnerHasCsv = winner.scrapedMetadata?.csvSourceFormat === 'csv-measured';
-    const useLoserCurve = !winnerHasCsv && winner.sourceOrigin !== 'curated' && Boolean(bestMeasuredLoser);
-    const useLoserAudio = !winner.audioAnalyzed && Boolean(bestAudioLoser);
     const cleanCandidate = hasNoiseNaming(winner.name)
       ? losers.find((l) => !hasNoiseNaming(l.name) && l.name.length >= 4)
       : undefined;
     const displayName = cleanCandidate ? cleanCandidate.name : winner.name;
     const displayBrand = cleanCandidate && cleanCandidate.brand ? cleanCandidate.brand : winner.brand;
 
-    const mergedWinner: SwitchProfile = {
-      ...winner,
-      name: displayName,
-      brand: displayBrand,
-      providers,
-      stemMaterial: winner.stemMaterial === 'Unspecified' && bestPolymerLoser ? bestPolymerLoser.stemMaterial : winner.stemMaterial,
-      topHousing: winner.topHousing === 'Unspecified' && bestPolymerLoser ? bestPolymerLoser.topHousing : winner.topHousing,
-      bottomHousing: winner.bottomHousing === 'Unspecified' && bestPolymerLoser ? bestPolymerLoser.bottomHousing : winner.bottomHousing,
-      communityScore: winner.communityScore ?? bestScoreLoser?.communityScore,
-      forceCurve: useLoserCurve && bestMeasuredLoser ? bestMeasuredLoser.forceCurve : winner.forceCurve,
-      audioAnalyzed: winner.audioAnalyzed || Boolean(bestAudioLoser?.audioAnalyzed),
-      acousticSignature: useLoserAudio && bestAudioLoser ? bestAudioLoser.acousticSignature : winner.acousticSignature,
-      acousticTelemetry: winner.acousticTelemetry ?? bestAudioLoser?.acousticTelemetry,
-      scrapedMetadata: {
-        ...(winner.scrapedMetadata || {}),
-        sourceRepos: mergedRepos,
-        scorecardBreakdown: winner.scrapedMetadata?.scorecardBreakdown?.length
-          ? winner.scrapedMetadata.scorecardBreakdown
-          : bestScoreLoser?.scrapedMetadata?.scorecardBreakdown,
-        csvPointCount: winner.scrapedMetadata?.csvPointCount ?? bestMeasuredLoser?.scrapedMetadata?.csvPointCount,
-        csvSourceFormat: winnerHasCsv ? 'csv-measured' : bestMeasuredLoser?.scrapedMetadata?.csvSourceFormat ?? winner.scrapedMetadata?.csvSourceFormat,
-      },
-    };
+    const { mergedWinner, bestMeasuredLoser, bestAudioLoser, bestScoreLoser, useLoserCurve, useLoserAudio, adoptSwitchDbPoly } =
+      buildMergedWinner(winner, losers, displayName, displayBrand);
 
     const culledEntries: CulledDuplicateEntry[] = rest.map(({ sw: loser, rank }) => {
       idRedirectMap.set(loser.id, winner.id);
@@ -133,6 +73,7 @@ export function cullDuplicateSwitches(rawSwitches: SwitchProfile[]): DedupeCatal
       if (loser.id === bestMeasuredLoser?.id && useLoserCurve) inheritedAssets.push('Measured CSV');
       if (loser.id === bestAudioLoser?.id && useLoserAudio) inheritedAssets.push('WAV telemetry');
       if (loser.id === bestScoreLoser?.id && !winner.communityScore && loser.communityScore) inheritedAssets.push('Scorecard');
+      if (adoptSwitchDbPoly && loser.sourceOrigin === 'scraped-switchdb') inheritedAssets.push('Polymers');
       return { rawId: loser.id, rawName: loser.name, brand: loser.brand, origin: loser.sourceOrigin, scraper: rank, inheritedAssets };
     });
 

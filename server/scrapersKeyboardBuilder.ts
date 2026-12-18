@@ -15,11 +15,14 @@ export async function scrapeKeyboardBuilderRepo(): Promise<number> {
     files.map(async (file) => {
       try {
         const cdnUrl = buildJsDelivrFileUrl('rw3iss/keyboard-builder', branch, file.path);
-        const family = (await fetchJsonSafe(cdnUrl, 5000)) as Record<string, unknown>;
-        const variants = Array.isArray(family?.variants) ? (family.variants as Record<string, unknown>[]) : [family];
-        const brand = sanitizeText(family?.manufacturer || 'Community', 40);
+        const familyRaw = await fetchJsonSafe(cdnUrl, 5000);
+        if (!familyRaw || typeof familyRaw !== 'object' || Array.isArray(familyRaw)) return;
+        const family = familyRaw as Record<string, unknown>;
+        const variants = Array.isArray(family.variants) ? (family.variants as Record<string, unknown>[]).slice(0, 60) : [family];
+        const brand = sanitizeText(family.manufacturer || 'Community', 40);
         for (const v of variants) {
-          const name = sanitizeText(v?.name || family?.name || '', 60);
+          if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
+          const name = sanitizeText(v.name || family.name || '', 60);
           if (!name) continue;
           const type = v?.clicky ? 'clicky' : v?.tactile ? 'tactile' : inferSwitchType(sanitizeText(family?.type || '', 24), name);
           const specs = inferHardwareSpecs(name, type, {

@@ -1,4 +1,4 @@
-import { Compass, GitCompare, Grid3X3, Home, Keyboard } from 'lucide-react';
+import { BookOpen, GitCompare, Grid3X3, Home, Keyboard } from 'lucide-react';
 import type { ActiveTab } from './AppHeader';
 
 const MOBILE_TABS: Array<{ id: ActiveTab; label: string; icon: typeof Home }> = [
@@ -6,7 +6,7 @@ const MOBILE_TABS: Array<{ id: ActiveTab; label: string; icon: typeof Home }> = 
   { id: 'repository', label: 'Catalog', icon: Grid3X3 },
   { id: 'compare', label: 'Compare', icon: GitCompare },
   { id: 'playground', label: 'Type', icon: Keyboard },
-  { id: 'quiz', label: 'Quiz', icon: Compass },
+  { id: 'wiki', label: 'Wiki', icon: BookOpen },
 ];
 
 export function MobileBottomNav({
@@ -19,7 +19,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-line shadow-xs pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-5 h-13">
         {MOBILE_TABS.map((item) => {
@@ -36,7 +36,7 @@ export function MobileBottomNav({
               }`}
             >
               {active && (
-                <span aria-hidden="true" className="absolute top-0 inset-x-2.5 min-[380px]:inset-x-4 h-0.5 rounded-b bg-[#B45309] dark:bg-[#F59E0B]" />
+                <span aria-hidden="true" className="absolute top-0 inset-x-2.5 min-[380px]:inset-x-4 h-0.5 rounded-b bg-cta" />
               )}
               <Icon className="w-5 h-5" strokeWidth={active ? 2.25 : 1.75} />
               <span className="whitespace-nowrap">{item.label}</span>

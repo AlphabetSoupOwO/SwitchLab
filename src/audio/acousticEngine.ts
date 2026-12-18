@@ -118,12 +118,11 @@ class AcousticStudioEngine {
     if (patch) this.analysisListeners.forEach((cb) => cb(sw.id, patch));
   }
 
-  public async prefetchProviderSample(provider?: ProviderSample, sw?: SwitchProfile) {
-    if (!provider?.audioUrl) return;
-    const resolvedUrl = unwrapProxyToCdnUrl(provider.audioUrl);
+  private async fetchAndDecodeAudio(rawUrl: string, onDecoded?: (buf: AudioBuffer) => void) {
+    const resolvedUrl = unwrapProxyToCdnUrl(rawUrl);
     if (!isAllowedCdnAudioUrl(resolvedUrl)) return;
     const existing = this.sampleCache.get(resolvedUrl);
-    if (existing) { this.maybeAnalyzeBuffer(sw, existing); return; }
+    if (existing) { onDecoded?.(existing); return; }
     if (this.loadingSamples.has(resolvedUrl)) return;
     this.loadingSamples.add(resolvedUrl);
     const controller = new AbortController();
@@ -135,7 +134,7 @@ class AcousticStudioEngine {
       if (cachedBytes) {
         const decoded = await decoder.decodeAudioData(cachedBytes.slice(0));
         this.cacheAudioBuffer(resolvedUrl, decoded);
-        this.maybeAnalyzeBuffer(sw, decoded);
+        onDecoded?.(decoded);
         return;
       }
 
@@ -152,13 +151,22 @@ class AcousticStudioEngine {
           const decoded = await decoder.decodeAudioData(bytes);
           if (decoded.duration <= 12) {
             this.cacheAudioBuffer(resolvedUrl, decoded);
-            this.maybeAnalyzeBuffer(sw, decoded);
+            onDecoded?.(decoded);
           }
         }
       }
     } catch { /* fallback to DSP */ } finally {
       window.clearTimeout(timer);
       this.loadingSamples.delete(resolvedUrl);
+    }
+  }
+
+  public async prefetchProviderSample(provider?: ProviderSample, sw?: SwitchProfile) {
+    if (provider?.audioUrl) {
+      await this.fetchAndDecodeAudio(provider.audioUrl, (buf) => this.maybeAnalyzeBuffer(sw, buf));
+    }
+    if (provider?.upAudioUrl) {
+      void this.fetchAndDecodeAudio(provider.upAudioUrl);
     }
   }
 
@@ -223,9 +231,25 @@ class AcousticStudioEngine {
     const ctx = this.ensureContext();
     this.applyMods(mods);
     this.clearPhaseTimers();
+    const upUrl = provider?.upAudioUrl ? unwrapProxyToCdnUrl(provider.upAudioUrl) : undefined;
+    const cachedUp = upUrl ? this.sampleCache.get(upUrl) : undefined;
+    if (!cachedUp && upUrl) void this.fetchAndDecodeAudio(provider!.upAudioUrl!);
     const rig = getProviderRigBias(provider);
     const keyRolePitch = keyRole === 'space' ? 0.76 : keyRole === 'modifier' ? 0.88 : 0.98 + Math.random() * 0.05;
-    this.emitPhase('top-out', 0, Math.round(sw.actuationForce * 0.45), 'Top-Out Return', 'dsp', sw.name, sw.type);
+    const modPitch = computeSampleModPitch(mods, sw);
+    const sourceMode: 'sample' | 'dsp' = cachedUp ? 'sample' : 'dsp';
+    this.emitPhase('top-out', 0, Math.round(sw.actuationForce * 0.45), 'Top-Out Return', sourceMode, sw.name, sw.type);
+    if (cachedUp && cachedUp.duration > 0.01 && this.nodes) {
+      const src = ctx.createBufferSource();
+      src.buffer = cachedUp;
+      src.playbackRate.value = Math.max(0.5, Math.min(1.8, keyRolePitch * modPitch));
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.95 * rig.gainMult, ctx.currentTime);
+      src.connect(g).connect(this.nodes.inputBus);
+      src.start(ctx.currentTime);
+      src.stop(ctx.currentTime + Math.min(0.32, cachedUp.duration));
+      return;
+    }
     if (this.nodes) synthesizeUpstroke(ctx, this.nodes, sw, mods, rig.pitchMult * keyRolePitch, rig.brightnessOffset, keyRole);
   }
 
@@ -278,6 +302,7 @@ class AcousticStudioEngine {
     gainBoost = 1
   ) {
     const ctx = this.ensureContext();
+    this.applyMods(mods);
     const provider = sw.providers[0];
     const sampleUrl = provider?.audioUrl ? unwrapProxyToCdnUrl(provider.audioUrl) : undefined;
     const cached = sampleUrl ? this.sampleCache.get(sampleUrl) : undefined;

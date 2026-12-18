@@ -35,9 +35,9 @@ export function BeatmakerPadCard({
 
   return (
     <div
-      className={`rounded-lg border p-3 transition-transform duration-75 flex flex-col justify-between gap-2.5 select-none touch-pan-y min-w-0 ${
+      className={`rounded-xl border p-3 transition-transform duration-75 flex flex-col justify-between gap-2.5 select-none touch-pan-y min-w-0 ${
         isFlashing
-          ? 'scale-[0.985] border-[#F59E0B] bg-surface-active shadow-md'
+          ? 'scale-[0.985] border-amber-accent bg-surface-active shadow-md'
           : 'border-line bg-surface hover:border-line-strong'
       }`}
     >
@@ -47,10 +47,10 @@ export function BeatmakerPadCard({
           style={PAD_TOUCH_STYLE}
           onContextMenu={(e) => e.preventDefault()}
           onPointerDown={handlePadDown}
-          className="flex items-center gap-2.5 text-left min-w-0 flex-1 rounded touch-none focus-visible:outline-2 focus-visible:outline-[#F59E0B]"
+          className="flex items-center gap-2.5 text-left min-w-0 flex-1 rounded-lg touch-none focus-visible:outline-2 focus-visible:outline-amber-accent"
         >
           <span
-            className="w-8 h-8 rounded-md font-mono text-sm font-bold flex items-center justify-center shrink-0 text-[#0B0D10]"
+            className="w-8 h-8 rounded-lg font-mono text-sm font-bold flex items-center justify-center shrink-0 text-[#0B0D10]"
             style={{ backgroundColor: pad.accentHex }}
           >
             {pad.slot}
@@ -70,7 +70,7 @@ export function BeatmakerPadCard({
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={handlePadDown}
             aria-label={`Trigger pad ${pad.slot}`}
-            className="p-1.5 min-w-[38px] min-h-[38px] sm:min-w-[34px] sm:min-h-[34px] rounded border border-line bg-canvas text-amber-accent hover:border-[#F59E0B] touch-none flex items-center justify-center"
+            className="p-1.5 min-w-[38px] min-h-[38px] sm:min-w-[34px] sm:min-h-[34px] rounded-lg border border-line bg-canvas text-amber-accent hover:border-amber-mid touch-none flex items-center justify-center"
           >
             <Volume2 className="w-3.5 h-3.5" />
           </button>
@@ -79,7 +79,7 @@ export function BeatmakerPadCard({
             onClick={onOpenSwap}
             title={`Swap switch on Key ${pad.slot}`}
             aria-label={`Swap switch on Key ${pad.slot}`}
-            className="p-1.5 min-w-[38px] min-h-[38px] sm:min-w-[34px] sm:min-h-[34px] rounded border border-line bg-canvas text-muted hover:text-ink flex items-center justify-center"
+            className="p-1.5 min-w-[38px] min-h-[38px] sm:min-w-[34px] sm:min-h-[34px] rounded-lg border border-line bg-canvas text-muted hover:text-ink flex items-center justify-center"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
           </button>
@@ -91,7 +91,7 @@ export function BeatmakerPadCard({
         style={PAD_TOUCH_STYLE}
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={handlePadDown}
-        className="w-full min-w-0 overflow-hidden py-3 sm:py-2.5 px-3 rounded border border-line-soft bg-canvas flex items-center justify-between gap-2 hover:border-[#F59E0B]/50 active:translate-y-0.5 transition-all select-none touch-none"
+        className="w-full min-w-0 overflow-hidden py-3 sm:py-2.5 px-3 rounded-lg border border-line-soft bg-canvas flex items-center justify-between gap-2 hover:border-amber-mid active:translate-y-0.5 transition-all select-none touch-none"
       >
         <div className="flex items-center gap-2 min-w-0">
           <SwitchGlyph sw={sw} size={26} detailed />
@@ -109,7 +109,7 @@ export function BeatmakerPadCard({
           aria-label={`Mod flavor for Pad ${pad.slot}`}
           value={pad.flavorId}
           onChange={(e) => onChangeFlavor(e.target.value)}
-          className="w-full max-w-full min-w-0 px-2 h-9 sm:h-8 text-base sm:text-[11px] rounded border border-line bg-canvas text-ink focus:outline-none focus:border-[#F59E0B] truncate"
+          className="w-full max-w-full min-w-0 px-2 h-9 sm:h-8 text-base sm:text-[11px] rounded-lg border border-line bg-canvas text-ink focus:outline-none focus:border-amber-accent truncate"
         >
           {BEATMAKER_FLAVORS.map((fl) => (
             <option key={fl.id} value={fl.id}>
@@ -122,7 +122,7 @@ export function BeatmakerPadCard({
           aria-label={`Key role for Pad ${pad.slot}`}
           value={pad.keyRole}
           onChange={(e) => onChangeRole(e.target.value as KeyRole)}
-          className="w-full max-w-full min-w-0 px-2 h-9 sm:h-8 text-base sm:text-[11px] rounded border border-line bg-canvas text-ink focus:outline-none focus:border-[#F59E0B] truncate"
+          className="w-full max-w-full min-w-0 px-2 h-9 sm:h-8 text-base sm:text-[11px] rounded-lg border border-line bg-canvas text-ink focus:outline-none focus:border-amber-accent truncate"
         >
           <option value="alpha">1u Alpha Key</option>
           <option value="modifier">2u Modifier</option>

@@ -31,7 +31,7 @@ export function CompareBlindTestPanel({
   const gridCols = entries.length >= 3 ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1 md:grid-cols-2';
 
   return (
-    <section className="bg-surface border border-[#06B6D4]/40 rounded-lg p-4 sm:p-6 space-y-5">
+    <section className="bg-surface border border-amber-mid rounded-xl p-4 sm:p-6 space-y-5 studio-card">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line">
         <div>
           <h3 className="text-base font-bold text-ink">Blind Acoustic Ear Test ({entries.length} Samples)</h3>
@@ -41,7 +41,7 @@ export function CompareBlindTestPanel({
         </div>
         <button
           type="button" onClick={onStartNewRound}
-          className="px-3 py-1.5 text-xs font-medium rounded border border-line-strong bg-canvas text-ink-3 hover:border-[#06B6D4] flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto"
+          className="px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto transition-colors"
         >
           <Shuffle className="w-3.5 h-3.5" /> Shuffle New Round
         </button>
@@ -54,8 +54,8 @@ export function CompareBlindTestPanel({
           return (
             <div
               key={entry.uid}
-              className={`p-4 sm:p-5 rounded-lg bg-canvas border space-y-4 transition-colors ${
-                pickedThis ? 'border-[#F59E0B]' : 'border-line'
+              className={`p-4 sm:p-5 rounded-xl bg-canvas border space-y-4 transition-colors ${
+                pickedThis ? 'border-amber-accent' : 'border-line'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -66,20 +66,20 @@ export function CompareBlindTestPanel({
               </div>
 
               {blindPick ? (
-                <div className="flex items-start gap-3 p-3 rounded bg-surface border border-line">
+                <div className="flex items-start gap-3 p-3 rounded-lg bg-surface border border-line">
                   <SwitchGlyph sw={entry.sw} size={38} />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-bold text-ink leading-snug break-words">{entry.sw.name}</div>
                     <div className="text-xs text-muted capitalize leading-snug mt-0.5">
                       {entry.sw.type} · {entry.sw.soundProfile} · {entry.sw.bottomOutForce}gf
                     </div>
-                    <div className="text-[11px] font-mono text-cyan-accent leading-snug mt-0.5 break-words">
+                    <div className="text-[11px] font-mono text-amber-tint leading-snug mt-0.5 break-words">
                       {entry.prov?.providerName || 'DSP'} · {entry.modSummary}
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="p-4 rounded bg-surface border border-line-soft text-xs text-subtle font-mono text-center">
+                <div className="p-4 rounded-lg bg-surface border border-line-soft text-xs text-subtle font-mono text-center">
                   Identity, source &amp; mods hidden until you vote
                 </div>
               )}
@@ -87,21 +87,21 @@ export function CompareBlindTestPanel({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button" onClick={() => onAudition(entry.sw, entry.prov?.providerId, entry.mods)}
-                  className="flex-1 py-2.5 sm:py-2 px-3 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded bg-panel border border-line-strong text-ink hover:border-[#F59E0B] flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 sm:py-2 px-3 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-panel border border-line-strong text-ink hover:border-amber-mid flex items-center justify-center gap-1.5"
                 >
                   <Play className="w-3 h-3" fill="currentColor" /> Play {entry.mysteryLabel}
                 </button>
                 {onTypingBurst && (
                   <button
                     type="button" onClick={() => onTypingBurst(entry.sw, entry.prov?.providerId, entry.mods)}
-                    className="flex-1 py-2.5 sm:py-2 px-3 min-h-[40px] sm:min-h-0 text-xs font-medium rounded bg-panel border border-line-strong text-ink-3 hover:border-[#06B6D4] flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2.5 sm:py-2 px-3 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg bg-panel border border-line-strong text-ink-3 hover:border-amber-mid flex items-center justify-center gap-1.5"
                   >
                     <AudioLines className="w-3.5 h-3.5" /> Burst {entry.mysteryLabel}
                   </button>
                 )}
                 <button
                   type="button" disabled={Boolean(blindPick)} onClick={() => onPick(entry.uid)}
-                  className="w-full py-2.5 sm:py-2 px-3 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded bg-[#F59E0B] text-[#0B0D10] hover:bg-[#FBBF24] disabled:opacity-45"
+                  className="w-full py-2.5 sm:py-2 px-3 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover disabled:opacity-45 transition-colors"
                 >
                   {pickedThis ? `You Picked ${entry.mysteryLabel}` : `Vote ${entry.mysteryLabel} Sounds Better`}
                 </button>

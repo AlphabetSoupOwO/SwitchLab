@@ -24,7 +24,7 @@ export function BaselineDeltaStrip({
   const ref = getBaselineRef(baselineId);
 
   return (
-    <div className={`rounded-md bg-canvas border border-line ${compact ? 'px-3 py-2.5' : 'p-3'} space-y-2.5 text-xs`}>
+    <div className={`rounded-xl bg-canvas border border-line ${compact ? 'px-3 py-2.5' : 'p-3'} space-y-2.5 text-xs`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <label htmlFor={`baseline-sel-${sw.id}`} className="text-muted shrink-0">
@@ -34,7 +34,7 @@ export function BaselineDeltaStrip({
             id={`baseline-sel-${sw.id}`}
             value={baselineId}
             onChange={(e) => onChangeBaseline(e.target.value as BaselineId)}
-            className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1 text-base sm:text-xs bg-surface border border-line-strong rounded text-ink focus:outline-none focus:border-[#06B6D4]"
+            className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1 text-base sm:text-xs bg-surface border border-line-strong rounded-lg text-ink focus:outline-none focus:border-amber-accent"
           >
             <option value="none">None selected</option>
             {FAMILIAR_BASELINES.map((b) => (
@@ -49,7 +49,7 @@ export function BaselineDeltaStrip({
           <button
             type="button"
             onClick={() => acousticEngine.playAuditionCycle(ref.audioProfile, { ...DEFAULT_MOD_RACK, bypassed: true })}
-            className="px-2.5 py-1.5 sm:py-1 text-[11px] font-medium rounded border border-line-strong bg-surface text-cyan-tint hover:border-[#06B6D4] flex items-center justify-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
+            className="px-2.5 py-1.5 sm:py-1 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center justify-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
           >
             <Volume2 className="w-3 h-3" />
             Hear {ref.shortName}
@@ -65,7 +65,7 @@ export function BaselineDeltaStrip({
           </div>
           <div className="min-w-0">
             <span className="block text-[10px] uppercase tracking-wider text-subtle">Sound Pitch</span>
-            <span className="text-cyan-accent leading-snug">{delta.pitchDelta}</span>
+            <span className="text-amber-tint leading-snug">{delta.pitchDelta}</span>
           </div>
           <div className="min-w-0">
             <span className="block text-[10px] uppercase tracking-wider text-subtle">Volume</span>

@@ -3,7 +3,7 @@ import path from 'path';
 import { generateForceCurve, INITIAL_SWITCHES } from '../src/data/switches.ts';
 import type { ForceCurvePoint, ProviderSample, ScrapeSourceSummary, SwitchDerivedRatings, SwitchProfile } from '../src/types/switch.ts';
 import { buildAutonomousDescription, computeDerivedRatings } from '../src/utils/switchProfiler.ts';
-import { mergeScrapedMetadata } from './metadataHelpers.ts';
+import { mergeScrapedSwitchProfiles } from './catalogMergeHelpers.ts';
 import { scrapeSources } from './sourceDefinitions.ts';
 export { scrapeSources } from './sourceDefinitions.ts';
 
@@ -81,26 +81,7 @@ export function upsertScrapedSwitch(
     switchCatalog.set(incoming.id, enrichSwitchProfile(incoming, options));
     return;
   }
-  const mergedProviders: ProviderSample[] = [...existing.providers];
-  for (const prov of incoming.providers) {
-    const idx = mergedProviders.findIndex((p) => p.providerId === prov.providerId);
-    if (idx >= 0) {
-      mergedProviders[idx] = { ...mergedProviders[idx], ...prov, audioUrl: prov.audioUrl || mergedProviders[idx].audioUrl, upAudioUrl: prov.upAudioUrl || mergedProviders[idx].upAudioUrl };
-    } else {
-      mergedProviders.push(prov);
-    }
-  }
-  const merged: SwitchProfile = {
-    ...existing,
-    providers: mergedProviders,
-    communityScore: incoming.communityScore ?? existing.communityScore,
-    audioAnalyzed: existing.audioAnalyzed || incoming.audioAnalyzed,
-    acousticSignature: incoming.audioAnalyzed ? incoming.acousticSignature : existing.acousticSignature,
-    acousticTelemetry: incoming.acousticTelemetry ?? existing.acousticTelemetry,
-    soundProfile: incoming.audioAnalyzed ? incoming.soundProfile : existing.soundProfile,
-    forceCurve: incoming.forceCurve.length > 5 && existing.sourceOrigin !== 'curated' ? incoming.forceCurve : existing.forceCurve,
-    scrapedMetadata: mergeScrapedMetadata(existing.scrapedMetadata, incoming.scrapedMetadata),
-  };
+  const merged = mergeScrapedSwitchProfiles(existing, incoming);
   switchCatalog.set(incoming.id, enrichSwitchProfile(merged, options));
 }
 

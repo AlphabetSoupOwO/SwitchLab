@@ -31,12 +31,12 @@ export function ModulatorPresetSaver({
           value={presetName}
           onChange={(e) => setPresetName(e.target.value)}
           placeholder="Save custom mod preset..."
-          className="flex-1 min-w-0 px-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded text-ink placeholder:text-subtle focus:outline-none focus:border-[#F59E0B]"
+          className="flex-1 min-w-0 px-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded-lg text-ink placeholder:text-subtle focus:outline-none focus:border-amber-accent"
         />
         <button
           type="submit"
           disabled={!presetName.trim()}
-          className="px-3 py-2 sm:py-1.5 text-xs font-medium rounded bg-panel border border-line-strong text-ink hover:border-[#F59E0B]/60 disabled:opacity-40 flex items-center gap-1 shrink-0"
+          className="px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-amber-soft border border-amber-mid text-amber-tint hover:opacity-90 disabled:opacity-40 flex items-center gap-1 shrink-0 transition-colors"
         >
           <Save className="w-3.5 h-3.5" />
           Save
@@ -46,7 +46,7 @@ export function ModulatorPresetSaver({
       {savedPresets.length > 0 && (
         <div className="space-y-1 max-h-28 overflow-y-auto studio-scroll">
           {savedPresets.map((preset) => (
-            <div key={preset.id} className="flex items-center justify-between gap-2 px-2.5 py-1.5 sm:py-1 rounded bg-canvas border border-line-soft text-xs">
+            <div key={preset.id} className="flex items-center justify-between gap-2 px-2.5 py-1.5 sm:py-1 rounded-lg bg-canvas border border-line-soft text-xs">
               <button type="button" onClick={() => onLoadPreset({ ...preset.mods })} className="text-left text-ink-3 hover:text-amber-accent truncate flex-1 py-0.5">
                 {preset.name}
               </button>

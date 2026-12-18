@@ -39,6 +39,7 @@ export interface CompareSlotConfig {
   switchId: string;
   providerId: string;
   modsOverride: ModRackState | null;
+  vacant?: boolean;
 }
 
 export interface CompareState {
@@ -47,6 +48,7 @@ export interface CompareState {
   providerAId: string;
   providerBId: string;
   lockSameProvider: boolean;
+  rejectDspFallback?: boolean;
   slots?: CompareSlotConfig[];
 }
 

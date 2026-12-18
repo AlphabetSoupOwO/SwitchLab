@@ -2,7 +2,7 @@ import { analyzeSwitchAudioBuffer } from '../audio/audioBufferAnalyzer';
 import { generateForceCurve } from '../data/switchHelpers';
 import type { SwitchProfile } from '../types/switch';
 import { inferAcousticSignature, inferEstimatedPrice, inferHardwareSpecs, inferMountPins, inferSoundProfile, inferSpringSpec, inferSwitchType, pickVisualColors } from '../../server/inference';
-import { hasValidAudioMagicBytes, readResponseBytesWithLimit, toCdnUrl } from './cdnUrl';
+import { hasValidAudioMagicBytes, isSafeManifestAudioPath, readResponseBytesWithLimit, toCdnUrl } from './cdnUrl';
 import { buildAutonomousDescription, computeDerivedRatings } from './switchProfiler';
 
 const ALLOWED_HOSTS = new Set(['cdn.jsdelivr.net', 'github.com', 'data.jsdelivr.net', 'switchesdb.com', 'objects.githubusercontent.com']);
@@ -102,14 +102,14 @@ export async function importSoundPackClient(manifestUrlRaw: string, customNameRa
       }
     }
   }
-  if (!sampleFileName || sampleFileName.startsWith('//') || sampleFileName.includes('\\') || !AUDIO_EXT_RE.test(sampleFileName)) {
+  if (!sampleFileName || !AUDIO_EXT_RE.test(sampleFileName)) {
     throw new Error('No valid .wav, .mp3, .ogg, or .flac audio entry found in manifest.');
   }
 
   const resolvedAudioUrl = toCdnUrl(new URL(sampleFileName, parsedUrl).toString());
   const audioParsed = assertSafeHttpsUrl(resolvedAudioUrl);
-  if (!AUDIO_EXT_RE.test(audioParsed.pathname)) {
-    throw new Error('Resolved audio path must use a supported audio extension.');
+  if (!isSafeManifestAudioPath(sampleFileName, parsedUrl, audioParsed)) {
+    throw new Error('Resolved audio path must stay within the sound-pack repository.');
   }
 
   const type = inferSwitchType('', packTitle);

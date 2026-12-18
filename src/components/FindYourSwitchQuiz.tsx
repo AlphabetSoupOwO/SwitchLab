@@ -92,7 +92,7 @@ export function FindYourSwitchQuiz({
 
   return (
     <div className="space-y-6 min-w-0">
-      <section className="bg-surface border border-line rounded-lg p-4 sm:p-6 min-w-0">
+      <section className="bg-surface border border-line rounded-xl studio-card p-4 sm:p-6 min-w-0">
         <div className="flex flex-col @2xl/workspace:flex-row @2xl/workspace:items-center justify-between gap-4 pb-4 border-b border-line min-w-0">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
             <Compass className="w-5 h-5 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
@@ -107,7 +107,7 @@ export function FindYourSwitchQuiz({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full @2xl/workspace:w-auto min-w-0 max-w-full">
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-md bg-canvas border border-line w-full sm:w-auto max-w-full">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl bg-canvas border border-line w-full sm:w-auto max-w-full">
               {QUIZ_TABS.map((tab) => {
                 const Icon = tab.icon;
                 const active = quizMode === tab.id;
@@ -115,8 +115,8 @@ export function FindYourSwitchQuiz({
                   <button
                     key={tab.id} type="button"
                     onClick={() => { acousticEngine.stopActiveSequences(); setQuizMode(tab.id); }}
-                    className={`flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                      active ? 'bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10]' : 'text-muted hover:text-ink'
+                    className={`flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                      active ? 'bg-cta text-cta-ink shadow-xs' : 'text-muted hover:text-ink'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -127,12 +127,12 @@ export function FindYourSwitchQuiz({
             </div>
 
             {quizMode === 'finder' && stage === 'questions' && (
-              <button type="button" onClick={() => setStage('switch-pick')} className="px-3 py-2 sm:py-1.5 text-xs font-medium rounded border border-line-strong text-muted hover:text-ink whitespace-nowrap">
+              <button type="button" onClick={() => setStage('switch-pick')} className="px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 whitespace-nowrap">
                 Skip to Matches
               </button>
             )}
             {quizMode === 'finder' && (
-              <button type="button" onClick={handleRestart} className="px-3 py-2 sm:py-1.5 text-xs font-medium rounded border border-line-strong text-ink-3 hover:border-amber-accent flex items-center gap-1.5 whitespace-nowrap">
+              <button type="button" onClick={handleRestart} className="px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg border border-line-strong text-ink-3 hover:border-amber-mid hover:text-ink flex items-center gap-1.5 whitespace-nowrap">
                 <RotateCcw className="w-3.5 h-3.5" /> Restart
               </button>
             )}

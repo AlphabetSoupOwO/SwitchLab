@@ -1,5 +1,10 @@
 import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../data/switches';
 import type { CompareSlotConfig, CompareState, ModRackState, ProviderSample, SwitchProfile } from '../types/switch';
+import {
+  alignSlotsToSameSource, pickBestNonDspProviderId, resolveSameSourceHierarchy, type SameSourceResolution,
+} from './compareSourceHierarchy';
+
+export type { SameSourceResolution };
 
 export const SLOT_LABELS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 export const SLOT_COLORS = ['#F59E0B', '#06B6D4', '#10B981', '#A855F7', '#F43F5E', '#3B82F6'] as const;
@@ -43,15 +48,27 @@ export function normalizeCompareSlots(compare: CompareState, switches: SwitchPro
   const base: CompareSlotConfig[] = compare.slots && compare.slots.length >= 2
     ? compare.slots.slice(0, MAX_COMPARE_SLOTS)
     : [
-        { uid: 'slot-a', switchId: compare.slotAId || fallbackA, providerId: compare.providerAId || '', modsOverride: null },
-        { uid: 'slot-b', switchId: compare.slotBId || fallbackB, providerId: compare.providerBId || '', modsOverride: null },
+        { uid: 'slot-a', switchId: compare.slotAId || fallbackA, providerId: compare.providerAId || '', modsOverride: null, vacant: true },
+        { uid: 'slot-b', switchId: compare.slotBId || fallbackB, providerId: compare.providerBId || '', modsOverride: null, vacant: true },
       ];
-  return base.map((slot, idx) => ({
-    uid: slot.uid || `slot-${idx}`,
-    switchId: slot.switchId || (idx === 0 ? fallbackA : fallbackB),
-    providerId: slot.providerId || '',
-    modsOverride: slot.modsOverride ? { ...DEFAULT_MOD_RACK, ...slot.modsOverride } : null,
-  }));
+  const usedIds = new Set(base.filter((s) => !s.vacant && s.switchId).map((s) => s.switchId));
+  return base.map((slot, idx) => {
+    let switchId = slot.switchId || (idx === 0 ? fallbackA : fallbackB);
+    if (slot.vacant && usedIds.has(switchId)) {
+      const alt = switches.find((sw) => !usedIds.has(sw.id));
+      if (alt) {
+        switchId = alt.id;
+        usedIds.add(alt.id);
+      }
+    }
+    return {
+      uid: slot.uid || `slot-${idx}`,
+      switchId,
+      providerId: slot.providerId || '',
+      modsOverride: slot.modsOverride ? { ...DEFAULT_MOD_RACK, ...slot.modsOverride } : null,
+      ...(slot.vacant ? { vacant: true } : {}),
+    };
+  });
 }
 
 export function syncCompareWithSlots(compare: CompareState, nextSlots: CompareSlotConfig[], overrides?: Partial<CompareState>): CompareState {
@@ -67,6 +84,67 @@ export function syncCompareWithSlots(compare: CompareState, nextSlots: CompareSl
     slotBId: second?.switchId || compare.slotBId,
     providerBId: second?.providerId || compare.providerBId,
   };
+}
+
+export function syncCompareAligned(
+  compare: CompareState,
+  nextSlots: CompareSlotConfig[],
+  switches: SwitchProfile[],
+  overrides?: Partial<CompareState>
+): CompareState {
+  const aligned = alignSlotsToSameSource(compare, nextSlots, switches, overrides);
+  return syncCompareWithSlots(compare, aligned, overrides);
+}
+
+export function getCompareSlotLabelMap(compare: CompareState, switches: SwitchProfile[]): Map<string, string> {
+  const slots = normalizeCompareSlots(compare, switches);
+  const map = new Map<string, string>();
+  slots.forEach((slot, idx) => {
+    if (!slot.vacant && slot.switchId && !map.has(slot.switchId)) {
+      map.set(slot.switchId, SLOT_LABELS[idx] || String(idx + 1));
+    }
+  });
+  return map;
+}
+
+export function toggleCompareSwitch(compare: CompareState, switchId: string, switches: SwitchProfile[]): CompareState {
+  const slots = normalizeCompareSlots(compare, switches);
+  const existingIdx = slots.findIndex((s) => !s.vacant && s.switchId === switchId);
+
+  if (existingIdx !== -1) {
+    const remaining = slots.filter((_, idx) => idx !== existingIdx);
+    const occupied = remaining.filter((s) => !s.vacant);
+    const vacantPool = remaining.filter((s) => s.vacant);
+    const usedIds = new Set(occupied.map((s) => s.switchId));
+    const fallbackId = switches.find((sw) => !usedIds.has(sw.id))?.id || switches[0]?.id || '';
+    const nextSlots: CompareSlotConfig[] = [...occupied, ...vacantPool];
+    while (nextSlots.length < Math.max(2, slots.length)) {
+      nextSlots.push({
+        uid: createSlotUid(),
+        switchId: fallbackId,
+        providerId: '',
+        modsOverride: null,
+        vacant: true,
+      });
+    }
+    return syncCompareAligned(compare, nextSlots, switches);
+  }
+
+  const vacantIdx = slots.findIndex((s) => Boolean(s.vacant));
+  if (vacantIdx !== -1) {
+    const nextSlots = slots.map((slot, idx) => (
+      idx === vacantIdx
+        ? { uid: slot.uid, switchId, providerId: '', modsOverride: null }
+        : slot
+    ));
+    return syncCompareAligned(compare, nextSlots, switches);
+  }
+
+  const nextSlots: CompareSlotConfig[] = [
+    ...slots.slice(1),
+    { uid: createSlotUid(), switchId, providerId: '', modsOverride: null },
+  ];
+  return syncCompareAligned(compare, nextSlots, switches);
 }
 
 export function describeSlotMods(modsOverride: ModRackState | null, globalMods: ModRackState): string {
@@ -100,18 +178,41 @@ export function resolveCompareSlots(
   switches: SwitchProfile[],
   globalMods: ModRackState,
   lockSameProvider: boolean,
-  allowPerSlotOverrides: boolean
-): ResolvedCompareSlot[] {
-  const swA = switches.find((s) => s.id === rawSlots[0]?.switchId) || switches[0];
-  const provA = swA.providers.find((p) => p.providerId === rawSlots[0]?.providerId) || swA.providers[0];
-  const targetProviderId = provA?.providerId || '';
+  allowPerSlotOverrides: boolean,
+  rejectDspFallback = false
+): { slots: ResolvedCompareSlot[]; sourcePlan: SameSourceResolution | null } {
+  const slotSwitches = rawSlots.map((slot) => switches.find((s) => s.id === slot.switchId) || switches[0]);
+  const sourcePlan = lockSameProvider ? resolveSameSourceHierarchy(slotSwitches, rejectDspFallback) : null;
 
-  return rawSlots.map((slot, idx) => {
-    const sw = switches.find((s) => s.id === slot.switchId) || switches[0];
-    const shouldLockProvider = idx > 0 && lockSameProvider;
-    const effectiveProvider = shouldLockProvider
-      ? sw.providers.find((p) => p.providerId === targetProviderId) || sw.providers[0]
-      : sw.providers.find((p) => p.providerId === slot.providerId) || sw.providers[0];
+  const manualCommonId = (() => {
+    if (!lockSameProvider || !sourcePlan || sourcePlan.mode !== 'common-scraped') return '';
+    const requested = rawSlots[0]?.providerId || '';
+    if (!requested || requested === 'switchlab-dsp') return '';
+    return slotSwitches.every((sw) => sw.providers.some((p) => p.providerId === requested)) ? requested : '';
+  })();
+
+  const lockedProviderId = sourcePlan
+    ? (sourcePlan.mode === 'common-scraped'
+        ? (manualCommonId || sourcePlan.providerId)
+        : sourcePlan.mode === 'dsp-fallback'
+          ? sourcePlan.providerId
+          : '')
+    : '';
+
+  const slots: ResolvedCompareSlot[] = rawSlots.map((slot, idx) => {
+    const sw = slotSwitches[idx];
+    let effectiveProvider: ProviderSample | undefined;
+    if (lockSameProvider && sourcePlan) {
+      if (lockedProviderId) {
+        effectiveProvider = sw.providers.find((p) => p.providerId === lockedProviderId) || sw.providers[0];
+      } else {
+        const currentOk = slot.providerId && slot.providerId !== 'switchlab-dsp' && sw.providers.some((p) => p.providerId === slot.providerId);
+        const nonDspId = currentOk ? slot.providerId : pickBestNonDspProviderId(sw);
+        effectiveProvider = sw.providers.find((p) => p.providerId === nonDspId) || sw.providers[0];
+      }
+    } else {
+      effectiveProvider = sw.providers.find((p) => p.providerId === slot.providerId) || sw.providers[0];
+    }
     const modsOverride = allowPerSlotOverrides ? slot.modsOverride : null;
     const effectiveMods = modsOverride || globalMods;
     return {
@@ -125,7 +226,14 @@ export function resolveCompareSlots(
       effectiveMods,
       modsOverride,
       modSummary: describeSlotMods(modsOverride, globalMods),
-      isSameSourceAsA: Boolean(provA && effectiveProvider && provA.providerId === effectiveProvider.providerId),
+      isSameSourceAsA: false,
     };
   });
+
+  const provAId = slots[0]?.effectiveProvider?.providerId || '';
+  for (const s of slots) {
+    s.isSameSourceAsA = Boolean(provAId && s.effectiveProvider && provAId === s.effectiveProvider.providerId);
+  }
+
+  return { slots, sourcePlan };
 }

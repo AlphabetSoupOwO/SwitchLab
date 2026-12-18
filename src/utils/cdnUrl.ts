@@ -52,7 +52,7 @@ export function toCdnUrl(url: string): string {
 export function buildJsDelivrFileUrl(ownerRepo: string, branch: string, filePath: string): string {
   const encodedPath = filePath
     .split('/')
-    .filter(Boolean)
+    .filter((seg) => Boolean(seg) && seg !== '.' && seg !== '..')
     .map((seg) => encodeURIComponent(seg))
     .join('/');
   return `https://cdn.jsdelivr.net/gh/${ownerRepo}@${branch}/${encodedPath}`;
@@ -73,7 +73,7 @@ export function unwrapProxyToCdnUrl(url: string): string {
 }
 
 export function safeExternalHttpUrl(url: string): string | undefined {
-  if (!url) return undefined;
+  if (!url || url.length > 2048 || /[\u0000-\u001f\u007f]/.test(url)) return undefined;
   try {
     const parsed = new URL(url.trim());
     if (parsed.username || parsed.password) return undefined;
@@ -83,8 +83,31 @@ export function safeExternalHttpUrl(url: string): string | undefined {
   }
 }
 
+export function isSafeManifestAudioPath(sampleFileName: string, manifestUrl: URL, resolvedAudioUrl: URL): boolean {
+  if (
+    !sampleFileName ||
+    sampleFileName.length > 200 ||
+    sampleFileName.startsWith('//') ||
+    sampleFileName.startsWith('/') ||
+    sampleFileName.includes('\\') ||
+    sampleFileName.includes('://') ||
+    /[?#\u0000-\u001f\u007f]/.test(sampleFileName) ||
+    /(?:^|\/)\.\.(?:\/|$)/.test(sampleFileName)
+  ) {
+    return false;
+  }
+  if (resolvedAudioUrl.origin !== manifestUrl.origin) return false;
+  if (manifestUrl.hostname === 'cdn.jsdelivr.net') {
+    const manifestPrefix = manifestUrl.pathname.split('/').slice(0, 4).join('/');
+    if (!manifestPrefix.startsWith('/gh/') || !resolvedAudioUrl.pathname.startsWith(`${manifestPrefix}/`)) {
+      return false;
+    }
+  }
+  return AUDIO_EXT_RE.test(resolvedAudioUrl.pathname);
+}
+
 export function isAllowedCdnAudioUrl(rawUrl: string): boolean {
-  if (!rawUrl) return false;
+  if (!rawUrl || rawUrl.length > 2048) return false;
   if (rawUrl.startsWith('/api/audio-proxy?')) {
     const unwrapped = unwrapProxyToCdnUrl(rawUrl);
     if (unwrapped === rawUrl) return false;

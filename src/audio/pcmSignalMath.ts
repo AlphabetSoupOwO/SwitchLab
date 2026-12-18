@@ -97,14 +97,56 @@ export function analyzePcmDetailed(
   }
   const decayMs = Math.max(18, Math.min(92, Math.round((decaySamples / sampleRate) * 1000)));
 
+  const upperFriction = bandPeakAndEnergy(mags, binHz, 2400, 8200);
+  let logSum = 0, arithSum = 0, fricBins = 0;
+  const fLo = Math.max(1, Math.floor(2400 / binHz));
+  const fHi = Math.min(mags.length - 1, Math.ceil(8200 / binHz));
+  for (let b = fLo; b <= fHi; b++) {
+    const m = Math.max(1e-6, mags[b]);
+    logSum += Math.log(m);
+    arithSum += m;
+    fricBins++;
+  }
+  const upperFlatness = fricBins > 0 ? Math.min(1, Math.exp(logSum / fricBins) / (arithSum / fricBins + 1e-9)) : 0.2;
+  const frictionRatio = upperFriction.energy / totalE;
+  const scratchFactor = Number(
+    Math.max(0.05, Math.min(0.45, type === 'silent' ? 0.07 : upperFlatness * 0.28 + Math.min(0.35, frictionRatio) * 0.24)).toFixed(2)
+  );
+
+  // Measure spring ring as narrowband tonal prominence inside 1500-4500 Hz during post-impact decay tail (16-75ms)
+  let pingFactor = 0.08;
+  const tailStart = peakIdx + Math.round(sampleRate * 0.016);
+  const tailFft = 1024;
+  if (tailStart + 256 < samples.length) {
+    const tailFrame = new Float32Array(tailFft);
+    for (let i = 0; i < tailFft && tailStart + i < samples.length; i++) {
+      tailFrame[i] = samples[tailStart + i] / peakAmp;
+    }
+    const tailMags = fftMagnitudes(tailFrame);
+    const tailBinHz = sampleRate / tailFft;
+    const pLo = Math.max(1, Math.floor(1500 / tailBinHz));
+    const pHi = Math.min(tailMags.length - 1, Math.ceil(4500 / tailBinHz));
+    let tailPeak = 0, tailSum = 0, tailBins = 0;
+    for (let b = pLo; b <= pHi; b++) {
+      tailPeak = Math.max(tailPeak, tailMags[b]);
+      tailSum += tailMags[b];
+      tailBins++;
+    }
+    const tailMean = tailBins > 0 ? tailSum / tailBins : 0;
+    const prominence = tailMean > 1e-5 ? tailPeak / tailMean : 1;
+    const tailRmsRatio = tailSum / Math.max(1, tailBins);
+    const rawPing = Math.max(0, (prominence - 2.1) * 0.055) + Math.min(0.22, tailRmsRatio * 0.28);
+    pingFactor = Number(Math.max(0.05, Math.min(0.48, type === 'silent' ? 0.06 : rawPing)).toFixed(2));
+  }
+
   const signature: AcousticSignature = {
     fundamentalHz: Math.max(95, Math.min(410, low.peakHz)),
     clickHz: Math.max(1200, Math.min(6200, high.peakHz)),
     bottomOutHz: Math.max(260, Math.min(1550, mid.peakHz)),
     topOutHz: Math.max(600, Math.min(4400, upper.centroidHz)),
     decayMs,
-    scratchFactor: Number(Math.max(0.06, Math.min(0.45, type === 'silent' ? 0.08 : (mid.energy / totalE) * 0.35)).toFixed(2)),
-    pingFactor: Number(Math.max(0.05, Math.min(0.48, (high.energy / totalE) * 0.65)).toFixed(2)),
+    scratchFactor,
+    pingFactor,
     clickPresence: Number(Math.max(0.06, Math.min(0.95, Math.sqrt(high.energy / totalE) * 1.35)).toFixed(2)),
     thockBias: Number(Math.max(0.18, Math.min(0.95, (low.energy / (low.energy + mid.energy + high.energy * 0.6)) * 1.15)).toFixed(2)),
   };

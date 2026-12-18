@@ -11,7 +11,7 @@ export function CostTierBadge({ cost, prefix, showLabel = true, title }: CostTie
   return (
     <span
       title={title || `${cost.symbols} (${cost.label} cost tier)`}
-      className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums leading-none"
+      className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums leading-none whitespace-nowrap shrink-0"
     >
       {prefix && <span className="font-sans text-muted">{prefix}</span>}
       <span className={`font-bold tracking-tight ${cost.textClass}`}>{cost.symbols}</span>

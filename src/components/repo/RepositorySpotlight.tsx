@@ -29,8 +29,7 @@ interface RepositorySpotlightProps {
   baselineId: BaselineId;
   complexity: ComplexityLevel;
   isFavorite: boolean;
-  isCompareA: boolean;
-  isCompareB: boolean;
+  compareSlotMap: Map<string, string>;
   showTechDetails: boolean;
   activeSurprise?: SurpriseModRecipe | null;
   showCostPredictor?: boolean;
@@ -43,8 +42,7 @@ interface RepositorySpotlightProps {
   onAudition: (sw: SwitchProfile, providerId?: string) => void;
   onTypingBurst?: (sw: SwitchProfile, providerId?: string) => void;
   onToggleFavorite: (id: string) => void;
-  onAssignCompareA: (id: string) => void;
-  onAssignCompareB: (id: string) => void;
+  onToggleCompare: (id: string) => void;
   onSurpriseMe?: () => void;
   onSaveSurprisePreset?: (recipe: SurpriseModRecipe) => void;
   onDismissSurprise?: () => void;
@@ -52,7 +50,8 @@ interface RepositorySpotlightProps {
 }
 
 export function RepositorySpotlight(props: RepositorySpotlightProps) {
-  const { allSwitches, activeSwitch, activeProvider, mods, baselineId, complexity, isFavorite, isCompareA, isCompareB, showTechDetails, activeSurprise, showCostPredictor = false } = props;
+  const { allSwitches, activeSwitch, activeProvider, mods, baselineId, complexity, isFavorite, compareSlotMap, showTechDetails, activeSurprise, showCostPredictor = false } = props;
+  const compareSlotLabel = compareSlotMap.get(activeSwitch.id) ?? null;
   const activeSummary = useMemo(() => getSwitchQuickSummary(activeSwitch), [activeSwitch]);
   const intel = useMemo(() => deriveSwitchIntelligence(activeSwitch), [activeSwitch]);
   const percentiles = useMemo(() => computeCatalogPercentiles(activeSwitch, allSwitches), [activeSwitch, allSwitches]);
@@ -69,10 +68,10 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
   }, [activeSwitch, activeProvider]);
 
   return (
-    <section className="bg-surface border border-line rounded-lg p-3.5 sm:p-5 space-y-4 studio-card">
+    <section className="bg-surface border border-line rounded-xl p-3.5 sm:p-5 space-y-4 studio-card">
       <div className="flex flex-col @3xl/workspace:flex-row @3xl/workspace:items-start justify-between gap-4 sm:gap-5 pb-4 border-b border-line">
         <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
-          <div className="p-2 sm:p-2.5 rounded-lg bg-canvas border border-line flex flex-col items-center gap-1 shrink-0">
+          <div className="p-2 sm:p-2.5 rounded-xl bg-canvas border border-line flex flex-col items-center gap-1 shrink-0">
             <SwitchGlyph sw={activeSwitch} size={56} detailed />
             <span className="font-mono text-[10px] text-subtle">{activeSwitch.mountPins}</span>
           </div>
@@ -82,14 +81,14 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
               <span className="capitalize">{activeSwitch.type}</span><span aria-hidden="true">·</span>
               <span className="capitalize text-amber-accent font-medium">{activeSwitch.soundProfile}</span><span aria-hidden="true">·</span>
               <span className="text-ink-3">{activeSummary.feelBadge}</span><span aria-hidden="true">·</span>
-              <span className="font-mono text-[11px] text-cyan-accent">{bestScraper.label}</span>
+              <span className="font-mono text-[11px] text-amber-tint">{bestScraper.label}</span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-ink leading-snug">{activeSwitch.name}</h2>
             <p className="text-xs sm:text-sm text-muted max-w-2xl leading-relaxed">{activeSummary.shortDesc}</p>
             <div className="space-y-0.5 pt-0.5 text-xs">
               <div className="text-muted leading-snug">{activeSummary.effortAnalogy} · {activeSummary.loudnessLabel}</div>
               {(complexity === 'pro' || complexity === 'advanced') && (
-                <div className="text-cyan-accent leading-snug font-mono text-[11px]">{ratings.basisNote}</div>
+                <div className="text-amber-accent leading-snug font-mono text-[11px]">{ratings.basisNote}</div>
               )}
             </div>
           </div>
@@ -97,29 +96,26 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
 
         <div className="flex flex-col gap-3 @3xl/workspace:w-[48%] shrink-0">
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center @3xl/workspace:justify-end gap-2">
-            <button type="button" onClick={() => props.onAudition(activeSwitch, activeProvider?.providerId)} className="col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-0 px-4 py-2 text-xs font-semibold rounded-md bg-[#B45309] dark:bg-[#F59E0B] text-[#FAF8F5] dark:text-[#0B0D10] hover:bg-[#9A4108] dark:hover:bg-[#FBBF24] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <button type="button" onClick={() => props.onAudition(activeSwitch, activeProvider?.providerId)} className="col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-0 px-4 py-2 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs">
               <Volume2 className="w-3.5 h-3.5" /> Audition Keystroke
             </button>
             {props.onSurpriseMe && (
-              <button type="button" onClick={props.onSurpriseMe} className="min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-semibold rounded-md border border-[#4338CA]/45 bg-indigo-soft text-indigo-accent hover:opacity-90 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <button type="button" onClick={props.onSurpriseMe} className="min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <Dices className="w-3.5 h-3.5" /> Surprise Me
               </button>
             )}
-            <button type="button" onClick={props.onToggleBypass} className={`min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap flex items-center justify-center ${mods.bypassed ? 'border-line-strong bg-canvas text-ink-3 hover:border-muted' : 'border-[#B45309]/50 dark:border-[#F59E0B]/55 bg-amber-soft text-amber-tint font-semibold'}`}>
+            <button type="button" onClick={props.onToggleBypass} className={`min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap flex items-center justify-center ${mods.bypassed ? 'border-line-strong bg-canvas text-ink-3 hover:border-muted' : 'border-amber-mid bg-amber-soft text-amber-tint font-semibold'}`}>
               {mods.bypassed ? 'Stock Sound' : 'Mods Active'}
             </button>
             {props.onTypingBurst && (
-              <button type="button" onClick={() => props.onTypingBurst!(activeSwitch, activeProvider?.providerId)} className={`min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-md border border-[#F59E0B]/50 bg-[#F59E0B]/10 text-amber-tint hover:bg-[#F59E0B]/20 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap`}>
+              <button type="button" onClick={() => props.onTypingBurst!(activeSwitch, activeProvider?.providerId)} className="min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-lg border border-amber-mid/70 bg-amber-soft/60 text-amber-tint hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <AudioLines className="w-3.5 h-3.5" /> Typing Burst
               </button>
             )}
-            <button type="button" onClick={() => props.onAssignCompareA(activeSwitch.id)} className={`min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap flex items-center justify-center ${isCompareA ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-amber-tint font-semibold' : 'border-line-strong bg-canvas text-ink-3 hover:border-muted'}`}>
-              {isCompareA ? 'Slot A Active' : 'Compare A'}
+            <button type="button" onClick={() => props.onToggleCompare(activeSwitch.id)} className={`min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap flex items-center justify-center ${compareSlotLabel ? 'border-amber-accent bg-amber-soft text-amber-tint font-semibold' : 'border-line-strong bg-canvas text-ink-3 hover:border-amber-mid'}`}>
+              {compareSlotLabel ? `Compare · Slot ${compareSlotLabel}` : 'Compare'}
             </button>
-            <button type="button" onClick={() => props.onAssignCompareB(activeSwitch.id)} className={`min-h-[40px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap flex items-center justify-center ${isCompareB ? 'border-[#06B6D4] bg-[#06B6D4]/15 text-cyan-tint font-semibold' : 'border-line-strong bg-canvas text-ink-3 hover:border-muted'}`}>
-              {isCompareB ? 'Slot B Active' : 'Compare B'}
-            </button>
-            <button type="button" aria-label="Toggle favorite switch" onClick={() => props.onToggleFavorite(activeSwitch.id)} className={`min-h-[40px] sm:min-h-0 p-2 rounded-md border transition-colors flex items-center justify-center gap-1.5 text-xs ${isFavorite ? 'border-[#F59E0B]/60 bg-[#F59E0B]/15 text-amber-accent' : 'border-line-strong bg-canvas text-muted hover:text-ink'}`}>
+            <button type="button" aria-label="Toggle favorite switch" onClick={() => props.onToggleFavorite(activeSwitch.id)} className={`min-h-[40px] sm:min-h-0 p-2 rounded-lg border transition-colors flex items-center justify-center gap-1.5 text-xs ${isFavorite ? 'border-amber-mid bg-amber-soft text-amber-accent' : 'border-line-strong bg-canvas text-muted hover:text-ink'}`}>
               <Star className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} />
               <span className="sm:hidden">{isFavorite ? 'Saved' : 'Save Switch'}</span>
             </button>
@@ -165,7 +161,7 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
           </div>
 
           <div className="flex justify-start sm:justify-end">
-            <button type="button" onClick={props.onToggleTechDetails} className="px-3 py-1.5 text-xs font-medium rounded border border-line-strong bg-canvas text-ink-3 hover:border-[#F59E0B] flex items-center gap-1.5 whitespace-nowrap">
+            <button type="button" onClick={props.onToggleTechDetails} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-line-strong bg-canvas text-ink-3 hover:border-amber-mid flex items-center gap-1.5 whitespace-nowrap">
               {showTechDetails ? 'Hide Specs, Force Curve & Providers' : 'Specs, Force Curve & Providers'}
               {showTechDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
@@ -176,8 +172,8 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
       {complexity !== 'simple' && showTechDetails && (
         <RepositoryTechMatrix
           activeSwitch={activeSwitch} activeProvider={activeProvider} similarSwitches={props.similarSwitches}
-          springSwapWeight={springWeight} onSelectProvider={props.onSelectProvider} onSelectSwitch={props.onSelectSwitch}
-          onAudition={props.onAudition} onAssignCompareB={props.onAssignCompareB} onOpenVisualGuide={props.onOpenVisualGuide}
+          springSwapWeight={springWeight} compareSlotMap={compareSlotMap} onSelectProvider={props.onSelectProvider} onSelectSwitch={props.onSelectSwitch}
+          onAudition={props.onAudition} onToggleCompare={props.onToggleCompare} onOpenVisualGuide={props.onOpenVisualGuide}
         />
       )}
 

@@ -1,5 +1,20 @@
-import { DEFAULT_MOD_RACK } from '../data/switches';
-import type { ModShowcaseOption, QuizAnswers, SwitchProfile } from '../types/switch';
+import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../data/switches';
+import type { ModRackState, ModShowcaseOption, QuizAnswers, SwitchProfile } from '../types/switch';
+
+export function getSuggestedModPair(sw: SwitchProfile, answers: QuizAnswers): { name?: string; mods?: Partial<ModRackState> } {
+  if (answers.modPreference === 'stock') return { name: 'Stock Reference', mods: BUILT_IN_MOD_PRESETS[0].mods };
+  if (answers.modPreference === 'light-tune') {
+    const plate = answers.boardContext === 'flex-gasket' ? 'polycarbonate' : answers.boardContext === 'rigid-top' ? 'pom' : 'fr4';
+    return {
+      name: 'Lightly Tuned Clean',
+      mods: { ...DEFAULT_MOD_RACK, lube205g0: sw.type === 'tactile' ? 45 : 65, tapeMod: 1, caseFoam: 60, plateMaterial: plate },
+    };
+  }
+  if (answers.soundGoal === 'marbly' || answers.soundGoal === 'creamy') return { name: BUILT_IN_MOD_PRESETS[1].name, mods: BUILT_IN_MOD_PRESETS[1].mods };
+  if (answers.soundGoal === 'thock') return { name: BUILT_IN_MOD_PRESETS[2].name, mods: BUILT_IN_MOD_PRESETS[2].mods };
+  if (answers.soundGoal === 'clack' || answers.soundGoal === 'crisp') return { name: BUILT_IN_MOD_PRESETS[3].name, mods: BUILT_IN_MOD_PRESETS[3].mods };
+  return {};
+}
 
 export function buildSwitchModShowcases(sw: SwitchProfile, answers: QuizAnswers): ModShowcaseOption[] {
   const isTactile = sw.type === 'tactile';

@@ -6,6 +6,8 @@ import { buildJsDelivrFileUrl } from '../src/utils/cdnUrl.ts';
 import { fetchRepoTree, fetchTextSafe, sanitizeText, slugifyId } from './security.ts';
 
 function parseCsvRows(csvText: string): string[][] {
+  const MAX_CSV_ROWS = 25_000;
+  const MAX_CSV_COLS = 50;
   const rows: string[][] = [];
   let row: string[] = [];
   let cur = '';
@@ -15,20 +17,21 @@ function parseCsvRows(csvText: string): string[][] {
     if (ch === '"') {
       inQuotes = !inQuotes;
     } else if (ch === ',' && !inQuotes) {
-      row.push(cur.replace(/\s+/g, ' ').trim());
+      if (row.length < MAX_CSV_COLS) row.push(cur.replace(/\s+/g, ' ').trim());
       cur = '';
     } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
       if (ch === '\r' && csvText[i + 1] === '\n') i++;
-      row.push(cur.replace(/\s+/g, ' ').trim());
+      if (row.length < MAX_CSV_COLS) row.push(cur.replace(/\s+/g, ' ').trim());
       if (row.some((c) => c.length > 0)) rows.push(row);
+      if (rows.length >= MAX_CSV_ROWS) return rows;
       row = [];
       cur = '';
-    } else {
+    } else if (cur.length < 512) {
       cur += ch;
     }
   }
-  if (cur.length > 0 || row.length > 0) {
-    row.push(cur.replace(/\s+/g, ' ').trim());
+  if ((cur.length > 0 || row.length > 0) && rows.length < MAX_CSV_ROWS) {
+    if (row.length < MAX_CSV_COLS) row.push(cur.replace(/\s+/g, ' ').trim());
     if (row.some((c) => c.length > 0)) rows.push(row);
   }
   return rows;

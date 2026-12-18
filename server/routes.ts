@@ -1,15 +1,17 @@
+import { promisify } from 'util';
 import zlib from 'zlib';
 import type { Express, Request } from 'express';
 import { generateForceCurve } from '../src/data/switches.ts';
 import type { SwitchProfile } from '../src/types/switch.ts';
-import { toCdnUrl } from '../src/utils/cdnUrl.ts';
-import { buildDspFallbackProvider, enrichSwitchProfile, scrapeSources, switchCatalog } from './catalog.ts';
+import { isSafeManifestAudioPath, toCdnUrl } from '../src/utils/cdnUrl.ts';
+import { buildDspFallbackProvider, enrichSwitchProfile, scrapeSources } from './catalog.ts';
 import { inferAcousticSignature, inferEstimatedPrice, inferHardwareSpecs, inferMountPins, inferSoundProfile, inferSpringSpec, inferSwitchType, pickVisualColors } from './inference.ts';
 import { createRateLimiter, fetchAudioProxyCached, getCatalogSnapshotPayload, invalidateCatalogCache } from './proxyCache.ts';
 import { runSourceScrape } from './scrapersAudio.ts';
 import { fetchJsonSafe, sanitizeText, slugifyId, validateExternalHttpsUrl } from './security.ts';
 import { analyzeRemoteWavDetailed } from './wavAnalyzer.ts';
 
+const gzipAsync = promisify(zlib.gzip);
 type ScrapeResult = Awaited<ReturnType<typeof runSourceScrape>>;
 
 const SCRAPE_COOLDOWN_MS = 5 * 60_000;
@@ -46,7 +48,7 @@ async function runDeduplicatedScrape(sourceId: string): Promise<ScrapeResult> {
 }
 
 export function registerApiRoutes(app: Express) {
-  const scrapeLimiter = createRateLimiter(12, 60_000);
+  const scrapeLimiter = createRateLimiter(8, 60_000);
   const importLimiter = createRateLimiter(10, 60_000);
   const audioProxyLimiter = createRateLimiter(60, 60_000);
 
@@ -86,12 +88,14 @@ export function registerApiRoutes(app: Express) {
             ? [requested]
             : scrapeSources.filter((s) => s.unlocked).map((s) => s.id);
     const results = await Promise.all(targets.map((t) => runDeduplicatedScrape(t)));
-    const payload = JSON.stringify({ results, switches: Array.from(switchCatalog.values()), sources: scrapeSources });
+    const snapshot = getCatalogSnapshotPayload();
+    const resultsJson = JSON.stringify(results);
+    const payload = `{"results":${resultsJson},${snapshot.json.slice(1)}`;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Vary', 'Accept-Encoding');
     if (/\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''))) {
       res.setHeader('Content-Encoding', 'gzip');
-      return res.send(zlib.gzipSync(payload, { level: 6 }));
+      return res.send(await gzipAsync(payload, { level: 6 }));
     }
     return res.send(payload);
   });
@@ -124,13 +128,13 @@ export function registerApiRoutes(app: Express) {
           }
         }
       }
-      if (!sampleFileName || sampleFileName.startsWith('//') || sampleFileName.includes('\\') || !/\.(wav|mp3|ogg|flac)$/i.test(sampleFileName)) {
+      if (!sampleFileName || !/\.(wav|mp3|ogg|flac)$/i.test(sampleFileName)) {
         return res.status(400).json({ error: 'No valid .wav, .mp3, .ogg, or .flac audio entry found in manifest.' });
       }
       const resolvedAudioUrl = toCdnUrl(new URL(sampleFileName, parsedUrl).toString());
       const resolvedAudioParsed = validateExternalHttpsUrl(resolvedAudioUrl);
-      if (!/\.(wav|mp3|ogg|flac)$/i.test(resolvedAudioParsed.pathname)) {
-        return res.status(400).json({ error: 'Resolved audio URL must point to a valid audio file.' });
+      if (!isSafeManifestAudioPath(sampleFileName, parsedUrl, resolvedAudioParsed)) {
+        return res.status(400).json({ error: 'Resolved audio path must stay within the sound-pack repository.' });
       }
 
       const type = inferSwitchType('', packTitle);

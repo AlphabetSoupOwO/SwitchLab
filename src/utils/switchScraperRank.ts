@@ -78,7 +78,35 @@ export function formatScraperLabel(sourceId: string): string {
   return SOURCE_LABELS[sourceId] || sourceId;
 }
 
+const PROVIDER_AUTHORITY: Record<string, number> = {
+  'theremin-archive': SOURCE_AUTHORITY.theremingoat,
+  'switchesdb-archive': SOURCE_AUTHORITY['switchesdb-curves'],
+  'klinkmac-pack': SOURCE_AUTHORITY.klinkmac,
+  'monkeysounds-pack': SOURCE_AUTHORITY.monkeysounds,
+  'mechvibes-pack': SOURCE_AUTHORITY.mechvibes,
+  'mechsim-pack': SOURCE_AUTHORITY.mechsim,
+  'wayclick-pack': SOURCE_AUTHORITY.wayclick,
+};
+
+export function rankCommonScrapedProvider(providerId: string, switches: SwitchProfile[]): number {
+  if (!providerId || providerId === 'switchlab-dsp') return -1;
+  let base = PROVIDER_AUTHORITY[providerId] ?? 2;
+  if (providerId === 'keybumps-studio') {
+    const allCurated = switches.length > 0 && switches.every((sw) => sw.sourceOrigin === 'curated');
+    const allSwitchDbOrCurated = switches.length > 0 && switches.every((sw) => sw.sourceOrigin === 'curated' || sw.sourceOrigin === 'scraped-switchdb');
+    base = allCurated ? SOURCE_AUTHORITY.curated : allSwitchDbOrCurated ? SOURCE_AUTHORITY.switchdb : SOURCE_AUTHORITY['keyboard-builder'];
+  }
+  const allAudio = switches.length > 0 && switches.every((sw) => Boolean(sw.providers.find((p) => p.providerId === providerId)?.audioUrl));
+  const allLive = switches.length > 0 && switches.every((sw) => Boolean(sw.providers.find((p) => p.providerId === providerId)?.isVerifiedLive));
+  return base + (allAudio ? 0.25 : 0) + (allLive ? 0.1 : 0);
+}
+
+const SCRAPER_SCORE_CACHE = new WeakMap<SwitchProfile, ScraperQualitySummary>();
+
 export function scoreSwitchCandidate(sw: SwitchProfile): ScraperQualitySummary {
+  const cached = SCRAPER_SCORE_CACHE.get(sw);
+  if (cached) return cached;
+
   const reasons: string[] = [];
   const bestId = pickBestRepoId(sw);
   let score = SOURCE_AUTHORITY[bestId] ?? 3;
@@ -126,10 +154,12 @@ export function scoreSwitchCandidate(sw: SwitchProfile): ScraperQualitySummary {
   if (hasNoiseNaming(sw.name)) score -= 8;
   else score += 6;
 
-  return {
+  const result: ScraperQualitySummary = {
     id: bestId,
     label: formatScraperLabel(bestId),
     score: Math.round(score * 10) / 10,
     reasons,
   };
+  SCRAPER_SCORE_CACHE.set(sw, result);
+  return result;
 }

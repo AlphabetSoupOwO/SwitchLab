@@ -32,7 +32,7 @@ export function WildModFlavorButton({ activeSwitch, onApplyMods, onRolled, skipA
       type="button"
       onClick={handleWildRoll}
       title={lastRollName ? `Last wild roll — ${lastRollName}` : 'Roll a random wild mod flavor for this switch'}
-      className={className ?? 'px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded border border-[#4F46E5]/45 bg-indigo-soft text-indigo-accent hover:opacity-85 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0'}
+      className={className ?? 'px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0'}
     >
       <Dices className="w-3.5 h-3.5 shrink-0" />
       <span>Wild Mod Flavor</span>
@@ -91,12 +91,12 @@ export function PlaygroundModTaster({ activeSwitch, mods, onApplyMods }: Playgro
       </div>
 
       {activeWild && (
-        <div className="px-3 py-2 rounded border border-[#06B6D4]/45 bg-[#06B6D4]/10 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3 py-2 rounded-lg border border-amber-mid bg-amber-soft/50 text-xs flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="font-semibold text-cyan-accent">{activeWild.name}:</span>{' '}
+            <span className="font-semibold text-amber-tint">{activeWild.name}:</span>{' '}
             <span className="text-ink-2">{activeWild.summary}</span>
           </div>
-          <span className="font-mono text-[10px] uppercase text-cyan-tint">{activeWild.tier}</span>
+          <span className="font-mono text-[10px] uppercase text-amber-accent">{activeWild.tier}</span>
         </div>
       )}
 
@@ -113,9 +113,9 @@ export function PlaygroundModTaster({ activeSwitch, mods, onApplyMods }: Playgro
                   key={flavor.id}
                   type="button"
                   onClick={() => applyPreset(flavor)}
-                  className={`p-2.5 rounded-md border text-left transition-colors space-y-1 ${
+                  className={`p-2.5 rounded-xl border text-left transition-colors space-y-1 ${
                     isSelected
-                      ? 'border-[#F59E0B] bg-[#F59E0B]/12'
+                      ? 'border-amber-accent bg-amber-soft/75'
                       : 'border-line bg-surface hover:border-line-strong'
                   }`}
                 >

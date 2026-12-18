@@ -1,12 +1,16 @@
 import type { ScrapedSourceMetadata } from '../src/types/switch.ts';
 import { sanitizeText } from './security.ts';
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function flattenRecordFields(
   obj: Record<string, unknown>,
   prefix = ''
 ): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
   for (const [k, v] of Object.entries(obj)) {
+    if (UNSAFE_KEYS.has(k)) continue;
     const key = prefix ? `${prefix}.${k}` : k;
     if (v === null || v === undefined) continue;
     if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) {
@@ -36,10 +40,17 @@ export function mergeScrapedMetadata(
     if (idx >= 0) repos[idx] = { ...repos[idx], ...r };
     else repos.push(r);
   }
+  const mergedFields: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(prev.rawSpecFields || {})) {
+    if (!UNSAFE_KEYS.has(k)) mergedFields[k] = v;
+  }
+  for (const [k, v] of Object.entries(next.rawSpecFields || {})) {
+    if (!UNSAFE_KEYS.has(k)) mergedFields[k] = v;
+  }
   return {
     sourceRepos: repos,
     scorecardBreakdown: next.scorecardBreakdown?.length ? next.scorecardBreakdown : prev.scorecardBreakdown,
-    rawSpecFields: { ...(prev.rawSpecFields || {}), ...(next.rawSpecFields || {}) },
+    rawSpecFields: mergedFields,
     csvPointCount: next.csvPointCount ?? prev.csvPointCount,
     csvSourceFormat: next.csvSourceFormat ?? prev.csvSourceFormat,
     audioPackAssets: next.audioPackAssets ?? prev.audioPackAssets,

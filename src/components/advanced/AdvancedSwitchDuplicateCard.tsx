@@ -21,12 +21,12 @@ export function AdvancedSwitchDuplicateCard({ sw, allSwitches, cluster, onSelect
   );
 
   return (
-    <div className="p-3 rounded-lg bg-canvas border border-[#0E7490]/35 dark:border-[#06B6D4]/30 space-y-2.5 text-xs">
+    <div className="p-3 rounded-xl bg-canvas border border-line space-y-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Layers className="w-3.5 h-3.5 text-cyan-accent shrink-0" />
+          <Layers className="w-3.5 h-3.5 text-amber-accent shrink-0" />
           <span className="font-semibold text-ink">Duplicate Culler &amp; Scraper Ranking</span>
-          <span className="font-mono text-[11px] text-cyan-accent">
+          <span className="font-mono text-[11px] text-amber-tint">
             Best: {bestScraper.label} ({bestScraper.score})
           </span>
         </div>
@@ -34,9 +34,9 @@ export function AdvancedSwitchDuplicateCard({ sw, allSwitches, cluster, onSelect
         <button
           type="button"
           onClick={() => setCheckNear((p) => !p)}
-          className="px-2.5 py-1 rounded border border-line-strong bg-surface text-[11px] font-medium text-ink-2 hover:border-[#06B6D4] flex items-center gap-1 whitespace-nowrap"
+          className="px-2.5 py-1 rounded-lg border border-amber-mid bg-amber-soft text-[11px] font-medium text-amber-tint hover:opacity-90 flex items-center gap-1 whitespace-nowrap transition-colors"
         >
-          <SearchCheck className="w-3 h-3 text-cyan-accent" />
+          <SearchCheck className="w-3 h-3 text-amber-accent" />
           {checkNear ? 'Hide Near-Duplicate Check' : 'Check Near-Duplicates'}
         </button>
       </div>
@@ -48,7 +48,7 @@ export function AdvancedSwitchDuplicateCard({ sw, allSwitches, cluster, onSelect
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {cluster.culled.map((d) => (
-              <div key={`${d.rawId}-${d.origin}`} className="px-2.5 py-1.5 rounded bg-surface border border-line-soft text-[11px] flex flex-wrap items-center justify-between gap-1.5">
+              <div key={`${d.rawId}-${d.origin}`} className="px-2.5 py-1.5 rounded-lg bg-surface border border-line-soft text-[11px] flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-ink-2 font-medium">{d.rawName}</span>
                 <span className="font-mono text-muted">
                   {d.scraper.label} ({d.scraper.score})
@@ -60,7 +60,7 @@ export function AdvancedSwitchDuplicateCard({ sw, allSwitches, cluster, onSelect
         </div>
       ) : (
         <div className="flex items-center gap-1.5 text-[11px] text-muted">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-accent shrink-0" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-amber-accent shrink-0" />
           No obvious duplicate records found across active scrapers for this switch.
         </div>
       )}
@@ -73,14 +73,14 @@ export function AdvancedSwitchDuplicateCard({ sw, allSwitches, cluster, onSelect
           ) : (
             <div className="space-y-1">
               {nearMatches.map((m) => (
-                <div key={m.b.id} className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-surface border border-line-soft text-[11px]">
+                <div key={m.b.id} className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-surface border border-line-soft text-[11px]">
                   <div className="min-w-0">
                     <span className="font-mono text-amber-accent mr-1.5">{m.similarityPct}%</span>
                     <span className="text-ink font-medium">{m.b.name}</span>
                     <span className="text-muted ml-1.5 font-mono">({m.bScraper} · {m.differenceSummary})</span>
                   </div>
                   {onSelectSwitch && (
-                    <button type="button" onClick={() => onSelectSwitch(m.b.id)} className="text-cyan-accent hover:underline font-medium shrink-0">
+                    <button type="button" onClick={() => onSelectSwitch(m.b.id)} className="text-amber-tint hover:underline font-medium shrink-0">
                       Open
                     </button>
                   )}

@@ -29,10 +29,22 @@ export function drawAcousticFrame(
   const barW = width / bins;
   const bassFill = isDark ? 'rgba(245, 158, 11, 0.78)' : 'rgba(217, 119, 6, 0.84)';
   const midFill = isDark ? 'rgba(6, 182, 212, 0.72)' : 'rgba(8, 145, 178, 0.78)';
+  const sampleRate = analyser?.context?.sampleRate ?? 48000;
+  const binHz = sampleRate / Math.max(256, freqBuffer.length * 2);
+
   for (let i = 0; i < bins; i++) {
-    const val = freqBuffer[i] / 255;
+    const centerHz = 60 * Math.pow(9000 / 60, i / (bins - 1));
+    const loHz = centerHz * 0.86;
+    const hiHz = centerHz * 1.15;
+    const bLo = Math.max(1, Math.min(freqBuffer.length - 1, Math.floor(loHz / binHz)));
+    const bHi = Math.max(bLo, Math.min(freqBuffer.length - 1, Math.ceil(hiHz / binHz)));
+    let peak = 0;
+    for (let b = bLo; b <= bHi; b++) {
+      if (freqBuffer[b] > peak) peak = freqBuffer[b];
+    }
+    const val = peak / 255;
     const barH = Math.max(2, val * (height * 0.72));
-    ctx.fillStyle = i < 16 ? bassFill : midFill;
+    ctx.fillStyle = centerHz <= 260 ? bassFill : midFill;
     ctx.fillRect(i * barW + 1.5, height - barH, Math.max(2, barW - 3), barH);
   }
 

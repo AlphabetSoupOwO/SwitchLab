@@ -27,23 +27,23 @@ export function BeatmakerBarNav({
               key={bIdx}
               type="button"
               onClick={() => onSelectBar(bIdx)}
-              className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+              className={`px-2.5 py-1 text-[11px] font-mono rounded-lg border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                 isSelected
-                  ? 'border-[#B45309] dark:border-[#F59E0B] bg-amber-soft text-amber-tint font-semibold'
+                  ? 'border-amber-accent bg-amber-soft text-amber-tint font-semibold'
                   : 'border-line bg-surface text-muted hover:text-ink'
               }`}
             >
               <span>Bar {bIdx + 1}</span>
-              {isPlayingHere && <span className="w-1.5 h-1.5 rounded-full bg-[#06B6D4]" />}
+              {isPlayingHere && <span className="w-1.5 h-1.5 rounded-full bg-amber-accent" />}
             </button>
           );
         })}
         <button
           type="button"
           onClick={onToggleViewAll}
-          className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors whitespace-nowrap ${
+          className={`px-2.5 py-1 text-[11px] font-mono rounded-lg border transition-colors whitespace-nowrap ${
             viewAllBars
-              ? 'border-[#0E7490] dark:border-[#06B6D4] bg-cyan-soft text-cyan-tint font-semibold'
+              ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold'
               : 'border-line bg-surface text-muted hover:text-ink'
           }`}
         >
@@ -54,8 +54,8 @@ export function BeatmakerBarNav({
         <button
           type="button"
           onClick={onToggleFollow}
-          className={`px-2 py-1 text-[11px] font-mono rounded border whitespace-nowrap ${
-            followPlayhead ? 'border-[#06B6D4]/50 bg-cyan-soft text-cyan-tint' : 'border-line bg-surface text-muted'
+          className={`px-2 py-1 text-[11px] font-mono rounded-lg border whitespace-nowrap ${
+            followPlayhead ? 'border-amber-mid bg-amber-soft text-amber-tint' : 'border-line bg-surface text-muted'
           }`}
         >
           Auto-Follow: {followPlayhead ? 'ON' : 'OFF'}

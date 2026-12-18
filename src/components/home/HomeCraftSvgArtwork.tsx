@@ -7,9 +7,9 @@ export function HomeCraftSvgArtwork({ id }: { id: CraftArtworkId }) {
   const housingStroke = isDark ? 'rgba(255,255,255,0.24)' : 'rgba(15,23,42,0.28)';
   const stemStroke = isDark ? 'rgba(255,255,255,0.3)' : 'rgba(15,23,42,0.34)';
   const amber = isDark ? '#F59E0B' : '#B45309';
-  const cyan = isDark ? '#06B6D4' : '#0E7490';
-  const emerald = isDark ? '#34D399' : '#047857';
-  const indigo = isDark ? '#818CF8' : '#4338CA';
+  const cyan = isDark ? '#FBBF24' : '#C2590A';
+  const emerald = isDark ? '#D97706' : '#9A4108';
+  const indigo = isDark ? '#94A3B8' : '#64748B';
   const plateFill = isDark ? '#1E293B' : '#B8C4D4';
   const caseFill = isDark ? '#171B22' : '#CBD5E1';
   const keycapFill = isDark ? '#272C36' : '#334155';

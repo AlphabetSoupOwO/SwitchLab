@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useCompareFft } from '../hooks/useCompareFft';
-import type { CompareSlotConfig, CompareState, ComplexityLevel, ModRackState, SavedModPreset, SwitchProfile } from '../types/switch';
+import type { CompareSlotConfig, CompareState, ModRackState, SavedModPreset, SwitchProfile } from '../types/switch';
 import {
   MAX_COMPARE_SLOTS, SLOT_COLORS, createSlotUid, normalizeCompareSlots,
-  resolveCompareSlots, syncCompareWithSlots,
+  resolveCompareSlots, syncCompareAligned, syncCompareWithSlots,
 } from '../utils/compareSlots';
 import { estimateSpectrumCurve } from '../utils/spectrumEstimate';
 import { pickRandomSwitches } from '../utils/surpriseRecipes';
@@ -22,19 +22,20 @@ interface CompareLabViewProps {
   compare: CompareState;
   mods: ModRackState;
   savedPresets: SavedModPreset[];
-  complexity: ComplexityLevel;
   showCostPredictor?: boolean;
   onUpdateCompare: (next: CompareState) => void;
+  onSavePreset?: (name: string, modsOverride?: ModRackState) => void;
+  onDeletePreset?: (id: string) => void;
   onAudition: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void;
   onTypingBurst?: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void;
   onOpenVisualGuide?: (topic: VisualDemoTopic) => void;
 }
 
 export function CompareLabView({
-  switches, compare, mods, savedPresets, complexity, showCostPredictor = false, onUpdateCompare, onAudition, onTypingBurst, onOpenVisualGuide,
+  switches, compare, mods, savedPresets, showCostPredictor = false, onUpdateCompare, onSavePreset, onDeletePreset, onAudition, onTypingBurst, onOpenVisualGuide,
 }: CompareLabViewProps) {
-  const [showCharts, setShowCharts] = useState(complexity !== 'simple');
-  const [showSpecTable, setShowSpecTable] = useState(complexity === 'pro' || complexity === 'advanced');
+  const [showCharts, setShowCharts] = useState(false);
+  const [showSpecTable, setShowSpecTable] = useState(false);
   const [blindMode, setBlindMode] = useState(false);
   const [blindOrder, setBlindOrder] = useState<number[]>([0, 1]);
   const [blindPick, setBlindPick] = useState<string | null>(null);
@@ -43,8 +44,6 @@ export function CompareLabView({
   const seqTimersRef = useRef<number[]>([]);
   const { liveFfts, auditionSlot } = useCompareFft(onAudition);
 
-  useEffect(() => { setShowCharts(complexity !== 'simple'); setShowSpecTable(complexity === 'pro' || complexity === 'advanced'); }, [complexity]);
-
   const stopSequence = () => {
     seqTimersRef.current.forEach((id) => window.clearTimeout(id));
     seqTimersRef.current = [];
@@ -52,11 +51,10 @@ export function CompareLabView({
   };
   useEffect(() => () => stopSequence(), []);
 
-  const canCustomizeSlot = complexity === 'pro' || complexity === 'advanced';
   const rawSlots = useMemo(() => normalizeCompareSlots(compare, switches), [compare, switches]);
-  const resolvedSlots = useMemo(
-    () => resolveCompareSlots(rawSlots, switches, mods, compare.lockSameProvider, canCustomizeSlot),
-    [rawSlots, switches, mods, compare.lockSameProvider, canCustomizeSlot]
+  const { slots: resolvedSlots, sourcePlan } = useMemo(
+    () => resolveCompareSlots(rawSlots, switches, mods, compare.lockSameProvider, true, Boolean(compare.rejectDspFallback)),
+    [rawSlots, switches, mods, compare.lockSameProvider, compare.rejectDspFallback]
   );
 
   const slotA = resolvedSlots[0];
@@ -66,7 +64,6 @@ export function CompareLabView({
     const filtered = switches.filter((s) => s.providers.some((p) => p.providerId === targetProviderId));
     return filtered.length > 0 ? filtered : switches;
   }, [switches, targetProviderId]);
-  const availableOthers = compare.lockSameProvider ? matchingSwitches : switches;
 
   const isAllSameSource = resolvedSlots.every((s) => s.isSameSourceAsA);
   const hasSameSwitchVariants = new Set(resolvedSlots.map((s) => s.sw.id)).size < resolvedSlots.length;
@@ -132,14 +129,34 @@ export function CompareLabView({
   };
 
   const updateSlot = (uid: string, patch: Partial<CompareSlotConfig>, extraCompare?: Partial<CompareState>) => {
-    const next = rawSlots.map((s) => (s.uid === uid ? { ...s, ...patch } : s));
-    onUpdateCompare(syncCompareWithSlots(compare, next, extraCompare));
+    const next = rawSlots.map((s) => (s.uid === uid ? { ...s, ...patch, vacant: false } : s));
+    if ('switchId' in patch) {
+      onUpdateCompare(syncCompareAligned(compare, next, switches, extraCompare));
+    } else {
+      onUpdateCompare(syncCompareWithSlots(compare, next, extraCompare));
+    }
+  };
+
+  const handleChangeProvider = (uid: string, providerId: string) => {
+    if (!compare.lockSameProvider) {
+      updateSlot(uid, { providerId });
+      return;
+    }
+    const allSupportProvider = resolvedSlots.every((s) => s.sw.providers.some((p) => p.providerId === providerId));
+    if (allSupportProvider) {
+      const next = rawSlots.map((s) => ({ ...s, providerId, vacant: false }));
+      const extra = providerId === 'switchlab-dsp' ? { rejectDspFallback: false } : undefined;
+      onUpdateCompare(syncCompareWithSlots(compare, next, extra));
+      return;
+    }
+    const rejectedDsp = sourcePlan?.mode === 'dsp-fallback' && providerId !== 'switchlab-dsp';
+    updateSlot(uid, { providerId }, { lockSameProvider: false, ...(rejectedDsp ? { rejectDspFallback: true } : {}) });
   };
 
   const addSlot = (switchId: string) => {
     if (rawSlots.length >= MAX_COMPARE_SLOTS) return;
-    const next = [...rawSlots, { uid: createSlotUid(), switchId, providerId: compare.lockSameProvider ? targetProviderId : '', modsOverride: null }];
-    onUpdateCompare(syncCompareWithSlots(compare, next));
+    const next = [...rawSlots, { uid: createSlotUid(), switchId, providerId: '', modsOverride: null }];
+    onUpdateCompare(syncCompareAligned(compare, next, switches));
   };
 
   const cloneSlot = (source: CompareSlotConfig, effectiveProviderId?: string) => {
@@ -150,7 +167,7 @@ export function CompareLabView({
       providerId: source.providerId || effectiveProviderId || '',
       modsOverride: source.modsOverride ? { ...source.modsOverride } : null,
     };
-    onUpdateCompare(syncCompareWithSlots(compare, [...rawSlots, clone]));
+    onUpdateCompare(syncCompareAligned(compare, [...rawSlots, clone], switches));
   };
 
   const chartItems = useMemo(
@@ -168,7 +185,7 @@ export function CompareLabView({
     let forcedProviderId = '';
 
     if (compare.lockSameProvider) {
-      const preferredPool = targetProviderId
+      const preferredPool = targetProviderId && targetProviderId !== 'switchlab-dsp'
         ? switches.filter((s) => s.providers.some((p) => p.providerId === targetProviderId))
         : [];
       if (preferredPool.length >= 2) {
@@ -178,6 +195,7 @@ export function CompareLabView({
         const providerBuckets = new Map<string, SwitchProfile[]>();
         for (const sw of switches) {
           for (const p of sw.providers) {
+            if (p.providerId === 'switchlab-dsp') continue;
             const bucket = providerBuckets.get(p.providerId);
             if (bucket) bucket.push(sw);
             else providerBuckets.set(p.providerId, [sw]);
@@ -189,9 +207,6 @@ export function CompareLabView({
             const aEnough = a[1].length >= count ? 1 : 0;
             const bEnough = b[1].length >= count ? 1 : 0;
             if (aEnough !== bEnough) return bEnough - aEnough;
-            const aNonDsp = a[0] !== 'switchlab-dsp' ? 1 : 0;
-            const bNonDsp = b[0] !== 'switchlab-dsp' ? 1 : 0;
-            if (aNonDsp !== bNonDsp) return bNonDsp - aNonDsp;
             return b[1].length - a[1].length;
           });
         const fallback = candidates[0];
@@ -212,21 +227,32 @@ export function CompareLabView({
       providerId: forcedProviderId,
       modsOverride: null,
     }));
-    onUpdateCompare(syncCompareWithSlots(compare, nextSlots));
+    const updated = syncCompareAligned(compare, nextSlots, switches);
+    onUpdateCompare(updated);
     if (blindMode) startNewBlindRound(nextSlots.length);
     if (picked[0]) {
-      auditionSlot(nextSlots[0].uid, picked[0], forcedProviderId || picked[0].providers[0]?.providerId, mods);
+      const effectivePid = updated.slots?.[0]?.providerId || picked[0].providers[0]?.providerId;
+      auditionSlot(nextSlots[0].uid, picked[0], effectivePid, mods);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <CompareControlBar
         slotCount={resolvedSlots.length} maxSlots={MAX_COMPARE_SLOTS} lockSameProvider={compare.lockSameProvider}
         blindMode={blindMode} isAllSameSource={isAllSameSource} hasSameSwitchVariants={hasSameSwitchVariants}
         isSequencing={isSequencing} matchingCount={matchingSwitches.length} providerA={slotA.effectiveProvider}
+        sourcePlan={sourcePlan}
         onAddSlot={() => setAddPickerOpen(true)} onRandomMix={handleRandomMix}
-        onToggleLockSameProvider={() => onUpdateCompare({ ...compare, lockSameProvider: !compare.lockSameProvider })}
+        onToggleLockSameProvider={() => {
+          if (!compare.lockSameProvider) {
+            onUpdateCompare(syncCompareAligned(compare, rawSlots, switches, { lockSameProvider: true, rejectDspFallback: false }));
+          } else {
+            onUpdateCompare({ ...compare, lockSameProvider: false });
+          }
+        }}
+        onRejectDspFallback={() => onUpdateCompare(syncCompareAligned(compare, rawSlots, switches, { rejectDspFallback: true }))}
+        onAllowDspFallback={() => onUpdateCompare(syncCompareAligned(compare, rawSlots, switches, { rejectDspFallback: false }))}
         onToggleBlindMode={() => { const next = !blindMode; setBlindMode(next); if (next) startNewBlindRound(); }}
         onPlaySequence={playSequence} onOpenVisualGuide={onOpenVisualGuide}
       />
@@ -238,53 +264,49 @@ export function CompareLabView({
         />
       ) : (
         <>
-          <div className={`grid grid-cols-1 @2xl/workspace:grid-cols-2 ${resolvedSlots.length >= 3 ? '@5xl/workspace:grid-cols-3' : ''} gap-4`}>
+          <div className={`grid grid-cols-1 md:grid-cols-2 ${resolvedSlots.length >= 3 ? 'xl:grid-cols-3' : ''} gap-4`}>
             {resolvedSlots.map((slot, idx) => (
               <CompareSlotCard
                 key={slot.uid} slotLabel={slot.label} slotIndex={idx} accent={slot.color}
                 totalSlots={resolvedSlots.length} canAddSlot={resolvedSlots.length < MAX_COMPARE_SLOTS}
-                canCustomizeSlot={canCustomizeSlot} isAdvanced={complexity === 'advanced'} sw={slot.sw} slotASwitchId={slotA.sw.id}
-                availableSwitches={idx === 0 ? switches : availableOthers} globalMods={mods}
+                sw={slot.sw} slotASwitchId={slotA.sw.id}
+                availableSwitches={switches} globalMods={mods}
                 effectiveMods={slot.effectiveMods} modsOverride={slot.modsOverride} modSummary={slot.modSummary}
                 savedPresets={savedPresets} effectiveProvider={slot.effectiveProvider}
                 targetProviderId={targetProviderId} targetProviderName={slotA.effectiveProvider?.providerName}
-                lockSameProvider={compare.lockSameProvider} isSameSource={slot.isSameSourceAsA} isSimple={complexity === 'simple'}
+                lockSameProvider={compare.lockSameProvider} isSameSource={slot.isSameSourceAsA}
                 showCostPredictor={showCostPredictor}
                 onChangeSwitch={(switchId) => updateSlot(slot.uid, { switchId })}
-                onChangeProvider={(providerId) => updateSlot(
-                  slot.uid, { providerId },
-                  idx > 0 && compare.lockSameProvider && providerId !== targetProviderId ? { lockSameProvider: false } : undefined
-                )}
+                onChangeProvider={(providerId) => handleChangeProvider(slot.uid, providerId)}
                 onChangeModsOverride={(modsOverride) => updateSlot(slot.uid, { modsOverride })}
                 onCloneSlot={() => cloneSlot(rawSlots[idx], slot.effectiveProvider?.providerId)}
-                onRemoveSlot={() => onUpdateCompare(syncCompareWithSlots(compare, rawSlots.filter((r) => r.uid !== slot.uid)))}
+                onRemoveSlot={() => onUpdateCompare(syncCompareAligned(compare, rawSlots.filter((r) => r.uid !== slot.uid), switches))}
                 onAudition={() => auditionSlot(slot.uid, slot.sw, slot.effectiveProvider?.providerId, slot.effectiveMods)}
                 onTypingBurst={onTypingBurst ? () => onTypingBurst(slot.sw, slot.effectiveProvider?.providerId, slot.effectiveMods) : undefined}
+                onSavePreset={onSavePreset}
+                onDeletePreset={onDeletePreset}
+                onOpenVisualGuide={onOpenVisualGuide}
               />
             ))}
           </div>
 
-          {complexity !== 'simple' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setShowCharts((p) => !p)} className="px-3 py-1.5 text-xs font-medium rounded border border-line-strong bg-surface text-ink-3 hover:border-[#F59E0B] flex items-center gap-1.5">
-                {showCharts ? 'Hide Acoustic & Force Charts' : 'Show Acoustic & Force Charts'}
-                {showCharts ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              </button>
-              {canCustomizeSlot && (
-                <button type="button" onClick={() => setShowSpecTable((p) => !p)} className="px-3 py-1.5 text-xs font-medium rounded border border-line-strong bg-surface text-ink-3 hover:border-[#06B6D4] flex items-center gap-1.5">
-                  {showSpecTable ? 'Hide Spec Delta Table' : 'Show Spec Delta Table'}
-                  {showSpecTable ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setShowCharts((p) => !p)} className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-line bg-surface text-ink-2 hover:border-amber-accent flex items-center gap-1.5">
+              {showCharts ? 'Hide Acoustic, Force & Radar Charts' : 'Show Acoustic, Force & Radar Charts'}
+              {showCharts ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+            <button type="button" onClick={() => setShowSpecTable((p) => !p)} className="px-3.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-line bg-surface text-ink-2 hover:border-amber-accent flex items-center gap-1.5">
+              {showSpecTable ? 'Hide Spec Delta Table' : 'Show Spec Delta Table'}
+              {showSpecTable ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          </div>
 
-          {complexity !== 'simple' && showCharts && <CompareChartsGrid items={chartItems} onOpenVisualGuide={onOpenVisualGuide} />}
-          {canCustomizeSlot && showCharts && (
+          {showCharts && <CompareChartsGrid items={chartItems} onOpenVisualGuide={onOpenVisualGuide} />}
+          {showCharts && (
             <CompareRadarChart items={resolvedSlots.map((s) => ({ uid: s.uid, label: s.label, color: s.color, sw: s.sw, mods: s.effectiveMods, modSummary: s.modSummary }))} />
           )}
-          {canCustomizeSlot && showSpecTable && (
-            <CompareMetricsTable items={resolvedSlots.map((s) => ({ uid: s.uid, label: s.label, color: s.color, sw: s.sw, provider: s.effectiveProvider, mods: s.effectiveMods, modSummary: s.modSummary }))} isAdvanced={complexity === 'advanced'} showCostPredictor={showCostPredictor} />
+          {showSpecTable && (
+            <CompareMetricsTable items={resolvedSlots.map((s) => ({ uid: s.uid, label: s.label, color: s.color, sw: s.sw, provider: s.effectiveProvider, mods: s.effectiveMods, modSummary: s.modSummary }))} isAdvanced showCostPredictor={showCostPredictor} />
           )}
         </>
       )}
@@ -292,7 +314,7 @@ export function CompareLabView({
       <SwitchPickerModal
         open={addPickerOpen} title={`Add Switch to Compare Lab (${resolvedSlots.length}/${MAX_COMPARE_SLOTS})`}
         subtitle="Add another switch, or pick an already-loaded switch to compare different sources or mod setups."
-        switches={availableOthers} selectedSwitchId={slotA.sw.id} mods={mods}
+        switches={switches} selectedSwitchId={slotA.sw.id} mods={mods}
         targetProviderId={targetProviderId} lockSameProvider={compare.lockSameProvider}
         showCostPredictor={showCostPredictor}
         onSelect={addSlot} onClose={() => setAddPickerOpen(false)}

@@ -30,6 +30,7 @@ export async function scrapeSwitchesDbArchive(): Promise<number> {
   const seenIds = new Set<string>();
   for (const m of matches) {
     const filename = m[1];
+    if (!filename || filename.length > 140 || filename.includes('..') || /[\/\\\u0000-\u001f\u007f]/.test(filename)) continue;
     const sourceKey = m[2] as 'pylon' | 'haata' | 'goat';
     const stripped = filename.replace(/~(?:TG|HT|BP)\.csv$/i, '').replace(/[_-]+/g, ' ');
     const cleanName = sanitizeText(stripped, 64);
@@ -107,8 +108,18 @@ export async function scrapeSwitchesDbArchive(): Promise<number> {
 
     const existing = switchCatalog.get(id);
     if (existing) {
+      const measuredPatch = parsedCurve.length > 0 && curveMetrics
+        ? {
+            type,
+            actuationForce: specs.actuationForce,
+            bottomOutForce: specs.bottomOutForce,
+            preTravel: specs.preTravel,
+            totalTravel: specs.totalTravel,
+            forceCurve: parsedCurve,
+          }
+        : {};
       upsertScrapedSwitch(
-        { ...existing, forceCurve: parsedCurve.length > 0 ? parsedCurve : existing.forceCurve, providers: [prov], scrapedMetadata },
+        { ...existing, ...measuredPatch, providers: [prov], scrapedMetadata },
         parsedCurve.length > 0 ? { source: 'force-curve', basisNote } : undefined
       );
     } else {
