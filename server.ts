@@ -16,7 +16,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PRODUCTION_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: https://cdn.jsdelivr.net https://objects.githubusercontent.com https://switchesdb.com; connect-src 'self' https://cdn.jsdelivr.net https://data.jsdelivr.net https://switchesdb.com https://objects.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'";
+  "default-src 'self'; script-src 'self' https://cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: https://cdn.jsdelivr.net https://objects.githubusercontent.com https://switchesdb.com; connect-src 'self' https://cloudflareinsights.com https://cdn.jsdelivr.net https://data.jsdelivr.net https://switchesdb.com https://objects.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'";
 
 const COMPRESSIBLE_EXT_MIME: Record<string, string> = {
   '.js': 'application/javascript; charset=utf-8',
