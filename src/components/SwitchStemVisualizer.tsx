@@ -36,10 +36,10 @@ export function SwitchStemVisualizer({ sw, phase: propPhase, compact = false, on
   const m = getStemMechanicsState(sw, phase, isPressed);
 
   return (
-    <div className={`flex flex-col items-center justify-between ${compact ? 'p-3' : 'h-full p-3.5 sm:p-4'} bg-surface border border-line rounded-xl select-none touch-pan-y studio-card`}>
+    <div className={`flex flex-col items-center justify-between ${compact ? 'p-3' : 'h-full p-3.5 sm:p-4'} bg-canvas/70 border border-line rounded-xl select-none touch-pan-y min-w-0`}>
       <div className="w-full flex items-center justify-between gap-2 pb-2 border-b border-line">
-        <span className="text-xs font-medium text-muted">Cross-Section Mechanics</span>
-        <span className="font-mono text-xs tabular-nums text-amber-accent">{m.travelMm} / {sw.totalTravel.toFixed(1)} mm</span>
+        <span className="text-[11px] font-medium text-muted tracking-tight">Cross-Section Mechanics</span>
+        <span className="font-mono text-[11px] font-medium tabular-nums text-amber-accent">{m.travelMm} / {sw.totalTravel.toFixed(1)} mm</span>
       </div>
 
       <div
@@ -55,27 +55,37 @@ export function SwitchStemVisualizer({ sw, phase: propPhase, compact = false, on
         onBlur={releaseAllInputs}
         onKeyDown={handleKeyDown}
         onKeyUp={handleKeyUp}
-        className={`relative ${compact ? 'my-2 w-full max-w-[186px] min-h-[142px]' : 'my-2 sm:my-3 w-full max-w-[244px] sm:max-w-[250px] min-h-[200px] sm:min-h-[220px]'} aspect-square flex items-center justify-center rounded-xl studio-grid-bg border focus-visible:outline-2 focus-visible:outline-amber-accent touch-none select-none cursor-pointer transition-all duration-75 ${
+        className={`relative ${compact ? 'my-2 w-full max-w-[230px] h-[168px]' : 'my-2.5 sm:my-3 w-full flex-1 min-h-[214px] sm:min-h-[238px]'} flex items-center justify-center rounded-xl bg-canvas studio-grid-bg border focus-visible:outline-2 focus-visible:outline-amber-accent touch-none select-none cursor-pointer overflow-hidden transition-all duration-100 ${
           isPressed
-            ? 'scale-[0.98] bg-amber-soft/30 border-amber-accent ring-2 ring-amber-mid'
-            : 'border-line-soft hover:border-line-strong'
+            ? 'scale-[0.985] border-amber-accent ring-2 ring-amber-mid'
+            : 'border-line hover:border-line-strong'
         }`}
       >
-        <SwitchCrossSectionSvg
-          sw={sw}
-          stemOffsetPx={m.stemOffsetPx}
-          springScaleY={m.springScaleY}
-          stemTransition={m.stemTransition}
-          isTactileBump={m.isTactileBump}
-          isClickSnap={m.isClickSnap}
-          isBottoming={m.isBottoming}
-          isTopping={m.isTopping}
-        />
+        <span aria-hidden="true" className="pointer-events-none absolute top-2 left-2.5 font-mono text-[9.5px] uppercase tracking-wider text-subtle">
+          {sw.type}{sw.totalTravel <= 3.7 ? ' · long-pole' : ''}
+        </span>
+        <span aria-hidden="true" className="pointer-events-none absolute top-2 right-2.5 font-mono text-[9.5px] tabular-nums text-subtle">
+          {sw.actuationForce}gf act
+        </span>
+
+        <div className={compact ? 'w-[192px] h-[156px]' : 'w-full max-w-[296px] h-[222px] sm:h-[234px] px-2 pt-3'}>
+          <SwitchCrossSectionSvg
+            sw={sw}
+            stemOffsetPx={m.stemOffsetPx}
+            springScaleY={m.springScaleY}
+            stemTransition={m.stemTransition}
+            isTactileBump={m.isTactileBump}
+            isClickSnap={m.isClickSnap}
+            isBottoming={m.isBottoming}
+            isTopping={m.isTopping}
+            compact={compact}
+          />
+        </div>
       </div>
 
-      <div className="w-full flex items-center justify-between gap-2 pt-2 border-t border-line text-xs">
-        <span className="text-muted leading-snug">{m.phaseLabel}</span>
-        <span className={`font-mono font-medium shrink-0 ${m.isBottoming ? 'text-amber-accent' : m.isTactileBump || m.isClickSnap || m.isTopping ? 'text-amber-tint' : 'text-subtle'}`}>
+      <div className="w-full flex items-center justify-between gap-2 pt-2 border-t border-line text-[11px]">
+        <span className="text-muted leading-snug truncate">{m.phaseLabel}</span>
+        <span className={`font-mono font-semibold shrink-0 tabular-nums ${m.isBottoming ? 'text-amber-accent' : m.isTactileBump || m.isClickSnap || m.isTopping ? 'text-amber-tint' : 'text-subtle'}`}>
           {phase === 'idle' ? 'IDLE' : phase.toUpperCase()}
         </span>
       </div>

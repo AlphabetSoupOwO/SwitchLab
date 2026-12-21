@@ -56,8 +56,8 @@ export function GlideSheet({
   const isCenter = layout === 'center';
   const backdropAlign = isCenter ? 'items-end sm:items-center justify-center p-0 sm:p-5 lg:p-6' : 'items-end md:items-stretch justify-end';
   const panelSize = isCenter
-    ? `w-full ${maxWidthClass || 'max-w-5xl'} h-[96dvh] sm:h-[88dvh] rounded-t-2xl sm:rounded-2xl border`
-    : `w-full ${maxWidthClass || 'md:max-w-2xl'} h-[95dvh] md:h-full rounded-t-2xl md:rounded-none border-t md:border-t-0 md:border-l`;
+    ? `w-full ${maxWidthClass || 'max-w-5xl'} h-[97dvh] sm:h-[88dvh] rounded-t-2xl sm:rounded-2xl border`
+    : `w-full ${maxWidthClass || 'md:max-w-2xl'} h-[96dvh] md:h-full rounded-t-2xl md:rounded-none border-t md:border-t-0 md:border-l`;
 
   return (
     <div
@@ -74,23 +74,23 @@ export function GlideSheet({
           focalGlow ? 'glow-border-focal' : ''
         }`}
       >
-        <div className={`${isCenter ? 'sm:hidden' : 'md:hidden'} w-9 h-1 rounded-full bg-subtle/40 mx-auto mt-1.5 shrink-0`} aria-hidden="true" />
+        <div className={`${isCenter ? 'sm:hidden' : 'md:hidden'} w-8 h-0.5 rounded-full bg-subtle/40 mx-auto mt-1 shrink-0`} aria-hidden="true" />
 
-        <div className="px-3.5 sm:px-6 py-2.5 sm:py-3.5 border-b border-line bg-surface flex items-start justify-between gap-2.5 shrink-0">
+        <div className="px-3 sm:px-6 py-2 sm:py-3.5 border-b border-line bg-surface flex items-start justify-between gap-2 shrink-0">
           <div className="min-w-0 flex-1">{headerContent}</div>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${ariaLabel}`}
-            className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] -mr-1.5 -mt-1 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-canvas/70 transition-colors shrink-0"
+            className="w-8 h-8 sm:min-w-[44px] sm:min-h-[44px] -mr-1 -mt-0.5 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-canvas/70 transition-colors shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
 
         <div
           ref={scrollBodyRef}
-          className={`flex-1 min-h-0 studio-scroll px-3.5 sm:px-6 py-3 sm:py-5 ${
+          className={`flex-1 min-h-0 studio-scroll px-3 sm:px-6 py-3 sm:py-5 ${
             independentColumns
               ? 'overflow-y-auto space-y-4 lg:space-y-0 lg:overflow-hidden lg:flex lg:flex-col lg:gap-4'
               : 'overflow-y-auto space-y-4 sm:space-y-5'
@@ -100,7 +100,7 @@ export function GlideSheet({
         </div>
 
         {footerContent && (
-          <div className={`px-3.5 sm:px-6 py-2 sm:py-3 border-t border-line bg-canvas shrink-0 pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${isCenter ? 'sm:pb-3' : 'md:pb-3'}`}>
+          <div className={`px-3 sm:px-6 py-1.5 sm:py-3 border-t border-line bg-canvas shrink-0 pb-[calc(0.45rem+env(safe-area-inset-bottom))] ${isCenter ? 'sm:pb-3.5' : 'md:pb-3.5'}`}>
             {footerContent}
           </div>
         )}

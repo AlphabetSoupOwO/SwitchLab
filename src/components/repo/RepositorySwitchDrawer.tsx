@@ -92,27 +92,26 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
   }, [open, activeSwitch, activeProvider]);
 
   const headerContent = (
-    <div className="space-y-2 sm:space-y-3">
-      <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
-        <div className="p-1.5 sm:p-2 rounded-lg bg-canvas border border-line shrink-0">
-          <SwitchGlyph sw={activeSwitch} size={38} detailed />
+    <div className="space-y-1.5 sm:space-y-3">
+      <div className="flex items-center sm:items-start gap-2 sm:gap-3 min-w-0">
+        <div className="p-1 sm:p-2 rounded-lg bg-canvas border border-line shrink-0 flex items-center justify-center">
+          <span className="sm:hidden flex">
+            <SwitchGlyph sw={activeSwitch} size={26} />
+          </span>
+          <span className="hidden sm:flex">
+            <SwitchGlyph sw={activeSwitch} size={38} detailed />
+          </span>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs text-muted">
-            <span className="truncate max-w-[140px] sm:max-w-none">{activeSwitch.brand}</span>
-            <span aria-hidden="true">·</span>
-            <span className="capitalize">{activeSwitch.type}</span>
-            <span aria-hidden="true">·</span>
-            <span className="capitalize text-ink-2 font-medium">{activeSwitch.soundProfile}</span>
-            <span aria-hidden="true" className="hidden sm:inline">·</span>
-            <span className="hidden sm:inline font-mono text-[11px]">{bestScraper.label}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 mt-0.5">
-            <h2 className="text-sm sm:text-lg font-bold text-ink leading-snug break-words">{activeSwitch.name}</h2>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h2 className="text-[13px] sm:text-lg font-bold text-ink leading-tight truncate sm:whitespace-normal sm:break-words">
+              {activeSwitch.name}
+            </h2>
             {bracketWinCount > 0 && (
               <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-amber-tint bg-amber-soft border border-amber-mid rounded px-1.5 py-0.5 shrink-0">
-                <Trophy className="w-3 h-3 shrink-0" />
-                {bracketWinCount > 1 ? `${bracketWinCount}× Winner` : 'Shootout Winner'}
+                <Trophy className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                <span className="hidden sm:inline">{bracketWinCount > 1 ? `${bracketWinCount}× Winner` : 'Shootout Winner'}</span>
+                <span className="sm:hidden">{bracketWinCount > 1 ? `${bracketWinCount}×` : 'Win'}</span>
                 {props.onRemoveWinner && (
                   <button
                     type="button"
@@ -127,12 +126,21 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
               </span>
             )}
           </div>
+          <div className="flex items-center gap-x-1.5 text-[10px] sm:text-xs text-muted leading-tight mt-0.5 truncate">
+            <span className="truncate max-w-[110px] sm:max-w-none">{activeSwitch.brand}</span>
+            <span aria-hidden="true">·</span>
+            <span className="capitalize shrink-0">{activeSwitch.type}</span>
+            <span aria-hidden="true">·</span>
+            <span className="capitalize text-ink-2 font-medium shrink-0">{activeSwitch.soundProfile}</span>
+            <span aria-hidden="true" className="hidden sm:inline">·</span>
+            <span className="hidden sm:inline font-mono text-[11px]">{bestScraper.label}</span>
+          </div>
           <p className="hidden sm:block text-xs text-muted mt-0.5 truncate">{summary.feelBadge} · {summary.loudnessLabel}</p>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-        <div className="flex sm:grid sm:grid-cols-3 p-0.5 sm:p-1 rounded-lg bg-canvas border border-line flex-1 min-w-0">
+        <div className="flex sm:grid sm:grid-cols-3 p-0.5 sm:p-1 rounded-lg bg-canvas border border-line flex-1 min-w-0 gap-0.5">
           {([
             { id: 'overview', short: 'Overview', full: 'Overview', mobileFlex: 'flex-[1.05]' },
             { id: 'modulator', short: 'Modulator', full: 'Sound Modulator', mobileFlex: 'flex-[1.2]' },
@@ -142,7 +150,7 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`${item.mobileFlex} sm:flex-none min-w-0 px-1.5 sm:px-2 py-1.5 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+              className={`${item.mobileFlex} sm:flex-none min-w-0 px-1.5 sm:px-2 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                 tab === item.id ? 'bg-amber-soft text-amber-tint font-semibold border border-amber-mid' : 'text-muted hover:text-ink border border-transparent'
               }`}
             >
@@ -158,18 +166,18 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
             disabled={!props.hasPrev}
             onClick={() => props.onStepSwitch(-1)}
             aria-label="Previous switch"
-            className="min-w-[30px] min-h-[32px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:text-ink disabled:opacity-35"
+            className="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:text-ink disabled:opacity-35"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
           <button
             type="button"
             disabled={!props.hasNext}
             onClick={() => props.onStepSwitch(1)}
             aria-label="Next switch"
-            className="min-w-[30px] min-h-[32px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:text-ink disabled:opacity-35"
+            className="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg border border-line bg-canvas text-muted hover:text-ink disabled:opacity-35"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
       </div>
@@ -177,22 +185,22 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
   );
 
   const footerContent = (
-    <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-      <div className="flex items-center gap-1.5 min-w-0">
+    <div className="flex items-center justify-between gap-2 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
         <button
           type="button"
           onClick={() => props.onAudition(activeSwitch, activeProvider?.providerId)}
-          className="px-3 sm:px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover flex items-center gap-1.5 whitespace-nowrap"
+          className="h-8 sm:h-auto px-2.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover flex items-center justify-center gap-1.5 whitespace-nowrap"
         >
           <Volume2 className="w-3.5 h-3.5 shrink-0" />
-          <span className="sm:hidden">Audition</span>
+          <span className="sm:hidden">Play</span>
           <span className="hidden sm:inline">Audition Keystroke</span>
         </button>
         {props.onTypingBurst && (
           <button
             type="button"
             onClick={() => props.onTypingBurst!(activeSwitch, activeProvider?.providerId)}
-            className="px-2.5 sm:px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-2 hover:text-ink flex items-center gap-1.5 whitespace-nowrap"
+            className="h-8 sm:h-auto px-2.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-2 hover:text-ink flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <AudioLines className="w-3.5 h-3.5 shrink-0" />
             Burst
@@ -200,17 +208,17 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={() => props.onToggleCompare(activeSwitch.id)}
           title={compareSlotLabel ? `Remove from Compare Lab (Slot ${compareSlotLabel})` : 'Push to Compare Lab'}
-          className={`px-2.5 sm:px-3 py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border whitespace-nowrap flex items-center gap-1.5 transition-colors ${
+          className={`h-8 sm:h-auto px-2 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-medium rounded-lg border whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors ${
             compareSlotLabel ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold' : 'border-line bg-surface text-muted hover:text-ink'
           }`}
         >
           <GitCompare className="w-3.5 h-3.5 shrink-0" />
-          <span>{compareSlotLabel ? `Slot ${compareSlotLabel}` : 'Compare'}</span>
+          <span className="hidden min-[355px]:inline">{compareSlotLabel ? `Slot ${compareSlotLabel}` : 'Compare'}</span>
         </button>
         <button
           type="button"
@@ -218,24 +226,24 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
           onClick={() => props.onRemoveWinner?.(activeSwitch.id)}
           aria-label={bracketWinCount > 0 ? `Remove ${activeSwitch.name} from bracket winners` : `${activeSwitch.name} has no saved bracket win`}
           title={bracketWinCount > 0 ? `Bracket winner (${bracketWinCount}) — click to remove` : 'Win a Bracket Shootout in Compare Lab to earn a trophy'}
-          className={`px-2 py-2 min-w-[34px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center gap-1 rounded-lg border transition-colors ${
+          className={`h-8 sm:h-auto min-w-[32px] sm:min-w-0 px-2 sm:px-2.5 sm:py-2 flex items-center justify-center gap-1 rounded-lg border transition-colors ${
             bracketWinCount > 0
               ? 'border-amber-mid bg-amber-soft text-amber-tint hover:border-rose-400 hover:text-rose-300'
               : 'border-line bg-surface text-subtle/55 cursor-default'
           }`}
         >
-          <Trophy className="w-4 h-4 shrink-0" />
-          {bracketWinCount > 1 && <span className="text-[11px] font-mono font-semibold">×{bracketWinCount}</span>}
+          <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          {bracketWinCount > 1 && <span className="text-[10px] sm:text-[11px] font-mono font-semibold">×{bracketWinCount}</span>}
         </button>
         <button
           type="button"
           aria-label="Toggle favorite switch"
           onClick={() => props.onToggleFavorite(activeSwitch.id)}
-          className={`p-2 min-w-[34px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-lg border ${
+          className={`h-8 sm:h-auto min-w-[32px] sm:min-w-0 px-2 sm:px-2.5 sm:py-2 flex items-center justify-center rounded-lg border ${
             isFavorite ? 'border-amber-mid bg-amber-soft text-amber-tint' : 'border-line bg-surface text-muted hover:text-ink'
           }`}
         >
-          <Star className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} />
+          <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill={isFavorite ? 'currentColor' : 'none'} />
         </button>
       </div>
     </div>
@@ -271,13 +279,42 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
       )}
 
       {tab === 'overview' && (
-        <div className="space-y-4">
+        <div className="space-y-5 sm:space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-3.5 items-stretch">
+            <div className="sm:col-span-5 min-w-0">
+              <SwitchStemVisualizer sw={activeSwitch} onPressDown={props.onStemDown} onPressUp={props.onStemUp} />
+            </div>
+            <div className="sm:col-span-7 min-w-0">
+              <AcousticPhaseRibbon sw={activeSwitch} onOpenVisualGuide={props.onOpenVisualGuide} />
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <div className="sm:hidden text-[11px] font-medium text-muted leading-snug">
               {summary.feelBadge} · {summary.loudnessLabel}
             </div>
             <p className="text-xs sm:text-sm text-ink-2 leading-relaxed">{summary.shortDesc}</p>
           </div>
+
+          <BaselineDeltaStrip compact sw={activeSwitch} baselineId={baselineId} effectiveWeight={effectiveWeight} onChangeBaseline={props.onChangeBaseline} />
+
+          <SwitchRatingsPanel sw={activeSwitch} ratings={summary.ratings} intel={intel} percentiles={percentiles} complexity="pro" />
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl bg-canvas border border-line">
+            <div className="text-xs text-muted">
+              Mods: <strong className="text-ink">{mods.bypassed ? 'Stock Sound' : 'Custom Active'}</strong> · {activeSwitch.actuationForce}g / {effectiveWeight}g
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab('modulator')}
+              className="w-full sm:w-auto justify-center px-3.5 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:border-amber-accent flex items-center gap-1.5"
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              Open Modulator Sliders
+            </button>
+          </div>
+
+          <SimilarSwitchesMini similarSwitches={similarSwitches} onSelectSwitch={props.onSelectSwitch} onAudition={(sw) => props.onAudition(sw)} />
 
           <SwitchIntelligencePanel
             sw={activeSwitch}
@@ -290,46 +327,17 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
               acousticEngine.playTypingBurst(sw, next, activeProvider);
             }}
           />
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
-            <div className="sm:col-span-5 min-w-0">
-              <SwitchStemVisualizer sw={activeSwitch} onPressDown={props.onStemDown} onPressUp={props.onStemUp} />
-            </div>
-            <div className="sm:col-span-7 min-w-0">
-              <AcousticPhaseRibbon sw={activeSwitch} onOpenVisualGuide={props.onOpenVisualGuide} />
-            </div>
-          </div>
-
-          <BaselineDeltaStrip compact sw={activeSwitch} baselineId={baselineId} effectiveWeight={effectiveWeight} onChangeBaseline={props.onChangeBaseline} />
-
-          <SwitchRatingsPanel sw={activeSwitch} ratings={summary.ratings} intel={intel} percentiles={percentiles} complexity="pro" />
-
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-canvas border border-line">
-            <div className="text-xs text-muted">
-              Mods: <strong className="text-ink">{mods.bypassed ? 'Stock Sound' : 'Custom Active'}</strong> · {activeSwitch.actuationForce}g / {effectiveWeight}g
-            </div>
-            <button
-              type="button"
-              onClick={() => setTab('modulator')}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:border-amber-accent flex items-center gap-1.5"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              Open Modulator Sliders
-            </button>
-          </div>
-
-          <SimilarSwitchesMini similarSwitches={similarSwitches} onSelectSwitch={props.onSelectSwitch} onAudition={(sw) => props.onAudition(sw)} />
         </div>
       )}
 
       {tab === 'modulator' && (
-        <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-5 lg:overflow-hidden">
+        <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 lg:overflow-hidden">
           <div className="lg:hidden">
             <button
               type="button"
               aria-expanded={showMobileMonitors}
               onClick={() => setShowMobileMonitors((v) => !v)}
-              className="w-full px-3 py-2 rounded-lg border border-line bg-canvas text-xs font-medium text-ink-2 flex items-center justify-between gap-2"
+              className="w-full px-3.5 py-2.5 min-h-[42px] rounded-lg border border-line bg-canvas text-xs font-medium text-ink-2 flex items-center justify-between gap-2"
             >
               <span className="truncate">
                 {showMobileMonitors ? 'Hide Stem Cross-Section & Live Spectrum' : 'Show Stem Cross-Section & Live Spectrum'}

@@ -80,10 +80,10 @@ export function HomeHeroSection({ switches, onAudition, onStemDown, onStemUp, on
         </div>
       </div>
 
-      <div className="lg:col-span-5 bg-surface border border-line rounded-xl p-4 sm:p-6 flex flex-col justify-between gap-4 glow-border-focal min-w-0">
+      <div className="lg:col-span-5 bg-surface border border-line rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 glow-border-focal min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="min-w-0">
-            <div className="text-xs text-muted">Interactive Stem Preview</div>
+            <div className="text-[11px] text-muted">Interactive Stem Preview</div>
             <h2 className="text-base font-semibold text-ink mt-0.5 truncate">{previewSwitch.name}</h2>
           </div>
           <div className="grid grid-cols-4 sm:flex items-center gap-1 p-1 rounded-lg bg-canvas border border-line shrink-0">
@@ -91,12 +91,13 @@ export function HomeHeroSection({ switches, onAudition, onStemDown, onStemUp, on
               <button
                 key={sw.id}
                 type="button"
+                aria-pressed={previewIdx === idx}
                 onClick={() => {
                   setPreviewIdx(idx);
                   onAudition(sw);
                 }}
-                className={`px-2 py-1.5 sm:py-1 text-xs rounded capitalize transition-colors whitespace-nowrap text-center ${
-                  previewIdx === idx ? 'bg-surface-active text-ink font-semibold' : 'text-muted hover:text-ink'
+                className={`px-2 py-1.5 sm:py-1 text-xs rounded-md border border-transparent capitalize transition-colors duration-100 whitespace-nowrap text-center ${
+                  previewIdx === idx ? 'bg-cta text-cta-ink font-semibold' : 'text-muted hover:text-ink'
                 }`}
               >
                 {sw.type}
@@ -109,22 +110,24 @@ export function HomeHeroSection({ switches, onAudition, onStemDown, onStemUp, on
           <SwitchStemVisualizer sw={previewSwitch} onPressDown={() => onStemDown(previewSwitch)} onPressUp={() => onStemUp(previewSwitch)} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-          <span className="text-xs text-muted">{previewSwitch.brand} · {previewSwitch.bottomOutForce}gf</span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+          <span className="font-mono text-[11px] text-muted tabular-nums">
+            {previewSwitch.brand} · {previewSwitch.bottomOutForce}gf · {previewSwitch.totalTravel.toFixed(1)}mm
+          </span>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => acousticEngine.playTypingBurst(previewSwitch, DEFAULT_MOD_RACK)}
-              className="px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-md border border-line-strong bg-canvas text-ink-2 hover:border-amber-accent whitespace-nowrap"
+              className="px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-lg border border-line-strong bg-canvas text-ink-2 hover:border-amber-accent transition-colors whitespace-nowrap"
             >
               Burst
             </button>
             <button
               type="button"
               onClick={() => onAudition(previewSwitch)}
-              className="px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-md border border-line-strong bg-surface-active text-ink hover:border-amber-accent flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:bg-cta hover:text-cta-ink hover:border-cta flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <Volume2 className="w-3.5 h-3.5 text-amber-accent" /> Play Key
+              <Volume2 className="w-3.5 h-3.5 shrink-0" /> Play Key
             </button>
           </div>
         </div>
