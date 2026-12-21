@@ -3,6 +3,8 @@ import { ArrowRight, BookOpen, Compass, Volume2 } from 'lucide-react';
 import { acousticEngine } from '../../audio/acousticEngine';
 import { DEFAULT_MOD_RACK } from '../../data/switches';
 import type { SwitchProfile } from '../../types/switch';
+import { classifySwitchProvenance } from '../../utils/provenance';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchStemVisualizer } from '../SwitchStemVisualizer';
 import { FEATURED_IDS } from './homeData';
 
@@ -31,7 +33,7 @@ export function HomeHeroSection({ switches, onAudition, onStemDown, onStemUp, on
             Hear, compare, and mod mechanical switches before you build.
           </h1>
           <p className="text-sm sm:text-base text-muted leading-relaxed max-w-xl">
-            SwitchLab pairs empirical switch data with real-time Web Audio acoustic modeling—letting you scroll hundreds of switches, glide open live mod sliders, and compare matched recordings side by side.
+            SwitchLab pairs measured &amp; modeled switch data with real-time Web Audio acoustic modeling—letting you scroll hundreds of switches, glide open live mod sliders, and compare matched recordings side by side.
           </p>
         </div>
 
@@ -83,7 +85,20 @@ export function HomeHeroSection({ switches, onAudition, onStemDown, onStemUp, on
       <div className="lg:col-span-5 bg-surface border border-line rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 glow-border-focal min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="min-w-0">
-            <div className="text-[11px] text-muted">Interactive Stem Preview</div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-muted">Interactive Stem Preview</span>
+              {(() => {
+                const prov = classifySwitchProvenance(previewSwitch);
+                return (
+                  <ProvenanceBadge
+                    kind={prov.kind === 'measured' ? 'measured' : prov.kind}
+                    label={prov.kind === 'measured' ? `${prov.label} + DSP` : 'Simulated · DSP'}
+                    title={`${prov.detail} Preview keystrokes use SwitchLab Web Audio playback (not controlled lab recordings).`}
+                    showIcon={false}
+                  />
+                );
+              })()}
+            </div>
             <h2 className="text-base font-semibold text-ink mt-0.5 truncate">{previewSwitch.name}</h2>
           </div>
           <div className="grid grid-cols-4 sm:flex items-center gap-1 p-1 rounded-lg bg-canvas border border-line shrink-0">

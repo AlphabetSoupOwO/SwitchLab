@@ -5,6 +5,8 @@ import { FFT_32_BAND_HZ } from '../../audio/telemetryMath';
 import { useAcousticPhase } from '../../hooks/useAcousticPhase';
 import type { ModRackState, PhaseEvent, SwitchProfile } from '../../types/switch';
 import { deriveEffectiveTelemetry, hzToMusicalNote, hzToWavelengthMm } from '../../utils/acousticTelemetry';
+import { isModRackActive } from '../../utils/provenance';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 interface AdvancedLiveSignalPanelProps {
   sw: SwitchProfile;
@@ -16,9 +18,12 @@ export function AdvancedLiveSignalPanel({ sw, mods, recentEvents: propEvents }: 
   const phaseStore = useAcousticPhase();
   const recentEvents = propEvents ?? phaseStore.recentEvents;
   const [live32, setLive32] = useState<number[] | null>(null);
+  const [liveSourceMode, setLiveSourceMode] = useState<'sample' | 'dsp' | null>(null);
   const [peakHold32, setPeakHold32] = useState<number[]>(() => new Array(32).fill(0));
   const modeled = useMemo(() => deriveEffectiveTelemetry(sw, mods), [sw, mods]);
   const latestEvent = recentEvents[0];
+  const latestModeRef = useRef<'sample' | 'dsp' | null>(latestEvent?.sourceMode ?? null);
+  latestModeRef.current = latestEvent?.sourceMode ?? null;
   const activeUntilRef = useRef<number>(0);
 
   if (phaseStore.currentPhase !== 'idle' || phaseStore.lastTriggerAt > 0) {
@@ -46,6 +51,7 @@ export function AdvancedLiveSignalPanel({ sw, mods, recentEvents: propEvents }: 
         const maxVal = Math.max(...sampled);
         if (maxVal > 4) {
           setLive32(sampled);
+          setLiveSourceMode(latestModeRef.current);
           setPeakHold32((prev) => prev.map((p, i) => Math.max(p, sampled[i])));
         }
       }
@@ -61,6 +67,8 @@ export function AdvancedLiveSignalPanel({ sw, mods, recentEvents: propEvents }: 
     };
   }, [phaseStore.currentPhase, phaseStore.lastTriggerAt]);
 
+  const modsActive = isModRackActive(mods);
+  const liveIsRealUnmoddedSample = Boolean(live32 && liveSourceMode === 'sample' && !modsActive);
   const displayBins = live32 || modeled.fftBins32;
   const peakBandIdx = displayBins.reduce((best, val, i, arr) => (val > arr[best] ? i : best), 0);
   const peakHz = FFT_32_BAND_HZ[peakBandIdx] || sw.acousticSignature.fundamentalHz;
@@ -71,15 +79,50 @@ export function AdvancedLiveSignalPanel({ sw, mods, recentEvents: propEvents }: 
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Activity className="w-4 h-4 text-amber-accent shrink-0" />
           <h3 className="text-xs sm:text-sm font-semibold text-ink">32-Band Log-FFT &amp; Spectral Telemetry</h3>
-          <span className="font-mono text-[11px] text-amber-tint shrink-0">
-            {modeled.sourceKind === 'measured-wav' ? 'Measured WAV' : modeled.sourceKind === 'measured-browser' ? 'Measured Audio' : 'DSP Model'}
-          </span>
+          <ProvenanceBadge
+            kind={
+              live32
+                ? liveIsRealUnmoddedSample
+                  ? 'measured'
+                  : 'modeled'
+                : modsActive || modeled.sourceKind === 'dsp-modeled'
+                  ? 'modeled'
+                  : 'measured'
+            }
+            label={
+              live32
+                ? liveIsRealUnmoddedSample
+                  ? 'Live FFT · Scraped WAV'
+                  : modsActive
+                    ? 'Live FFT · Mod Sim'
+                    : 'Live FFT · DSP Synth'
+                : modsActive
+                  ? 'Modeled · RBJ Biquad'
+                  : modeled.sourceKind === 'measured-wav'
+                    ? 'Measured WAV'
+                    : modeled.sourceKind === 'measured-browser'
+                      ? 'Measured Audio'
+                      : 'Modeled DSP'
+            }
+            title={
+              live32
+                ? liveIsRealUnmoddedSample
+                  ? 'Web Audio AnalyserNode FFT of a stock scraped WAV sample (single-rig, non-lab recording).'
+                  : modsActive
+                    ? 'Web Audio AnalyserNode FFT capturing simulated RBJ biquad mod output — not a recording of modded hardware.'
+                    : 'Web Audio AnalyserNode FFT capturing SwitchLab Physical DSP synthesis — not a recorded switch.'
+                : modsActive
+                  ? 'Simulated post-mod spectrum computed via SwitchLab RBJ biquad filter magnitude math.'
+                  : 'Stock FFT spectrum derived from analyzed single-rig WAV audio when available, otherwise physical DSP.'
+            }
+            showIcon={false}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono tabular-nums">
           <span className="text-muted">Peak <strong className="text-amber-accent">{peakHz} Hz</strong> ({hzToMusicalNote(peakHz)} · λ {hzToWavelengthMm(peakHz)}mm)</span>
           <button
             type="button"
-            onClick={() => { setLive32(null); setPeakHold32(new Array(32).fill(0)); }}
+            onClick={() => { setLive32(null); setLiveSourceMode(null); setPeakHold32(new Array(32).fill(0)); }}
             className="px-2 py-1 rounded border border-line-strong bg-canvas text-muted hover:text-ink flex items-center gap-1"
             title="Clear peak-hold trace"
           >
@@ -154,6 +197,9 @@ export function AdvancedLiveSignalPanel({ sw, mods, recentEvents: propEvents }: 
           </div>
         </div>
       </div>
+      <p className="text-[10px] text-subtle leading-snug pt-1 border-t border-line-soft">
+        KPI tiles display {modsActive ? 'simulated post-mod RBJ biquad telemetry' : modeled.sourceKind === 'dsp-modeled' ? 'SwitchLab DSP-modeled telemetry' : 'cached single-rig WAV telemetry'} — bars switch to live AnalyserNode capture during playback.
+      </p>
     </div>
   );
 }

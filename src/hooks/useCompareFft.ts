@@ -4,6 +4,7 @@ import type { ModRackState, SwitchProfile } from '../types/switch';
 
 export function useCompareFft(onAudition: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void) {
   const [liveFfts, setLiveFfts] = useState<Record<string, number[] | null>>({});
+  const [liveFftModes, setLiveFftModes] = useState<Record<string, 'sample' | 'dsp'>>({});
   const timersRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
@@ -20,11 +21,15 @@ export function useCompareFft(onAudition: (sw: SwitchProfile, providerId?: strin
       timersRef.current[slotUid] = window.setTimeout(() => {
         delete timersRef.current[slotUid];
         const snap = acousticEngine.captureSpectrumSnapshot();
-        if (snap) setLiveFfts((prev) => ({ ...prev, [slotUid]: snap }));
+        if (snap) {
+          const mode = acousticEngine.getLastSourceMode();
+          setLiveFfts((prev) => ({ ...prev, [slotUid]: snap }));
+          setLiveFftModes((prev) => ({ ...prev, [slotUid]: mode }));
+        }
       }, 65);
     },
     [onAudition]
   );
 
-  return { liveFfts, auditionSlot };
+  return { liveFfts, liveFftModes, auditionSlot };
 }

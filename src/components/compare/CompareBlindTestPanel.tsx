@@ -2,6 +2,8 @@ import { AudioLines, Play, Shuffle } from 'lucide-react';
 import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import type { ModRackState, ProviderSample, SwitchProfile } from '../../types/switch';
 import { getReadableSlotColor } from '../../utils/compareSlots';
+import { classifyProviderProvenance, isModRackActive } from '../../utils/provenance';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 
 export interface BlindTestEntry {
@@ -75,6 +77,20 @@ export function CompareBlindTestPanel({
                     </div>
                     <div className="text-[11px] font-mono text-amber-tint leading-snug mt-0.5 break-words">
                       {entry.prov?.providerName || 'DSP'} · {entry.modSummary}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {(() => {
+                        const p = classifyProviderProvenance(entry.prov);
+                        return <ProvenanceBadge kind={p.kind} label={p.label} title={p.detail} showIcon={false} />;
+                      })()}
+                      {isModRackActive(entry.mods) && (
+                        <ProvenanceBadge
+                          kind="modeled"
+                          label="Mod Sim"
+                          title="Active mods are simulated via real-time RBJ biquad DSP — not lab recordings."
+                          showIcon={false}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>

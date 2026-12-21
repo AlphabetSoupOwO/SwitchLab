@@ -19,7 +19,8 @@ export interface TactileBumpMetrics {
 
 /**
  * Splits a raw or mixed force curve into monotonic downstroke and upstroke sequences,
- * trimming any terminal load-cell housing-wall crush spike (>75 gf/mm and +22 gf jump).
+ * trimming terminal load-cell housing-wall crush spikes (mm >= 2.3 and either
+ * gf > 102 with >= +18 gf jump, or >= +24 gf jump with >= 75 gf/mm slope).
  */
 export function splitAndCleanStroke(points: ForceCurvePoint[]): SplitStrokeResult {
   if (!Array.isArray(points) || points.length === 0) {
@@ -114,6 +115,8 @@ export function findTactileBumpMetrics(downPoints: ForceCurvePoint[], totalTrave
   const valleyPt = downPoints[bestValleyIdx];
   const dropGf = Math.max(0, Math.round(bestDrop));
   const dropPct = peakPt.gf > 0 ? Math.round((dropGf / peakPt.gf) * 100) : 0;
+  // 4 gf keeps shallow tactile/click landmarks & tail-slice exclusion sensitive;
+  // server/curveParser.ts intentionally requires >= 6 gf before classifying a CSV as tactile.
   const bumpSpanMm = dropGf >= 4 ? Number(Math.max(0.2, valleyPt.mm - peakPt.mm).toFixed(2)) : 0;
 
   return {

@@ -5,6 +5,7 @@ import type { SurpriseModRecipe } from '../../data/surpriseModPool';
 import type { SwitchProfile } from '../../types/switch';
 import { getSwitchOfTheDay } from '../../utils/surpriseRecipes';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 
 interface HomeDailySwitchProps {
@@ -42,9 +43,17 @@ export function HomeDailySwitch({ switches, onOpenDailySurprise }: HomeDailySwit
             {daily.sw.name}
           </h2>
           <p className="text-xs text-muted leading-relaxed line-clamp-2">{summary.shortDesc}</p>
-          <p className="text-xs text-ink-3 leading-snug">
-            Paired Mod: <span className="font-semibold text-ink">{daily.recipe.name}</span> — {daily.recipe.summary}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3 leading-snug">
+            <span>
+              Paired Mod: <span className="font-semibold text-ink">{daily.recipe.name}</span> — {daily.recipe.summary}
+            </span>
+            <ProvenanceBadge
+              kind="modeled"
+              label="Simulated · RBJ DSP"
+              title="Daily paired mod playback is simulated in real time via RBJ biquad DSP — not a lab recording of modded hardware."
+              showIcon={false}
+            />
+          </div>
         </div>
       </button>
 

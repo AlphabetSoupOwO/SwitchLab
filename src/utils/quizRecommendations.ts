@@ -35,22 +35,22 @@ function buildValuePicks(allScored: QuizMatch[], bestMatches: QuizMatch[], answe
         const sw = m.switchProfile;
         const tier = estimateSwitchCostTier(sw);
         const overall = getOverallRating(sw);
-        const tierGap = Math.max(0, Math.round(topAvgTier - tier.tier));
+        const top1Tier = estimateSwitchCostTier(top1.switchProfile);
+        const tierGap = Math.max(0, top1Tier.tier - tier.tier);
         const sameSound = sw.soundProfile === top1.switchProfile.soundProfile || sw.soundProfile === answers.soundGoal;
         const valueScore = m.score + tierGap * 14 + (tier.tier === 1 ? 8 : 3) + (sameSound ? 8 : 0) + Math.round((overall - 70) / 3) + (sw.factoryLubed ? 4 : 0);
-        const topTierSym = estimateSwitchCostTier(top1.switchProfile).symbols;
-        const badge = tier.tier < estimateSwitchCostTier(top1.switchProfile).tier
-          ? `${tier.symbols} ${tier.label} vs ${topTierSym}`
+        const badge = tierGap > 0
+          ? `${tier.symbols} ${tier.label} vs ${top1Tier.symbols}`
           : `${tier.symbols} Top Value`;
 
         const reasons = [
           `${m.score}% profile fit · ${tier.label} tier (${tier.symbols})`,
           sameSound ? `Shares ${sw.soundProfile} tone & ${sw.bottomOutForce}gf feel near #1` : `Close ${sw.type} ergonomics (${sw.bottomOutForce}gf) at lower tier`,
-          sw.factoryLubed ? `Factory-lubed readiness (${overall}/100 overall)` : `High mod ceiling (${overall}/100 overall)`,
+          sw.factoryLubed ? `Factory-lubed readiness (${overall}/100 overall)` : `Unlubed stock (${overall}/100 overall · ${sw.type})`,
         ];
         return { match: { ...m, badge, reasons }, valueScore };
       })
-      .sort((a, b) => b.valueScore - a.valueScore);
+      .sort((a, b) => b.valueScore - a.valueScore || a.match.switchProfile.id.localeCompare(b.match.switchProfile.id));
 
   let candidates = scoreValuePool(24, 15);
   if (candidates.length < 3) candidates = scoreValuePool(36, 22);
@@ -100,7 +100,7 @@ function buildWackyPicks(
       const bMatch = b.switchProfile.type === targetFlipType ? 10 : 0;
       const aScore = getOverallRating(a.switchProfile) + aMatch - Math.abs(a.switchProfile.bottomOutForce - 60) * 0.4;
       const bScore = getOverallRating(b.switchProfile) + bMatch - Math.abs(b.switchProfile.bottomOutForce - 60) * 0.4;
-      return bScore - aScore;
+      return bScore - aScore || a.switchProfile.id.localeCompare(b.switchProfile.id);
     });
 
   const brightGoals = new Set(['clack', 'crisp', 'marbly']);
@@ -110,7 +110,7 @@ function buildWackyPicks(
       if (answers.soundGoal === 'any') return sp === 'marbly' || sp === 'crisp';
       return brightGoals.has(answers.soundGoal) ? (sp === 'thock' || sp === 'creamy') : (sp === 'marbly' || sp === 'clack');
     })
-    .sort((a, b) => getOverallRating(b.switchProfile) - getOverallRating(a.switchProfile));
+    .sort((a, b) => getOverallRating(b.switchProfile) - getOverallRating(a.switchProfile) || a.switchProfile.id.localeCompare(b.switchProfile.id));
 
   const curveCandidates = pool
     .filter((m) => {
@@ -119,7 +119,7 @@ function buildWackyPicks(
       if (answers.weightClass === 'heavy') return sw.bottomOutForce <= 53 || sw.totalTravel <= 3.4;
       return sw.totalTravel <= 3.5 || sw.bottomOutForce >= 67 || sw.bottomOutForce <= 48;
     })
-    .sort((a, b) => getOverallRating(b.switchProfile) - getOverallRating(a.switchProfile));
+    .sort((a, b) => getOverallRating(b.switchProfile) - getOverallRating(a.switchProfile) || a.switchProfile.id.localeCompare(b.switchProfile.id));
 
   const strategies: Array<{ list: QuizMatch[]; format: (sw: SwitchProfile) => { badge: string; reasons: string[] } }> = [
     {
@@ -148,7 +148,7 @@ function buildWackyPicks(
         badge: sw.totalTravel <= 3.5 ? `Short-Pole Twist` : `Weight Curve Twist`,
         reasons: [
           `Pushes outside your normal travel/spring range (${sw.bottomOutForce}gf · ${sw.totalTravel.toFixed(1)}mm)`,
-          `Calculated hook: Cult-favorite ${sw.brand} punch many convert to permanently`,
+          `Calculated hook: ${sw.acousticSignature.fundamentalHz}Hz f0 · ${sw.acousticSignature.decayMs}ms decay · ${getOverallRating(sw)}/100 overall`,
         ],
       }),
     },

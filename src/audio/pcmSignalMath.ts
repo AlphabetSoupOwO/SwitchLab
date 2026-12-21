@@ -113,7 +113,8 @@ export function analyzePcmDetailed(
     Math.max(0.05, Math.min(0.45, type === 'silent' ? 0.07 : upperFlatness * 0.28 + Math.min(0.35, frictionRatio) * 0.24)).toFixed(2)
   );
 
-  // Measure spring ring as narrowband tonal prominence inside 1500-4500 Hz during post-impact decay tail (16-75ms)
+  // Measure spring ring inside 1500-4500 Hz over a 1024-pt post-impact tail
+  // (16-39 ms @ 44.1 kHz / 16-37 ms @ 48 kHz); defaults to 0.08 if <256 tail samples remain, silent override 0.06.
   let pingFactor = 0.08;
   const tailStart = peakIdx + Math.round(sampleRate * 0.016);
   const tailFft = 1024;
@@ -132,10 +133,9 @@ export function analyzePcmDetailed(
       tailSum += tailMags[b];
       tailBins++;
     }
-    const tailMean = tailBins > 0 ? tailSum / tailBins : 0;
-    const prominence = tailMean > 1e-5 ? tailPeak / tailMean : 1;
-    const tailRmsRatio = tailSum / Math.max(1, tailBins);
-    const rawPing = Math.max(0, (prominence - 2.1) * 0.055) + Math.min(0.22, tailRmsRatio * 0.28);
+    const tailMeanRatio = tailBins > 0 ? tailSum / tailBins : 0;
+    const prominence = tailMeanRatio > 1e-5 ? tailPeak / tailMeanRatio : 1;
+    const rawPing = Math.max(0, (prominence - 2.1) * 0.055) + Math.min(0.22, tailMeanRatio * 0.28);
     pingFactor = Number(Math.max(0.05, Math.min(0.48, type === 'silent' ? 0.06 : rawPing)).toFixed(2));
   }
 

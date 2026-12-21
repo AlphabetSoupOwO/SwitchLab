@@ -81,7 +81,7 @@ export async function scrapeThereminGoatScores(): Promise<number> {
     const id = slugifyId(switchName);
     if (!id) continue;
     const existing = Array.from(switchCatalog.values()).find((s) => s.id === id || s.name.toLowerCase() === switchName.toLowerCase());
-    const basisNote = subHighlights ? `Scorecard (${subHighlights})` : 'Derived from empirical scorecard + acoustic model';
+    const basisNote = subHighlights ? `Scorecard (${subHighlights})` : 'Derived from community scorecard + acoustic model';
     const scorecardBreakdown = pairs.map((p) => ({
       metric: p.label,
       value: p.val,

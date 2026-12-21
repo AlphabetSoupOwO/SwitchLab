@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { Download } from 'lucide-react';
 import type { SwitchProfile } from '../../types/switch';
 import { computeMechanicalCalculus } from '../../utils/mechanicalMath';
+import { classifyForceCurveProvenance } from '../../utils/provenance';
 import { ForceCurveChart } from '../ForceCurveChart';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 interface AdvancedMechanicsTabProps {
   sw: SwitchProfile;
@@ -37,8 +39,20 @@ export function AdvancedMechanicsTab({ sw, springSwapWeight }: AdvancedMechanics
     ['Impact Ek / v', `${calc.kineticEnergyMj} mJ · ${calc.impactVelocityMs} m/s`],
   ];
 
+  const curveProv = classifyForceCurveProvenance(sw, springSwapWeight);
+
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-subtle">
+        <div className="flex flex-wrap items-center gap-2">
+          <ProvenanceBadge kind={curveProv.kind} label={curveProv.label} title={curveProv.detail} showIcon={false} />
+          <span>
+            {curveProv.kind === 'measured'
+              ? 'Curve slopes/work integrate single-rig CSV data; Snapback & Impact Ek / v are modeled heuristics.'
+              : 'All KPIs, slopes, Snapback, and Impact Ek / v are modeled estimates — not per-unit lab tests.'}
+          </span>
+        </div>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
         {kpis.map(([label, val]) => (
           <div key={label} className="p-2.5 rounded-lg bg-canvas border border-line-soft">

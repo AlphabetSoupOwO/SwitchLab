@@ -36,17 +36,17 @@ export const WIKI_RATING_AXES: RatingAxisRow[] = [
 
 export const WIKI_OVERALL_NOTES = [
   'Overall Rating blends calibrated community review scores onto SwitchLab’s 100-pt scale: calibratedScore = clamp(36 + (communityScore - 35) * 1.12, 42, 98).',
-  'When a ThereminGoat scorecard exists: Overall = 58% calibratedScore + 42% acousticComposite. Otherwise Overall = acousticComposite.',
+  'acousticComposite is clamped to 45–97. When a community scorecard exists: Overall = 58% calibratedScore + 42% acousticComposite (42–98). Otherwise Overall = acousticComposite.',
   'Letter Tier Grades: S (>=90) · A+ (84–89) · A (78–83) · B+ (72–77) · B (65–71) · C (<65).',
-  'Evidence Priority Badge: audio-waveform > scorecard > force-curve (>=10 non-default pts) > spec-model.',
+  'Evidence Priority Badge: audio-waveform > scorecard > force-curve (>=10 non-default pts) > spec-model (defaults: subBody 0.40+thock*0.36, crisp +4, stock +6 when scorecard absent).',
 ];
 
 export const WIKI_MODDED_DELTAS: ModdedDeltaRow[] = [
-  { modFactor: 'Plate Material', effect: 'Shifts from PP (+8 Warmth, -6 Crisp, +4 Quiet) to Brass (-6 Warmth, +8 Crisp, +4 Control, -5 Quiet).' },
-  { modFactor: 'Keycap Profile', effect: 'Tall thick caps (PBT MT3: +6 Warmth; ABS SA: +5 Warmth) vs. snappy thinner caps (ABS Cherry: -3 Warmth, +5 Crisp).' },
+  { modFactor: 'Plate Material', effect: 'Shifts from PP (+8 Warmth, -6 Crisp, +4 Quiet) to Brass (-6 Warmth, +8 Crisp, +4 Control, -5 Quiet). Output clamped 10–100 (Speed 15–100).' },
+  { modFactor: 'Keycap Profile', effect: 'Tall thick caps (PBT MT3: +6 Warmth, -3 Crisp; ABS SA: +5 Warmth, -2 Crisp) vs. snappy thinner caps (ABS Cherry: -3 Warmth, +5 Crisp).' },
   { modFactor: 'Mount Style', effect: 'Gasket (+4 Warmth, +4 Quiet, -1 Speed) & O-ring vs. Top (+3 Crisp, +3 Control, +2 Speed) & Tray (+4 Crisp, -4 Quiet).' },
-  { modFactor: 'Lube, PE Foam & Tape', effect: 'Lube raises Smoothness (+12× mult), cuts Crispness (-5.5×); PE Foam adds pop/warmth but lowers Quietness (-5); Tape adds Warmth (+2.2/layer).' },
-  { modFactor: 'Springs, Films & Case', effect: 'Spring weight shifts Control (near 60g) & Speed; multi-stage adds up to +5 Speed; Switch Film adds +4 Control / +3 Smooth; Force-break adds +3 Quiet.' },
+  { modFactor: 'Lube, PE Foam & Tape', effect: 'Lube: +12× Smooth, +2.5 Warm, +4 Quiet, -5.5× Crisp. PE Foam: +4× Warm, +3.5× Crisp, -5 Quiet. Tape: +2.2×/layer Warm, -2/layer Crisp, -1.5/layer Quiet.' },
+  { modFactor: 'Springs, Films & Case', effect: 'Spring weight shifts Control/Speed; dual/triple-stage adds +3/+5 Speed; Film (+4 Control, +3 Smooth, +1.5 Crisp, +2 Quiet, +1 Speed); Case foam, dampener & oil (+3 Smooth); Force-break (+3 Quiet); Stab rattle/tuned (-4 Smooth / +2 Control).' },
 ];
 
 export const WIKI_PREDICTIONS_LIST: PredictionCardItem[] = [
@@ -60,7 +60,7 @@ export const WIKI_PREDICTIONS_LIST: PredictionCardItem[] = [
     title: 'Catalog Peer Percentiles',
     badge: 'Mid-Rank Ties',
     howComputed: 'Binary-searched against same switch type (when >=6 peers exist, else whole catalog) using mid-rank tie handling: (lower + ties*0.5) / N.',
-    thresholds: 'Reports Top X% for Smoothness, Warmth, Quietness, Speed; "Heavier than" (gf) & "Deeper pitch than" (f0 Hz).',
+    thresholds: 'Top X% (clamped 1–99; 10 if N<=1) for Smoothness, Warmth, Quietness, Speed; heavier/deeperPitchThanPct (0–100; 50 if N<=1).',
   },
   {
     title: '5-Tier Cost Predictor ($–$$$$$)',
@@ -77,8 +77,8 @@ export const WIKI_PREDICTIONS_LIST: PredictionCardItem[] = [
   {
     title: 'Confidence Score',
     badge: '52–98%',
-    howComputed: 'Starts at 52% baseline model and adds stacked empirical evidence badges for each real measurement attached to the switch.',
-    thresholds: '+20% Audio FFT · +16% Measured Force CSV · +10% Empirical Scorecard · +5% Polymer Specs (capped at 98%).',
+    howComputed: 'Starts at 52% baseline model and adds stacked evidence bonuses for real verified inputs attached to the switch.',
+    thresholds: '+8% Curated Ref · +20% Measured WAV FFT · +16% Measured Force CSV (pts shown only if >0) · +10% Community Scorecard · +5% Non-Placeholder Polymer Specs (cap 98%).',
   },
   {
     title: 'Mod Prescriptions & Sound Words',
@@ -89,8 +89,8 @@ export const WIKI_PREDICTIONS_LIST: PredictionCardItem[] = [
 ];
 
 export const WIKI_QUIZ_LOGIC: QuizLogicRow[] = [
-  { component: '10-Step Fit Score', points: 'Base 38 · Clamped 30–99', rule: 'Sound goal (+24 exact / +12 adjacent / -22 muted mismatch), Feel (+20 / -18), Weight (+11–12 / -6), Travel (+9–11), Session (+5–9), Material (+8–10), Board (+6–8), Room (+8–22 / -34 clicky in office), Modding (+5–10), Budget (+6–9 / -10), Community bonus.' },
-  { component: 'Row 1 · Best Matches (3)', points: 'Top 3 overall', rule: 'Highest 10-step profile fit scores with up to 3 plain-English reasons plus a tailored starter mod recipe.' },
-  { component: 'Row 2 · Value Picks (3)', points: 'Cost Tier $–$$', rule: 'Filters to Budget/Value tiers (max tier 1–2) within +-15g bottom-out and 24 pts of #1 (widens to +-22g / 36 pts if needed). Rewards tier savings (+14/tier), same tone (+8), rating & factory lube; diversifies brands.' },
-  { component: 'Row 3 · Calculated Wildcards (3)', points: 'Overall >= 72', rule: 'Three intentional deviations (respecting office quiet rules): Feel Flip (opposite switch type), Tone Twist (contrasting sound polarity), and Travel/Weight Curve Twist (short-pole or opposite weight). Rerollable!' },
+  { component: '10-Step Fit Score', points: 'Base 38 · Clamped 30–99', rule: 'Sound (+24 exact / +12 adjacent / -22 muted mismatch), Feel (+20 / +10 silent-red / -18), Weight (<=52 feather, 53–59 light, 60–66 medium, >=67 heavy; +11–12 / -6), Travel (+9–11 / -4–5), Session (+5–9), Material (+8–10), Board (+6–8 / -6 ping), Room (+8–22 / -18 streamer / -34 office clicky), Mod (+5–10 / -6 dry stock), Budget (+6–9 / -5–10), Community >=70 (+round((s-70)/5)) else Overall >=80 (+round((o-76)/4)). Ties break by switch ID.' },
+  { component: 'Row 1 · Best Matches (3)', points: 'Top 3 overall', rule: 'Highest deterministic 10-step profile fit scores (ID tie-break) with up to 3 metric-grounded reasons and a type-safe starter mod recipe.' },
+  { component: 'Row 2 · Value Picks (3)', points: 'Cost Tier $–$$', rule: 'Filters by feel-type compatibility (allowing silent for linear/quiet goals), blocks clicky in office, and enforces Budget/Value (max tier 1–2) within +-15g bottom-out & 24 pts of #1 (widens to +-22g / 36 pts). Rewards tier savings vs #1 (+14/tier), same tone (+8), rating & lube; diversifies brands with ID tie-break.' },
+  { component: 'Row 3 · Calculated Wildcards (3)', points: 'Overall >= 72', rule: 'Three intentional deviations (respecting office quiet rules, ID tie-break): Feel Flip (opposite switch type), Tone Twist (contrasting sound polarity), and Travel/Weight Curve Twist (short-pole or opposite weight). Rerollable!' },
 ];

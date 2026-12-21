@@ -25,6 +25,7 @@ class AcousticStudioEngine {
   private phaseTimers: number[] = [];
   private eventCounter = 0;
   private currentMods: ModRackState | null = null;
+  private lastSourceMode: 'sample' | 'dsp' = 'dsp';
   private unlockBound = false;
 
   constructor() {
@@ -107,7 +108,10 @@ class AcousticStudioEngine {
     return () => { this.analysisListeners.delete(listener); };
   }
 
+  public getLastSourceMode(): 'sample' | 'dsp' { return this.lastSourceMode; }
+
   private emitPhase(phase: AcousticPhase, travelMm: number, forceGf: number, label: string, sourceMode: 'sample' | 'dsp', switchName: string, switchType?: SwitchType) {
+    this.lastSourceMode = sourceMode;
     this.listeners.forEach((cb) => cb({ id: ++this.eventCounter, phase, timestamp: performance.now(), travelMm, forceGf, label, sourceMode, switchName, switchType }));
   }
 

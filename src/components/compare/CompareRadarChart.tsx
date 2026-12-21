@@ -2,6 +2,7 @@ import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import type { ModRackState, SwitchProfile } from '../../types/switch';
 import { getReadableSlotColor } from '../../utils/compareSlots';
 import { computeModdedRatingsVector } from '../../utils/modRatings';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 export interface RadarSlotItem {
   uid: string;
@@ -33,13 +34,24 @@ export function CompareRadarChart({ items }: { items: RadarSlotItem[] }) {
   return (
     <div className="bg-surface border border-[#06B6D4]/30 rounded-lg p-4 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-ink">6-Axis Acoustic &amp; Mechanical Radar</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-ink">6-Axis Acoustic &amp; Mechanical Radar</span>
+          <ProvenanceBadge
+            kind="modeled"
+            label="Modeled Est."
+            title="All 6 radar axes (including active mod adjustments) are deterministic SwitchLab heuristic estimates — not per-unit lab measurements."
+            showIcon={false}
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
           {items.map((it) => (
             <span key={it.uid} style={{ color: getReadableSlotColor(it.color, isDark) }}>■ {it.label} · {it.sw.name}</span>
           ))}
         </div>
       </div>
+      <p className="text-[10px] text-subtle leading-snug">
+        Radar scores model stock profiles plus active mod simulations — use as directional guidance, not lab measurements.
+      </p>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
         <div className="md:col-span-5 bg-canvas border border-line rounded-md p-2">

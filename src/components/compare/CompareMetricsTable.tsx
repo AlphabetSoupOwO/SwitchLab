@@ -28,13 +28,13 @@ export function CompareMetricsTable({ items, isAdvanced = false, showCostPredict
   const ratingsList = items.map((it) => (it.sw.ratings?.quietness !== undefined ? it.sw.ratings : computeDerivedRatings(it.sw)));
   const intels = items.map((it) => deriveSwitchIntelligence(it.sw));
 
-  const rows: Array<{ label: string; values: string[]; mono?: boolean }> = [
-    { label: 'Tier & Overall Score', values: ratingsList.map((r) => `Tier ${r.tierGrade ?? 'A'} · ${r.overall}/100`), mono: true },
-    { label: 'Quiet / Speed / Comfort', values: ratingsList.map((r) => `${r.quietness ?? 65} / ${r.speed ?? 72} / ${r.comfort ?? 74}`), mono: true },
-    { label: 'Est. Loudness', values: intels.map((n) => `~${n.estDba} dBA (${n.roomVerdict})`), mono: true },
+  const rows: Array<{ label: string; values: string[]; mono?: boolean; origin?: string }> = [
+    { label: 'Tier & Overall Score (est.)', values: ratingsList.map((r) => `Tier ${r.tierGrade ?? 'A'} · ${r.overall}/100`), mono: true },
+    { label: 'Quiet / Speed / Comfort (est.)', values: ratingsList.map((r) => `${r.quietness ?? 65} / ${r.speed ?? 72} / ${r.comfort ?? 74}`), mono: true },
+    { label: 'Est. Loudness (modeled)', values: intels.map((n) => `~${n.estDba} dBA (${n.roomVerdict})`), mono: true },
     { label: 'Curve Geometry', values: intels.map((n) => n.curveShapeLabel) },
     { label: 'Recording Source', values: items.map((it) => it.provider?.providerName || 'DSP') },
-    { label: 'Mod Setup', values: items.map((it) => it.modSummary) },
+    { label: 'Mod Setup (simulated)', values: items.map((it) => it.modSummary) },
     { label: 'Actuation Force', values: items.map((it) => `${it.sw.actuationForce} gf`), mono: true },
     {
       label: 'Bottom-Out Force',
@@ -59,15 +59,15 @@ export function CompareMetricsTable({ items, isAdvanced = false, showCostPredict
     const mechs = items.map((it) => computeMechanicalCalculus(it.sw, !it.mods.bypassed ? it.mods.springSwapWeight : null));
     const teles = items.map((it) => deriveEffectiveTelemetry(it.sw, it.mods));
     rows.push(
-      { label: 'Bottom-Out Mode', values: items.map((it) => `${it.sw.acousticSignature.bottomOutHz} Hz`), mono: true },
-      { label: 'Click / Snap Peak', values: items.map((it) => `${it.sw.acousticSignature.clickHz} Hz`), mono: true },
-      { label: 'Decay Window', values: items.map((it) => `${it.sw.acousticSignature.decayMs} ms`), mono: true },
-      { label: 'Spectral Centroid', values: teles.map((t) => (t ? `${t.spectralCentroidHz} Hz` : '—')), mono: true },
-      { label: 'Crest Factor', values: teles.map((t) => (t ? `${t.crestFactorDb} dB` : '—')), mono: true },
-      { label: 'Spring Rate (k)', values: mechs.map((m) => `${m.springRateGfPerMm} gf/mm`), mono: true },
-      { label: 'Linearity R²', values: mechs.map((m) => `${m.linearityR2}`), mono: true },
-      { label: 'Act / Total Work', values: mechs.map((m) => `${m.actuationWorkMj} / ${m.totalWorkMj} mJ`), mono: true },
-      { label: 'Tactile Drop ΔF', values: mechs.map((m) => `${m.tactileDropGf} gf (${m.tactileDropPct}%)`), mono: true }
+      { label: 'Bottom-Out Mode', values: items.map((it) => `${it.sw.acousticSignature.bottomOutHz} Hz`), mono: true, origin: 'WAV/Spec' },
+      { label: 'Click / Snap Peak', values: items.map((it) => `${it.sw.acousticSignature.clickHz} Hz`), mono: true, origin: 'WAV/Spec' },
+      { label: 'Decay Window', values: items.map((it) => `${it.sw.acousticSignature.decayMs} ms`), mono: true, origin: 'WAV/Spec' },
+      { label: 'Spectral Centroid', values: teles.map((t) => (t ? `${t.spectralCentroidHz} Hz` : '—')), mono: true, origin: 'FFT/Mod' },
+      { label: 'Crest Factor', values: teles.map((t) => (t ? `${t.crestFactorDb} dB` : '—')), mono: true, origin: 'FFT/Mod' },
+      { label: 'Spring Rate (k)', values: mechs.map((m) => `${m.springRateGfPerMm} gf/mm`), mono: true, origin: 'CSV/Calc' },
+      { label: 'Linearity R²', values: mechs.map((m) => `${m.linearityR2}`), mono: true, origin: 'CSV/Calc' },
+      { label: 'Act / Total Work', values: mechs.map((m) => `${m.actuationWorkMj} / ${m.totalWorkMj} mJ`), mono: true, origin: 'Calc' },
+      { label: 'Tactile Drop ΔF', values: mechs.map((m) => `${m.tactileDropGf} gf (${m.tactileDropPct}%)`), mono: true, origin: 'CSV/Calc' }
     );
   }
 
@@ -76,7 +76,10 @@ export function CompareMetricsTable({ items, isAdvanced = false, showCostPredict
       <div className="sm:hidden divide-y divide-line">
         {rows.map((r) => (
           <div key={r.label} className="p-3.5 space-y-2 text-xs">
-            <div className="font-medium text-muted">{r.label}</div>
+            <div className="flex items-center justify-between gap-2 font-medium text-muted">
+              <span>{r.label}</span>
+              {r.origin && <span className="font-mono text-[10px] text-subtle whitespace-nowrap">{r.origin}</span>}
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {items.map((it, idx) => (
                 <div key={it.uid} className="p-2 rounded bg-canvas border border-line-soft min-w-0">
@@ -104,7 +107,12 @@ export function CompareMetricsTable({ items, isAdvanced = false, showCostPredict
           <tbody className="divide-y divide-line-soft font-mono tabular-nums text-ink">
             {rows.map((r) => (
               <tr key={r.label}>
-                <td className="py-2.5 px-4 font-sans text-muted">{r.label}</td>
+                <td className="py-2.5 px-4 font-sans text-muted">
+                  <span className="inline-flex items-center gap-1.5 flex-wrap">
+                    <span>{r.label}</span>
+                    {r.origin && <span className="font-mono text-[10px] text-subtle whitespace-nowrap">· {r.origin}</span>}
+                  </span>
+                </td>
                 {items.map((it, idx) => (
                   <td key={it.uid} className={`py-2.5 px-4 ${r.mono ? '' : 'font-sans'}`}>{r.values[idx]}</td>
                 ))}
@@ -112,6 +120,9 @@ export function CompareMetricsTable({ items, isAdvanced = false, showCostPredict
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="px-3.5 sm:px-4 py-2 bg-canvas border-t border-line-soft text-[10.5px] text-subtle leading-snug">
+        Measured CSV/WAV inputs inform physical specs and spring rate; ratings, dBA, cost tiers, spectral metrics, and active mod states are deterministic SwitchLab estimates/simulations — not per-unit lab measurements.
       </div>
     </div>
   );

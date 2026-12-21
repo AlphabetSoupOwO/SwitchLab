@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { resolveOverkillMods } from '../../data/advancedModCatalog';
 import type { ModRackState, SwitchProfile } from '../../types/switch';
 import { deriveEffectiveTelemetry, getActiveDspChainReadout } from '../../utils/acousticTelemetry';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 interface AdvancedDspTabProps {
   sw: SwitchProfile;
@@ -28,11 +29,19 @@ export function AdvancedDspTab({ sw, mods }: AdvancedDspTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-muted">
-          Signal Chain Status: <strong className={mods.bypassed ? 'text-muted' : 'text-amber-accent'}>{mods.bypassed ? 'Bypassed (Stock Reference)' : 'Active Web Audio Biquad Chain'}</strong>
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">
+            Signal Chain Status: <strong className={mods.bypassed ? 'text-muted' : 'text-amber-accent'}>{mods.bypassed ? 'Bypassed (Stock Reference)' : 'Active Web Audio Biquad Chain'}</strong>
+          </span>
+          <ProvenanceBadge
+            kind="modeled"
+            label={mods.bypassed ? 'Stock · Bypassed' : 'Simulated · RBJ DSP'}
+            title="All 8 DSP stages approximate physical hardware mods mathematically — not recordings of modded switches."
+            showIcon={false}
+          />
+        </div>
         <span className="font-mono text-[11px] text-amber-tint tabular-nums">
-          Switch Film: {mods.switchFilm ? 'On (tightens stem wobble)' : 'Off'} · Stabs: {mods.stabTuning} · Spring: {mods.springSwapWeight ? `${mods.springSwapWeight}gf` : `${sw.bottomOutForce}gf stock`}
+          Switch Film: {mods.switchFilm ? 'On (DSP Q/decay sim)' : 'Off'} · Stabs: {mods.stabTuning} · Spring: {mods.springSwapWeight ? `${mods.springSwapWeight}gf (sim)` : `${sw.bottomOutForce}gf stock`}
         </span>
       </div>
 

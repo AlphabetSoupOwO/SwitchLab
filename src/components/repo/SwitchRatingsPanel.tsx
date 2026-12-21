@@ -1,6 +1,8 @@
 import type { ComplexityLevel, SwitchDerivedRatings, SwitchProfile } from '../../types/switch';
 import type { SwitchIntelligence } from '../../utils/switchIntelligence';
 import type { CatalogPercentiles } from '../../utils/switchPercentiles';
+import { classifyRatingsProvenance } from '../../utils/provenance';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { TierGradeBadge } from './TierGradeBadge';
 
 interface SwitchRatingsPanelProps {
@@ -24,6 +26,7 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
   const comfort = ratings.comfort ?? 74;
   const stock = ratings.stockReadiness ?? 72;
   const grade = ratings.tierGrade ?? 'A';
+  const ratingsProv = classifyRatingsProvenance(ratings, sw);
 
   if (complexity === 'simple') {
     const simpleBars: Array<{ label: string; score: number }> = [
@@ -35,7 +38,10 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
     return (
       <div className="py-2.5 border-y border-line-soft space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-ink">Switch Quick Ratings</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-ink">Switch Quick Ratings</span>
+            <ProvenanceBadge kind={ratingsProv.kind} label={sw.sourceOrigin === 'curated' ? 'Est. · Curated Ref' : 'Est. Model'} title={ratingsProv.detail} showIcon={false} />
+          </div>
           <span className="text-amber-accent font-medium">{intel.simpleVerdictLine}</span>
         </div>
         <div className="grid grid-cols-2 @xl/workspace:grid-cols-4 gap-3 text-xs">
@@ -76,6 +82,12 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-ink">Category Scorecard</span>
+          <ProvenanceBadge
+            kind={ratingsProv.kind}
+            label={ratingsProv.label}
+            title={ratingsProv.detail}
+            showIcon={false}
+          />
           <span aria-hidden="true" className="text-subtle">·</span>
           <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-amber-accent">
             <span>Tier</span>
@@ -85,12 +97,20 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
           {sw.communityScore && (
             <>
               <span aria-hidden="true" className="text-subtle">·</span>
-              <span className="font-mono tabular-nums text-muted">Benchmark {sw.communityScore}/100</span>
+              <span
+                title="Raw uncalibrated community scorecard value (typically 38–87), normalized onto SwitchLab's 100-pt scale inside the overall rating."
+                className="font-mono tabular-nums text-muted"
+              >
+                Raw Community {sw.communityScore}/100 (uncalibrated)
+              </span>
             </>
           )}
         </div>
         {isStudioPlus && (
-          <div className="font-mono text-[11px] text-amber-tint tabular-nums">
+          <div
+            title="Weighted from attached evidence signals (52% baseline + Curated Ref, Measured WAV FFT, Measured Force CSV, Community Scorecard, and non-placeholder Polymer Specs). Not a per-unit lab tolerance."
+            className="font-mono text-[11px] text-amber-tint tabular-nums"
+          >
             {intel.confidencePct}% Evidence Confidence · {intel.evidenceSignals.join(' + ')}
           </div>
         )}

@@ -7,8 +7,10 @@ import { predictBuildCost } from '../../utils/costPredictor';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { classifyProviderProvenance, isModRackActive } from '../../utils/provenance';
 import { CostTierBadge } from '../CostTierBadge';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 import { SwitchPickerModal } from '../picker/SwitchPickerModal';
 import { TierGradeBadge } from '../repo/TierGradeBadge';
@@ -61,6 +63,9 @@ export function CompareSlotCard({
   const quick = useMemo(() => getSwitchQuickSummary(sw), [sw]);
   const intel = useMemo(() => deriveSwitchIntelligence(sw), [sw]);
   const bestScraper = useMemo(() => scoreSwitchCandidate(sw), [sw]);
+  const providerProv = useMemo(() => classifyProviderProvenance(effectiveProvider), [effectiveProvider]);
+  const isDspFallbackSlot = effectiveProvider?.providerId === 'switchlab-dsp';
+  const modsActive = isModRackActive(effectiveMods);
   const costPrediction = useMemo(() => (showCostPredictor ? predictBuildCost(sw, effectiveMods) : null), [showCostPredictor, sw, effectiveMods]);
 
   const pickerSubtitle = lockSameProvider
@@ -78,7 +83,10 @@ export function CompareSlotCard({
             </span>
             {isSameSwitchVariant && <span className="text-[11px] font-medium text-muted whitespace-nowrap">Same Switch</span>}
             {!isSlotA && !isSameSource && (
-              <span className="text-[11px] font-medium text-amber-accent flex items-center gap-1 whitespace-nowrap">
+              <span
+                title="This slot uses a different mic/board source than Slot A, so tonal differences may reflect the recording rig."
+                className="text-[11px] font-medium text-amber-accent flex items-center gap-1 whitespace-nowrap"
+              >
                 <AlertTriangle className="w-3 h-3" /> Diff Source
               </span>
             )}
@@ -147,7 +155,12 @@ export function CompareSlotCard({
               <span aria-hidden="true">·</span>
               <span>{quick.feelBadge}</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono text-[10px] text-subtle">{bestScraper.label}</span>
+              <span
+                className="font-mono text-[10px] text-subtle"
+                title="Best scraped metadata/spec source for this switch; active audio playback source is shown below."
+              >
+                Catalog: {bestScraper.label}
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-ink-3 leading-snug font-mono tabular-nums">
               <span>{sw.actuationForce}g / {!effectiveMods.bypassed && effectiveMods.springSwapWeight ? `${effectiveMods.springSwapWeight}g swap` : `${sw.bottomOutForce}g`}</span>
@@ -157,8 +170,14 @@ export function CompareSlotCard({
               <span className="inline-flex items-center gap-1">
                 <span>Tier</span>
                 <TierGradeBadge grade={quick.ratings.tierGrade ?? 'A'} />
-                <span>(~{intel.estDba} dBA)</span>
+                <span title="Estimated loudness (modeled, not SPL-meter measured)">(~{intel.estDba} dBA est.)</span>
               </span>
+              {modsActive && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-amber-tint" title="Active mods are simulated via real-time RBJ biquad DSP.">Mod Sim</span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -178,9 +197,21 @@ export function CompareSlotCard({
         </div>
 
         <div className="space-y-1">
-          <label className="text-[11px] text-muted block">
-            {isSlotA ? (lockSameProvider ? 'Shared Recording Source (Auto-Matched)' : 'Recording Source A') : `Recording Source ${slotLabel}`}
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <label className="text-[11px] text-muted">
+              {isSlotA ? (lockSameProvider ? 'Shared Recording Source (Auto-Matched)' : 'Recording Source A') : `Recording Source ${slotLabel}`}
+            </label>
+            <ProvenanceBadge
+              kind={!isSlotA && !isSameSource ? 'mixed' : providerProv.kind}
+              label={!isSlotA && !isSameSource ? `Mixed · ${providerProv.label}` : providerProv.label}
+              title={
+                !isSlotA && !isSameSource
+                  ? `Mixed source: rig differs from Slot A — tonal differences may reflect mic/desk/case. ${providerProv.detail}`
+                  : providerProv.detail
+              }
+              showIcon={false}
+            />
+          </div>
           <select
             aria-label={`Provider for Switch ${slotLabel}`} value={effectiveProvider?.providerId || ''}
             onChange={(e) => onChangeProvider(e.target.value)}
@@ -193,6 +224,15 @@ export function CompareSlotCard({
               </option>
             ))}
           </select>
+          {(isDspFallbackSlot || (!isSlotA && !isSameSource) || (effectiveProvider?.providerId === 'keybumps-studio' && !effectiveProvider.audioUrl)) && (
+            <p className="text-[10px] text-subtle leading-snug">
+              {isDspFallbackSlot
+                ? 'Simulated fallback: no shared scraped mic rig, so SwitchLab Physical DSP generates this slot.'
+                : !isSlotA && !isSameSource
+                  ? 'Mixed source: mic/board rig differs from Slot A — compare tone with caution.'
+                  : 'Curated spec reference: no raw WAV attached, so playback uses SwitchLab Physical DSP.'}
+            </p>
+          )}
         </div>
 
         <CompareSlotModEditor

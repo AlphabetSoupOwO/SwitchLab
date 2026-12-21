@@ -3,6 +3,7 @@ import { DEFAULT_MOD_RACK } from '../../data/modPresets';
 import type { ComplexityLevel, ModRackState, SwitchProfile } from '../../types/switch';
 import type { ModPrescription, SwitchIntelligence } from '../../utils/switchIntelligence';
 import type { CatalogPercentiles } from '../../utils/switchPercentiles';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 interface SwitchIntelligencePanelProps {
   sw: SwitchProfile;
@@ -29,9 +30,17 @@ export function SwitchIntelligencePanel({
   return (
     <div className="p-3.5 sm:p-4 rounded-xl bg-canvas border border-line space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-ink">Autonomous Switch Conclusions</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold text-ink">Autonomous Switch Conclusions</span>
+          <ProvenanceBadge
+            kind="modeled"
+            label="Modeled Est."
+            title="Estimated dBA, peer percentiles, fatigue class, and mod prescriptions are deterministic heuristic models — not per-unit lab measurements."
+            showIcon={false}
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-muted">
-          <span className="text-amber-accent font-medium">~{intel.estDba} dBA ({intel.roomVerdict})</span>
+          <span className="text-amber-accent font-medium" title="Modeled acoustic loudness estimate (not SPL-meter measured)">~{intel.estDba} dBA est. ({intel.roomVerdict})</span>
           {isStudioPlus && (
             <>
               <span aria-hidden="true">·</span>

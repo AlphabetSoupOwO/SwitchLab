@@ -108,12 +108,12 @@ export function computeDerivedRatings(
   const basisNote =
     basisOverride ??
     (source === 'audio-waveform'
-      ? `Measured from audio waveform (${sig.fundamentalHz} Hz peak, ${sig.decayMs} ms decay)`
+      ? `Modeled estimate informed by analyzed WAV (${sig.fundamentalHz} Hz peak, ${sig.decayMs} ms decay)`
       : source === 'scorecard'
-        ? `Derived from empirical scorecard (${scorecard.length} metrics) + acoustic model`
+        ? `Modeled estimate from community scorecard (${scorecard.length} metrics) + acoustic model`
         : source === 'force-curve'
-          ? 'Derived from force-displacement curve + polymer acoustics'
-          : 'Derived from force specs, travel & housing polymer model');
+          ? 'Modeled estimate from force-displacement curve + polymer acoustics'
+          : 'Modeled estimate from force specs, travel & housing polymer model');
 
   return { overall, smoothness, warmth, crispness, control, quietness, speed, comfort, stockReadiness, tierGrade, source, basisNote };
 }

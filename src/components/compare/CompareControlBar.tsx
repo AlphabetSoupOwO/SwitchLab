@@ -102,7 +102,11 @@ export function CompareControlBar({
             ) : isDspFallback ? (
               <>No common scraped source across these switches — using <strong>SwitchLab Physical DSP</strong> for all slots to keep comparison matched.</>
             ) : isAllSameSource ? (
-              <>Matched source: <strong>{providerA?.providerName}</strong> — apples-to-apples mic &amp; board rig.</>
+              providerA && providerA.providerId !== 'keybumps-studio' && Boolean(providerA.audioUrl) ? (
+                <>Matched source: <strong>{providerA.providerName}</strong> — shared single-rig mic &amp; board recording (non-lab).</>
+              ) : (
+                <>Matched source: <strong>{providerA?.providerName || 'Curated Ref'}</strong> — no raw WAV attached; playback shaped via SwitchLab Physical DSP.</>
+              )
             ) : isDspRejected ? (
               <>Mixed audio sources across slots — microphone &amp; board setups differ (SwitchLab DSP fallback rejected).</>
             ) : isDspUnavailable ? (

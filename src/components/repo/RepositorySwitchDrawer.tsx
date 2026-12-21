@@ -9,7 +9,9 @@ import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { computeCatalogPercentiles } from '../../utils/switchPercentiles';
 import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { classifySwitchProvenance, isModRackActive } from '../../utils/provenance';
 import { AcousticPhaseRibbon } from '../AcousticPhaseRibbon';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { BaselineDeltaStrip } from '../BaselineDeltaStrip';
 import { BuildCostStrip } from '../BuildCostStrip';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
@@ -80,7 +82,9 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
   const percentiles = useMemo(() => computeCatalogPercentiles(activeSwitch, allSwitches), [activeSwitch, allSwitches]);
   const similarSwitches = useMemo(() => findSimilarSwitches(allSwitches, activeSwitch), [allSwitches, activeSwitch]);
   const bestScraper = useMemo(() => scoreSwitchCandidate(activeSwitch), [activeSwitch]);
-  const springWeight = !mods.bypassed ? mods.springSwapWeight : null;
+  const provenance = useMemo(() => classifySwitchProvenance(activeSwitch), [activeSwitch]);
+  const modsActive = isModRackActive(mods);
+  const springWeight = modsActive ? mods.springSwapWeight : null;
   const effectiveWeight = springWeight ?? activeSwitch.bottomOutForce;
 
   useEffect(() => {
@@ -132,10 +136,22 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
             <span className="capitalize shrink-0">{activeSwitch.type}</span>
             <span aria-hidden="true">·</span>
             <span className="capitalize text-ink-2 font-medium shrink-0">{activeSwitch.soundProfile}</span>
-            <span aria-hidden="true" className="hidden sm:inline">·</span>
-            <span className="hidden sm:inline font-mono text-[11px]">{bestScraper.label}</span>
+            {bestScraper.label.toLowerCase() !== provenance.label.toLowerCase() && (
+              <>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline font-mono text-[11px]">{bestScraper.label}</span>
+              </>
+            )}
+            <span className="hidden sm:inline-flex ml-0.5">
+              <ProvenanceBadge kind={provenance.kind} label={provenance.label} title={provenance.detail} showIcon={false} />
+            </span>
           </div>
-          <p className="hidden sm:block text-xs text-muted mt-0.5 truncate">{summary.feelBadge} · {summary.loudnessLabel}</p>
+          <div className="sm:hidden mt-1 flex items-center gap-1.5 min-w-0">
+            <ProvenanceBadge kind={provenance.kind} label={provenance.label} title={provenance.detail} showIcon={false} />
+          </div>
+          <p className="hidden sm:block text-xs text-muted mt-0.5 truncate" title="Estimated loudness is a modeled SwitchLab metric — not SPL-meter measured.">
+            {summary.feelBadge} · {summary.loudnessLabel} (est.)
+          </p>
         </div>
       </div>
 
@@ -290,8 +306,8 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
           </div>
 
           <div className="space-y-1.5">
-            <div className="sm:hidden text-[11px] font-medium text-muted leading-snug">
-              {summary.feelBadge} · {summary.loudnessLabel}
+            <div className="sm:hidden text-[11px] font-medium text-muted leading-snug" title="Estimated loudness is a modeled SwitchLab metric — not SPL-meter measured.">
+              {summary.feelBadge} · {summary.loudnessLabel} (est.)
             </div>
             <p className="text-xs sm:text-sm text-ink-2 leading-relaxed">{summary.shortDesc}</p>
           </div>
@@ -301,8 +317,18 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
           <SwitchRatingsPanel sw={activeSwitch} ratings={summary.ratings} intel={intel} percentiles={percentiles} complexity="pro" />
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl bg-canvas border border-line">
-            <div className="text-xs text-muted">
-              Mods: <strong className="text-ink">{mods.bypassed ? 'Stock Sound' : 'Custom Active'}</strong> · {activeSwitch.actuationForce}g / {effectiveWeight}g
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span>
+                State: <strong className="text-ink">{modsActive ? 'Active Mod (Simulated)' : 'Stock'}</strong> · {activeSwitch.actuationForce}g / {effectiveWeight}g
+                {!modsActive && <span className="hidden sm:inline text-subtle"> · See header badge for source provenance</span>}
+              </span>
+              {modsActive && (
+                <ProvenanceBadge
+                  kind="modeled"
+                  label="Simulated · RBJ DSP"
+                  title="Active lubing, foam, tape, plate, mount, and spring mods are simulated in real time via RBJ biquad DSP — not lab recordings of modded hardware."
+                />
+              )}
             </div>
             <button
               type="button"

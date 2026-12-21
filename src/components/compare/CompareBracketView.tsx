@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Cpu, Link2, Link2Off, RotateCcw } from 'lucide-react';
-import type { BracketModPolicy, BracketSeedMode, BracketSize, BracketState } from '../../types/bracket';
+import type {
+  BracketCustomConfig, BracketModPolicy, BracketSeedMode, BracketSize, BracketState, ScoreCriteria,
+} from '../../types/bracket';
 import type { ModRackState, SavedModPreset, SoundProfile, SwitchProfile, SwitchType } from '../../types/switch';
 import {
-  advanceBracketWinner, computeBracketSummary, createBracketState, saveBracketState, undoLastBracketPick,
+  advanceBracketWinners, computeBracketSummary, createBracketState, recordSeriesWin, saveBracketState,
+  submitMatchPoints, undoLastBracketPick,
 } from '../../utils/bracketEngine';
+import { getMatchParticipants } from '../../utils/bracketScoring';
 import { extractBracketWinnerInput, type BracketWinnerInput } from '../../utils/bracketWinners';
 import { pickBestNonDspProviderId, resolveSameSourceHierarchy } from '../../utils/compareSourceHierarchy';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
-import { BracketMatchupStage } from './BracketMatchupStage';
+import { BracketMatchupStage, type ResolvedContenderView } from './BracketMatchupStage';
 import { BracketSetupPanel } from './BracketSetupPanel';
 import { BracketSummaryPanel } from './BracketSummaryPanel';
 import { BracketTreeView } from './BracketTreeView';
@@ -42,7 +46,7 @@ export function CompareBracketView({
   onLoadWinnerToSlotA, onBracketWinner, onUndoBracketWinner, onViewWinnersInRepo,
   onAudition, onTypingBurst, onSavePreset, onDeletePreset, onOpenVisualGuide,
 }: CompareBracketViewProps) {
-  const [focusedSide, setFocusedSide] = useState<'a' | 'b' | null>('a');
+  const [focusedIndex, setFocusedIndex] = useState(0);
   const [isSequencing, setIsSequencing] = useState(false);
   const seqTimersRef = useRef<number[]>([]);
 
@@ -56,10 +60,7 @@ export function CompareBracketView({
   useEffect(() => { saveBracketState(bracket); }, [bracket]);
 
   const switchMap = useMemo(() => new Map(switches.map((s) => [s.id, s])), [switches]);
-  const contenderMap = useMemo(
-    () => new Map((bracket?.contenders || []).map((c) => [c.entryId, c])),
-    [bracket]
-  );
+  const contenderMap = useMemo(() => new Map((bracket?.contenders || []).map((c) => [c.entryId, c])), [bracket]);
 
   const activeMatch = useMemo(() => {
     if (!bracket || !bracket.activeMatchId) return null;
@@ -68,9 +69,7 @@ export function CompareBracketView({
 
   const bracketSwitches = useMemo(() => {
     if (!bracket) return [];
-    return bracket.contenders
-      .map((c) => switchMap.get(c.switchId))
-      .filter((s): s is SwitchProfile => Boolean(s));
+    return bracket.contenders.map((c) => switchMap.get(c.switchId)).filter((s): s is SwitchProfile => Boolean(s));
   }, [bracket, switchMap]);
 
   const sourcePlan = useMemo(
@@ -78,85 +77,138 @@ export function CompareBracketView({
     [lockSameProvider, bracketSwitches, rejectDspFallback]
   );
 
-  const resolveProviderFor = useCallback((sw: SwitchProfile) => {
-    if (lockSameProvider && sourcePlan) {
-      if (sourcePlan.mode === 'common-scraped' || sourcePlan.mode === 'dsp-fallback') {
-        return sw.providers.find((p) => p.providerId === sourcePlan.providerId) || sw.providers[0];
+  const resolvedContenders = useMemo<ResolvedContenderView[]>(() => {
+    if (!bracket || !activeMatch) return [];
+    const participantIds = getMatchParticipants(activeMatch);
+    const activeSwitches = participantIds
+      .map((id) => switchMap.get(contenderMap.get(id)?.switchId || ''))
+      .filter((s): s is SwitchProfile => Boolean(s));
+    const pairPlan = lockSameProvider && activeSwitches.length >= 2
+      ? resolveSameSourceHierarchy(activeSwitches, rejectDspFallback)
+      : sourcePlan;
+
+    return participantIds.map((entryId): ResolvedContenderView | null => {
+      const entry = contenderMap.get(entryId);
+      const sw = (entry && switchMap.get(entry.switchId)) || switches[0];
+      if (!entry || !sw) return null;
+      let provider: SwitchProfile['providers'][number] | undefined = sw.providers[0];
+      if (lockSameProvider && pairPlan) {
+        if (pairPlan.mode === 'common-scraped' || pairPlan.mode === 'dsp-fallback') {
+          provider = sw.providers.find((p) => p.providerId === pairPlan.providerId) || sw.providers[0];
+        } else {
+          const bestNonDsp = pickBestNonDspProviderId(sw);
+          provider = sw.providers.find((p) => p.providerId === bestNonDsp) || sw.providers[0];
+        }
       }
-      const bestNonDsp = pickBestNonDspProviderId(sw);
-      return sw.providers.find((p) => p.providerId === bestNonDsp) || sw.providers[0];
+      return {
+        entry, sw, provider,
+        effectiveMods: bracket.modPolicy === 'per-contender' && entry.modsOverride ? entry.modsOverride : globalMods,
+      };
+    }).filter((v): v is ResolvedContenderView => v !== null);
+  }, [bracket, activeMatch, contenderMap, switchMap, switches, lockSameProvider, rejectDspFallback, sourcePlan, globalMods]);
+
+  const pairSourcePlan = useMemo(() => {
+    if (resolvedContenders.length < 2) return null;
+    if (!lockSameProvider) {
+      const ids = new Set(resolvedContenders.map((c) => c.provider?.providerId || 'switchlab-dsp'));
+      const allHaveAudio = resolvedContenders.every(
+        (c) => c.provider && c.provider.providerId !== 'switchlab-dsp' && c.provider.providerId !== 'keybumps-studio' && Boolean(c.provider.audioUrl)
+      );
+      return {
+        mode: ids.size > 1
+          ? 'mixed' as const
+          : !allHaveAudio
+            ? 'dsp-fallback' as const
+            : 'common-scraped' as const,
+      };
     }
-    return sw.providers[0];
-  }, [lockSameProvider, sourcePlan]);
+    return resolveSameSourceHierarchy(resolvedContenders.map((c) => c.sw), rejectDspFallback);
+  }, [lockSameProvider, resolvedContenders, rejectDspFallback]);
+  const isPairDspFallback = pairSourcePlan?.mode === 'dsp-fallback';
+  const isPairMixedSource = pairSourcePlan?.mode === 'mixed';
 
-  const resolvedPair = useMemo(() => {
-    if (!bracket || !activeMatch?.slotA || !activeMatch?.slotB) return null;
-    const cA = contenderMap.get(activeMatch.slotA);
-    const cB = contenderMap.get(activeMatch.slotB);
-    const swA = cA ? switchMap.get(cA.switchId) || switches[0] : undefined;
-    const swB = cB ? switchMap.get(cB.switchId) || switches[0] : undefined;
-    if (!cA || !cB || !swA || !swB) return null;
-    return {
-      a: { entry: cA, sw: swA, provider: resolveProviderFor(swA), effectiveMods: bracket.modPolicy === 'per-contender' && cA.modsOverride ? cA.modsOverride : globalMods },
-      b: { entry: cB, sw: swB, provider: resolveProviderFor(swB), effectiveMods: bracket.modPolicy === 'per-contender' && cB.modsOverride ? cB.modsOverride : globalMods },
-    };
-  }, [bracket, activeMatch, contenderMap, switchMap, switches, resolveProviderFor, globalMods]);
-
-  const handleAudition = useCallback((
-    view: { entry: NonNullable<typeof resolvedPair>['a']['entry']; sw: SwitchProfile; provider?: SwitchProfile['providers'][number]; effectiveMods: ModRackState },
-    side: 'a' | 'b'
-  ) => {
-    setFocusedSide(side);
-    onAudition(view.sw, view.provider?.providerId, view.effectiveMods);
-  }, [onAudition]);
-
-  const handlePickWinner = useCallback((entryId: string) => {
-    if (!bracket || !activeMatch) return;
-    stopSequence();
-    const next = advanceBracketWinner(bracket, activeMatch.id, entryId);
+  const applyBracketUpdate = useCallback((next: BracketState) => {
     onChangeBracket(next);
-    if (next.completed && !bracket.completed && onBracketWinner) {
+    if (next.completed && (!bracket || !bracket.completed) && onBracketWinner) {
       const doneSummary = computeBracketSummary(next, switchMap);
       const winnerInput = doneSummary ? extractBracketWinnerInput(next, doneSummary, switchMap) : null;
       if (winnerInput) onBracketWinner(winnerInput);
     }
-    setFocusedSide('a');
-  }, [bracket, activeMatch, stopSequence, onChangeBracket, onBracketWinner, switchMap]);
+  }, [bracket, onChangeBracket, onBracketWinner, switchMap]);
 
-  const handleReplayBoth = useCallback(() => {
-    if (!resolvedPair) return;
+  const handleAudition = useCallback((view: ResolvedContenderView, idx: number) => {
+    setFocusedIndex(idx);
+    onAudition(view.sw, view.provider?.providerId, view.effectiveMods);
+  }, [onAudition]);
+
+  const handlePickWinners = useCallback((entryIds: string[]) => {
+    if (!bracket || !activeMatch) return;
+    stopSequence();
+    applyBracketUpdate(advanceBracketWinners(bracket, activeMatch.id, entryIds));
+    setFocusedIndex(0);
+  }, [bracket, activeMatch, stopSequence, applyBracketUpdate]);
+
+  const handleCommitPoints = useCallback((scores: Record<string, ScoreCriteria>, winnerIds: string[]) => {
+    if (!bracket || !activeMatch) return;
+    stopSequence();
+    applyBracketUpdate(submitMatchPoints(bracket, activeMatch.id, scores, winnerIds));
+    setFocusedIndex(0);
+  }, [bracket, activeMatch, stopSequence, applyBracketUpdate]);
+
+  const handleSeriesWin = useCallback((entryId: string) => {
+    if (!bracket || !activeMatch) return;
+    stopSequence();
+    const next = recordSeriesWin(bracket, activeMatch.id, entryId);
+    applyBracketUpdate(next);
+    if (next.activeMatchId !== bracket.activeMatchId) setFocusedIndex(0);
+  }, [bracket, activeMatch, stopSequence, applyBracketUpdate]);
+
+  const handleReplayAll = useCallback(() => {
+    if (resolvedContenders.length === 0) return;
     if (isSequencing) return stopSequence();
     stopSequence();
     setIsSequencing(true);
-    handleAudition(resolvedPair.a, 'a');
-    seqTimersRef.current.push(window.setTimeout(() => handleAudition(resolvedPair.b, 'b'), 460));
-    seqTimersRef.current.push(window.setTimeout(() => setIsSequencing(false), 900));
-  }, [resolvedPair, isSequencing, stopSequence, handleAudition]);
+    resolvedContenders.forEach((view, idx) => {
+      seqTimersRef.current.push(window.setTimeout(() => handleAudition(view, idx), idx * 450));
+    });
+    seqTimersRef.current.push(window.setTimeout(() => setIsSequencing(false), resolvedContenders.length * 450 + 420));
+  }, [resolvedContenders, isSequencing, stopSequence, handleAudition]);
 
   useEffect(() => {
-    if (!resolvedPair || !activeMatch) return;
+    if (!bracket || !activeMatch || resolvedContenders.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.repeat) return;
       if (document.querySelector('[role="dialog"]')) return;
-      if (e.key === '1') { handleAudition(resolvedPair.a, 'a'); return; }
-      if (e.key === '2') { handleAudition(resolvedPair.b, 'b'); return; }
-      if ((e.key === 'Enter' || e.key === ' ') && focusedSide) {
-        e.preventDefault();
-        handlePickWinner(focusedSide === 'a' ? resolvedPair.a.entry.entryId : resolvedPair.b.entry.entryId);
+      const num = Number(e.key);
+      if (num >= 1 && num <= resolvedContenders.length) {
+        handleAudition(resolvedContenders[num - 1], num - 1);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        const target = resolvedContenders[focusedIndex];
+        if (!target) return;
+        const mode = bracket.scoringMode || 'single';
+        if (mode === 'single' && activeMatch.advancersCount === 1) {
+          e.preventDefault();
+          handlePickWinners([target.entry.entryId]);
+        } else if (mode === 'bo3' || mode === 'bo5') {
+          e.preventDefault();
+          handleSeriesWin(target.entry.entryId);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [resolvedPair, activeMatch, focusedSide, handleAudition, handlePickWinner]);
+  }, [bracket, activeMatch, resolvedContenders, focusedIndex, handleAudition, handlePickWinners, handleSeriesWin]);
 
   const handleStartBracket = (opts: {
     size: BracketSize; seedMode: BracketSeedMode; filterType: SwitchType | 'all'; filterSound: SoundProfile | 'all';
-    blindMode: boolean; modPolicy: BracketModPolicy; switchIds: string[];
+    blindMode: boolean; modPolicy: BracketModPolicy; switchIds: string[]; customConfig?: BracketCustomConfig;
   }) => {
     stopSequence();
     onChangeBracket(createBracketState(opts));
-    setFocusedSide('a');
+    setFocusedIndex(0);
   };
 
   const summary = useMemo(() => (bracket ? computeBracketSummary(bracket, switchMap) : null), [bracket, switchMap]);
@@ -166,26 +218,30 @@ export function CompareBracketView({
   return (
     <div className="space-y-4">
       <div className={`px-3 py-2 rounded-xl border text-[11px] sm:text-xs flex flex-wrap items-center justify-between gap-2 text-ink-2 ${
-        isDspFallback ? 'border-amber-mid bg-amber-soft/50' : 'border-line bg-surface'
+        isDspFallback || isDspRejected || (bracket && !lockSameProvider) ? 'border-amber-mid bg-amber-soft/45' : 'border-line bg-surface'
       }`}>
         <div className="flex items-start sm:items-center gap-2 min-w-0">
           {isDspFallback ? (
             <Cpu className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
-          ) : !lockSameProvider || sourcePlan?.mode === 'common-scraped' || !bracket ? (
+          ) : !lockSameProvider || isDspRejected ? (
+            <AlertTriangle className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
+          ) : sourcePlan?.mode === 'common-scraped' || !bracket ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-accent shrink-0 mt-0.5 sm:mt-0" />
           ) : (
             <AlertTriangle className="w-4 h-4 text-amber-accent shrink-0 mt-0.5 sm:mt-0" />
           )}
           <span className="leading-snug">
             {!bracket
-              ? 'Fairness rule: Same Source mode tries a shared scraped mic rig first, then SwitchLab Physical DSP.'
+              ? lockSameProvider
+                ? 'Fairness rule: Same Source mode tries a shared single-rig scraped source first, then SwitchLab Physical DSP.'
+                : 'Mixed-rig warning: Any Source is enabled — contenders may use different mic/board rigs or DSP fallback.'
               : isDspFallback
                 ? <>No common scraped source across bracket contenders — using <strong>SwitchLab Physical DSP</strong> for fairness.</>
                 : sourcePlan?.mode === 'common-scraped'
-                  ? <>Matched bracket source: <strong>{sourcePlan.providerName}</strong>.</>
+                  ? <>Matched bracket source: <strong>{sourcePlan.providerName}</strong> (single-rig, non-lab).</>
                   : isDspRejected
-                    ? 'Mixed sources across bracket contenders (SwitchLab DSP fallback rejected).'
-                    : 'Any Source enabled — contenders use their default recording rigs.'}
+                    ? 'Mixed sources across bracket contenders (SwitchLab DSP fallback rejected — mic/board rigs differ).'
+                    : 'Any Source enabled — mixed rigs possible; contenders use their default recording rigs or DSP fallback.'}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -221,18 +277,22 @@ export function CompareBracketView({
         <BracketSetupPanel
           switches={switches}
           lockSameProvider={lockSameProvider}
+          rejectDspFallback={rejectDspFallback}
           showCostPredictor={showCostPredictor}
           onStart={handleStartBracket}
         />
       )}
 
-      {bracket && !bracket.completed && activeMatch && resolvedPair && (
+      {bracket && !bracket.completed && activeMatch && resolvedContenders.length >= 2 && (
         <BracketMatchupStage
+          bracketMeta={bracket}
           size={bracket.size}
+          scoringMode={bracket.scoringMode || 'single'}
           match={activeMatch}
           matches={bracket.matches}
-          contenderA={resolvedPair.a}
-          contenderB={resolvedPair.b}
+          contenders={resolvedContenders}
+          isPairDspFallback={isPairDspFallback}
+          isPairMixedSource={isPairMixedSource}
           globalMods={globalMods}
           savedPresets={savedPresets}
           blindMode={bracket.blindMode}
@@ -240,12 +300,13 @@ export function CompareBracketView({
           showCostPredictor={showCostPredictor}
           canUndo={bracket.history.length > 0}
           isSequencing={isSequencing}
-          focusedSide={focusedSide}
-          onFocusSide={setFocusedSide}
+          focusedIndex={focusedIndex}
           onAudition={handleAudition}
           onBurst={onTypingBurst ? (v) => onTypingBurst(v.sw, v.provider?.providerId, v.effectiveMods) : undefined}
-          onReplayBoth={handleReplayBoth}
-          onPickWinner={handlePickWinner}
+          onReplayAll={handleReplayAll}
+          onPickWinners={handlePickWinners}
+          onCommitPoints={handleCommitPoints}
+          onRecordSeriesWin={handleSeriesWin}
           onToggleReveal={() => {
             onChangeBracket({
               ...bracket,
@@ -271,6 +332,8 @@ export function CompareBracketView({
           summary={summary}
           switchMap={switchMap}
           showCostPredictor={showCostPredictor}
+          sourceMode={!lockSameProvider ? 'mixed' : sourcePlan?.mode}
+          sourceProviderName={sourcePlan?.mode === 'common-scraped' ? sourcePlan.providerName : undefined}
           onLoadWinnerToSlotA={onLoadWinnerToSlotA}
           onViewWinnersInRepo={onViewWinnersInRepo}
           onUndoLastPick={() => {
@@ -284,6 +347,7 @@ export function CompareBracketView({
 
       {bracket && (
         <BracketTreeView
+          bracketMeta={bracket}
           size={bracket.size}
           matches={bracket.matches}
           contenders={bracket.contenders}

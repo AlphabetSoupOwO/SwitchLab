@@ -4,6 +4,8 @@ import { DEFAULT_MOD_RACK } from '../../data/switches';
 import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import type { ModRackState, SwitchProfile } from '../../types/switch';
 import { deriveEffectiveTelemetry, hzToMusicalNote, hzToWavelengthMm } from '../../utils/acousticTelemetry';
+import { isModRackActive } from '../../utils/provenance';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 interface AdvancedAcousticTabProps {
   sw: SwitchProfile;
@@ -14,6 +16,8 @@ export function AdvancedAcousticTab({ sw, mods }: AdvancedAcousticTabProps) {
   const isDark = useIsDarkTheme();
   const stockTel = useMemo(() => deriveEffectiveTelemetry(sw, DEFAULT_MOD_RACK), [sw]);
   const modTel = useMemo(() => deriveEffectiveTelemetry(sw, mods), [sw, mods]);
+  const modsActive = isModRackActive(mods);
+  const stockMeasured = stockTel.sourceKind === 'measured-wav' || stockTel.sourceKind === 'measured-browser';
   const sig = sw.acousticSignature;
   const cyanStroke = isDark ? '#06B6D4' : '#0891B2';
   const amberStroke = isDark ? '#F59E0B' : '#D97706';
@@ -48,9 +52,21 @@ export function AdvancedAcousticTab({ sw, mods }: AdvancedAcousticTabProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-canvas border border-line rounded-md p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-ink">32-Band Spectral Curve (Stock vs Modded)</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium text-ink">32-Band Spectral Curve (Stock vs Modded)</span>
+              <ProvenanceBadge
+                kind={modsActive || !stockMeasured ? 'modeled' : 'measured'}
+                label={modsActive ? 'Active: RBJ Biquad Sim' : stockMeasured ? 'Stock: Measured WAV' : 'Stock: Modeled DSP'}
+                title={
+                  modsActive
+                    ? 'Active (cyan) curve applies deterministic RBJ biquad mod filters on top of the stock curve — simulated, not a recording of modded hardware.'
+                    : 'Stock curve uses analyzed WAV FFT telemetry when available, otherwise SwitchLab Physical DSP.'
+                }
+                showIcon={false}
+              />
+            </div>
             <span className="font-mono text-[11px] text-muted">
-              <span className="text-muted">— Stock</span> · <span className="text-cyan-accent">— Active</span>
+              <span className="text-muted">-- Stock</span> · <span className="text-cyan-accent">— {modsActive ? 'Modded (Sim)' : 'Active'}</span>
             </span>
           </div>
           <svg viewBox="0 0 440 150" className="w-full h-auto">
@@ -72,7 +88,21 @@ export function AdvancedAcousticTab({ sw, mods }: AdvancedAcousticTabProps) {
 
         <div className="bg-canvas border border-line rounded-md p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-ink">Transient Decay Envelope (0–90 ms)</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium text-ink">Transient Decay Envelope (0–90 ms)</span>
+              <ProvenanceBadge
+                kind={modsActive || !stockMeasured ? 'modeled' : 'measured'}
+                label={modsActive ? 'Simulated' : stockMeasured ? 'WAV Envelope' : 'DSP Envelope'}
+                title={
+                  modsActive
+                    ? 'Envelope shape reflects simulated mod damping applied via DSP.'
+                    : stockMeasured
+                      ? 'Derived from a single-rig scraped WAV recording (non-lab).'
+                      : 'Synthesized via SwitchLab Physical DSP.'
+                }
+                showIcon={false}
+              />
+            </div>
             <span className="font-mono text-[11px] text-amber-accent">Attack {modTel.attackTimeMs} ms · Decay {sig.decayMs} ms</span>
           </div>
           <svg viewBox="0 0 440 150" className="w-full h-auto">
@@ -92,13 +122,22 @@ export function AdvancedAcousticTab({ sw, mods }: AdvancedAcousticTabProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs">
-        {metrics.map(([label, val]) => (
-          <div key={label} className="p-2.5 rounded bg-canvas border border-line-soft">
-            <div className="text-[11px] text-subtle">{label}</div>
-            <div className="font-mono tabular-nums text-ink font-medium mt-0.5 leading-snug break-words">{val}</div>
-          </div>
-        ))}
+      <div className="space-y-2">
+        <p className="text-[10px] text-subtle leading-snug">
+          {modsActive
+            ? 'Fundamental, modes, decay, and bias/scratch metrics reflect stock profile; Centroid, Rolloff, Flatness, ZCR, Crest, HNR, Attack & RT60 reflect simulated post-mod RBJ biquad DSP.'
+            : stockMeasured
+              ? 'Metrics derive from cached single-rig scraped WAV telemetry (non-lab; mic/desk/unit variance applies).'
+              : 'All spectral metrics below are SwitchLab Physical DSP-modeled estimates.'}
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs">
+          {metrics.map(([label, val]) => (
+            <div key={label} className="p-2.5 rounded bg-canvas border border-line-soft">
+              <div className="text-[11px] text-subtle">{label}</div>
+              <div className="font-mono tabular-nums text-ink font-medium mt-0.5 leading-snug break-words">{val}</div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

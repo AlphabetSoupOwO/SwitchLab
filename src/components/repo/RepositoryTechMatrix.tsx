@@ -1,7 +1,9 @@
 import { HelpCircle } from 'lucide-react';
 import type { ProviderSample, SwitchProfile } from '../../types/switch';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
+import { classifyProviderProvenance } from '../../utils/provenance';
 import { ForceCurveChart } from '../ForceCurveChart';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 
 interface RepositoryTechMatrixProps {
@@ -31,7 +33,7 @@ export function RepositoryTechMatrix({
 }: RepositoryTechMatrixProps) {
   const specRows: Array<[string, string, boolean]> = [
     ['Actuation Force', `${activeSwitch.actuationForce} gf`, true],
-    ['Bottom-Out Force', `${springSwapWeight ?? activeSwitch.bottomOutForce} gf${springSwapWeight ? ` (stock ${activeSwitch.bottomOutForce}g)` : ''}`, true],
+    ['Bottom-Out Force', `${springSwapWeight ?? activeSwitch.bottomOutForce} gf${springSwapWeight ? ` (sim; stock ${activeSwitch.bottomOutForce}g)` : ''}`, true],
     ['Pre-Travel / Total', `${activeSwitch.preTravel.toFixed(1)} / ${activeSwitch.totalTravel.toFixed(1)} mm`, true],
     ['Mount & Pins', activeSwitch.mountPins, true],
     ['Stem Polymer', activeSwitch.stemMaterial, false],
@@ -61,7 +63,11 @@ export function RepositoryTechMatrix({
               </button>
             )}
           </span>
-          <span className="font-mono text-[11px] text-subtle">gf vs mm</span>
+          <span className="font-mono text-[11px] text-subtle">
+            {activeSwitch.scrapedMetadata?.csvSourceFormat === 'csv-measured' && (activeSwitch.scrapedMetadata?.csvPointCount || 0) >= 6
+              ? `${activeSwitch.scrapedMetadata.csvPointCount} pts · gf/mm`
+              : 'gf vs mm'}
+          </span>
         </div>
         <ForceCurveChart primary={activeSwitch} springSwapWeight={springSwapWeight} height={155} />
       </div>
@@ -78,6 +84,7 @@ export function RepositoryTechMatrix({
         <div className="space-y-1.5 flex-1 overflow-y-auto studio-scroll max-h-36">
           {activeSwitch.providers.map((prov) => {
             const selected = prov.providerId === activeProvider?.providerId;
+            const provInfo = classifyProviderProvenance(prov);
             return (
               <button
                 key={prov.providerId}
@@ -89,8 +96,13 @@ export function RepositoryTechMatrix({
                 className={`w-full text-left px-2.5 py-2 rounded-lg border transition-colors ${selected ? 'border-amber-mid bg-amber-soft/60 text-ink' : 'border-line-soft bg-surface text-muted hover:text-ink'}`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-medium leading-snug">
-                  <span>{prov.providerName}</span>
-                  {prov.audioUrl && <span className="font-mono text-[10px] text-amber-accent shrink-0">AUDIO</span>}
+                  <span className="truncate">{prov.providerName}</span>
+                  <ProvenanceBadge
+                    kind={provInfo.kind}
+                    label={prov.providerId === 'switchlab-dsp' ? 'DSP' : prov.audioUrl ? 'WAV' : provInfo.kind === 'curated' ? 'Ref' : 'Spec'}
+                    title={provInfo.detail}
+                    showIcon={false}
+                  />
                 </div>
                 <div className="text-[11px] text-subtle leading-snug mt-0.5">{prov.boardContext}</div>
               </button>

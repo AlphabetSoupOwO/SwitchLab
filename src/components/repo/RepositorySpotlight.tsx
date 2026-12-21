@@ -4,6 +4,7 @@ import { acousticEngine } from '../../audio/acousticEngine';
 import type { SurpriseModRecipe } from '../../data/surpriseModPool';
 import type { BaselineId, ComplexityLevel, ModRackState, ProviderSample, SwitchProfile } from '../../types/switch';
 import type { DuplicateClusterInfo } from '../../utils/switchDeduplicator';
+import { classifySwitchProvenance } from '../../utils/provenance';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { computeCatalogPercentiles } from '../../utils/switchPercentiles';
 import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
@@ -12,6 +13,7 @@ import { AdvancedSwitchDossier } from '../advanced/AdvancedSwitchDossier';
 import { BaselineDeltaStrip } from '../BaselineDeltaStrip';
 import { BuildCostStrip } from '../BuildCostStrip';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 import { RepositorySurpriseBanner } from './RepositorySurpriseBanner';
 import { RepositoryTechMatrix } from './RepositoryTechMatrix';
@@ -56,6 +58,7 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
   const intel = useMemo(() => deriveSwitchIntelligence(activeSwitch), [activeSwitch]);
   const percentiles = useMemo(() => computeCatalogPercentiles(activeSwitch, allSwitches), [activeSwitch, allSwitches]);
   const bestScraper = useMemo(() => scoreSwitchCandidate(activeSwitch), [activeSwitch]);
+  const switchProv = useMemo(() => classifySwitchProvenance(activeSwitch), [activeSwitch]);
   const springWeight = !mods.bypassed ? mods.springSwapWeight : null;
   const effectiveWeight = springWeight ?? activeSwitch.bottomOutForce;
   const { ratings } = activeSummary;
@@ -81,12 +84,12 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
               <span className="capitalize">{activeSwitch.type}</span><span aria-hidden="true">·</span>
               <span className="capitalize text-amber-accent font-medium">{activeSwitch.soundProfile}</span><span aria-hidden="true">·</span>
               <span className="text-ink-3">{activeSummary.feelBadge}</span><span aria-hidden="true">·</span>
-              <span className="font-mono text-[11px] text-amber-tint">{bestScraper.label}</span>
+              <ProvenanceBadge kind={switchProv.kind} label={bestScraper.label} title={switchProv.detail} showIcon={false} />
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-ink leading-snug">{activeSwitch.name}</h2>
             <p className="text-xs sm:text-sm text-muted max-w-2xl leading-relaxed">{activeSummary.shortDesc}</p>
             <div className="space-y-0.5 pt-0.5 text-xs">
-              <div className="text-muted leading-snug">{activeSummary.effortAnalogy} · {activeSummary.loudnessLabel}</div>
+              <div className="text-muted leading-snug">{activeSummary.effortAnalogy} · {activeSummary.loudnessLabel} <span className="text-subtle">(est.)</span></div>
               {(complexity === 'pro' || complexity === 'advanced') && (
                 <div className="text-amber-accent leading-snug font-mono text-[11px]">{ratings.basisNote}</div>
               )}

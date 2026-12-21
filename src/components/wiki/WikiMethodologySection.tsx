@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { Calculator } from 'lucide-react';
+import { WikiLocalPrivacyPanel } from './WikiLocalPrivacyPanel';
 import { WikiPipelineDedupePanel, WikiPhysicsAudioPanel } from './WikiMethodologyCards';
+import { WikiProvenanceLegend } from './WikiProvenanceLegend';
 import { WikiPredictionsQuizPanel, WikiRatingsPanel } from './WikiRatingsPredictionsPanels';
 
-type MethodologyFilter = 'all' | 'pipeline' | 'physics' | 'ratings' | 'predictions';
+type MethodologyFilter = 'all' | 'provenance' | 'pipeline' | 'physics' | 'ratings' | 'predictions' | 'privacy';
 
 const FILTER_OPTIONS: Array<{ id: MethodologyFilter; label: string }> = [
   { id: 'all', label: 'All' },
+  { id: 'provenance', label: 'Provenance' },
   { id: 'pipeline', label: 'Pipeline' },
   { id: 'physics', label: 'Physics & Audio' },
   { id: 'ratings', label: 'Ratings' },
   { id: 'predictions', label: 'Predictions & Quiz' },
+  { id: 'privacy', label: 'Local & Legal' },
 ];
 
 export function WikiMethodologySection() {
@@ -57,10 +61,12 @@ export function WikiMethodologySection() {
         </div>
       </div>
 
+      {(filter === 'all' || filter === 'provenance') && <WikiProvenanceLegend />}
       {(filter === 'all' || filter === 'pipeline') && <WikiPipelineDedupePanel />}
       {(filter === 'all' || filter === 'physics') && <WikiPhysicsAudioPanel />}
       {(filter === 'all' || filter === 'ratings') && <WikiRatingsPanel />}
       {(filter === 'all' || filter === 'predictions') && <WikiPredictionsQuizPanel />}
+      {(filter === 'all' || filter === 'privacy') && <WikiLocalPrivacyPanel />}
     </section>
   );
 }

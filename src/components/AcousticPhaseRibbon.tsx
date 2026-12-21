@@ -6,6 +6,7 @@ import { useIsDarkTheme } from '../hooks/useThemeMode';
 import type { AcousticPhase, PhaseEvent, SwitchProfile } from '../types/switch';
 import { drawAcousticFrame } from '../utils/spectrumRenderer';
 import type { VisualDemoTopic } from './FeatureVisualDemos';
+import { ProvenanceBadge } from './ProvenanceBadge';
 
 interface AcousticPhaseRibbonProps {
   sw: SwitchProfile;
@@ -14,11 +15,11 @@ interface AcousticPhaseRibbonProps {
   onOpenVisualGuide?: (topic: VisualDemoTopic) => void;
 }
 
-const PHASE_STEPS: Array<{ key: AcousticPhase; label: string; sub: string }> = [
-  { key: 'pre-travel', label: 'Pre-Travel', sub: 'Rail Glide' },
-  { key: 'actuation', label: 'Click / Tactile', sub: 'Leaf Trigger' },
-  { key: 'bottom-out', label: 'Bottom-Out', sub: 'Housing Impact' },
-  { key: 'top-out', label: 'Top-Out', sub: 'Stem Return' },
+const PHASE_STEPS: Array<{ key: AcousticPhase; label: string; sub: string; fullSub: string }> = [
+  { key: 'pre-travel', label: 'Pre-Travel', sub: 'Rail Glide', fullSub: 'Rail Glide' },
+  { key: 'actuation', label: 'Actuation', sub: 'Trigger', fullSub: 'Leaf Trigger' },
+  { key: 'bottom-out', label: 'Bottom-Out', sub: 'Impact', fullSub: 'Housing Impact' },
+  { key: 'top-out', label: 'Top-Out', sub: 'Return', fullSub: 'Stem Return' },
 ];
 
 export function AcousticPhaseRibbon({
@@ -123,28 +124,31 @@ export function AcousticPhaseRibbon({
           const titleText =
             step.key === 'actuation'
               ? sw.type === 'clicky'
-                ? 'Clicking'
+                ? 'Click Snap'
                 : sw.type === 'tactile'
-                  ? 'Tactile Bump'
+                  ? 'Tactile'
                   : 'Actuation'
               : step.label;
 
           return (
             <div
               key={step.key}
-              className={`px-2.5 py-2 rounded-lg border transition-colors duration-100 min-w-0 ${
+              title={`${titleText} — ${step.fullSub}${matchingEvt ? ` (${matchingEvt.travelMm.toFixed(1)} mm)` : ''}`}
+              className={`px-2 py-2 rounded-lg border transition-colors duration-100 min-w-0 flex flex-col justify-between ${
                 isActive ? activeClass : wasHitInStroke ? hitTrailClass : 'border-line bg-canvas/70 text-muted'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 text-xs font-medium leading-tight min-w-0">
-                <span className="truncate">{titleText}</span>
+              <div className="text-[11px] font-medium leading-tight break-words">
+                {titleText}
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5 font-mono text-[10px] opacity-85 leading-tight mt-1 min-w-0">
+                <span className="break-words">{step.sub}</span>
                 {matchingEvt && (
-                  <span className="font-mono text-[10px] opacity-85 tabular-nums shrink-0">
+                  <span className="tabular-nums shrink-0 font-medium">
                     {matchingEvt.travelMm.toFixed(1)}mm
                   </span>
                 )}
               </div>
-              <div className="font-mono text-[11px] opacity-75 leading-tight mt-0.5 truncate">{step.sub}</div>
             </div>
           );
         })}
@@ -160,15 +164,21 @@ export function AcousticPhaseRibbon({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2 border-t border-line text-xs min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2.5 mt-0.5 border-t border-line text-xs min-w-0">
         <span className="text-muted leading-snug min-w-0 break-words">
           {latestEvent
             ? `${latestEvent.label} · ${latestEvent.travelMm.toFixed(1)} mm · ${latestEvent.forceGf} gf`
             : 'Trigger a keystroke to inspect acoustic phases'}
         </span>
-        <span className="font-mono text-[11px] text-muted shrink-0">
-          {latestEvent?.sourceMode === 'sample' ? 'Scraped Sample + DSP' : 'Physical DSP Model'}
-        </span>
+        <ProvenanceBadge
+          kind={latestEvent?.sourceMode === 'sample' ? 'measured' : 'modeled'}
+          label={latestEvent?.sourceMode === 'sample' ? 'Scraped WAV + DSP' : 'Modeled · Physical DSP'}
+          title={
+            latestEvent?.sourceMode === 'sample'
+              ? 'Playback uses a single-rig scraped WAV sample (non-lab; unit/mic variance applies), routed through simulated RBJ biquad DSP when mods are active.'
+              : 'Playback is synthesized via SwitchLab Physical DSP from switch specs, polymers, and active mods.'
+          }
+        />
       </div>
     </div>
   );

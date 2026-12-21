@@ -130,12 +130,24 @@ export function deriveSwitchIntelligence(sw: SwitchProfile): SwitchIntelligence 
     });
   }
 
+  const isKnownPolymer = (val?: string) => Boolean(val && !/^(unspecified|unknown|n\/a|none|-)$/i.test(val.trim()));
   const evidenceSignals: string[] = [];
   let confidencePct = 52;
-  if (sw.audioAnalyzed) { confidencePct += 20; evidenceSignals.push('Measured Audio FFT'); }
-  if (sw.scrapedMetadata?.csvSourceFormat === 'csv-measured') { confidencePct += 16; evidenceSignals.push(`Measured Force CSV (${sw.scrapedMetadata.csvPointCount || 18} pts)`); }
-  if (sw.communityScore || sw.scrapedMetadata?.scorecardBreakdown?.length) { confidencePct += 10; evidenceSignals.push('Empirical Scorecard'); }
-  if (sw.stemMaterial && sw.bottomHousing) { confidencePct += 5; evidenceSignals.push('Polymer Specs'); }
+  if (sw.sourceOrigin === 'curated') { confidencePct += 8; evidenceSignals.push('Curated Ref'); }
+  const telemetryKind = sw.acousticTelemetry?.sourceKind;
+  if (sw.audioAnalyzed && sw.sourceOrigin !== 'imported' && telemetryKind === 'measured-wav') {
+    confidencePct += 20;
+    evidenceSignals.push('Measured Audio FFT');
+  } else if (sw.audioAnalyzed && telemetryKind === 'measured-browser') {
+    evidenceSignals.push('Browser-Analyzed Audio');
+  }
+  if (sw.scrapedMetadata?.csvSourceFormat === 'csv-measured') {
+    confidencePct += 16;
+    const csvPts = sw.scrapedMetadata.csvPointCount;
+    evidenceSignals.push(csvPts && csvPts > 0 ? `Measured Force CSV (${csvPts} pts)` : 'Measured Force CSV');
+  }
+  if (sw.communityScore || sw.scrapedMetadata?.scorecardBreakdown?.length) { confidencePct += 10; evidenceSignals.push('Community Scorecard'); }
+  if (isKnownPolymer(sw.stemMaterial) && isKnownPolymer(sw.bottomHousing)) { confidencePct += 5; evidenceSignals.push('Polymer Specs'); }
   if (evidenceSignals.length === 0) evidenceSignals.push('Parametric Physics Model');
 
   const simpleVerdictLine = `${useCases[0].label} standout · ${prescriptions[0].priority === 'optional' ? 'Ready out of the box' : `Tip: ${prescriptions[0].title}`}`;

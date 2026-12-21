@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pause, Play, Volume2 } from 'lucide-react';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 interface DemoShellProps {
   title: string;
@@ -40,6 +41,11 @@ export function DemoShell({
         <div className="space-y-0.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <h3 className="text-sm font-bold text-ink leading-tight">{title}</h3>
+            <ProvenanceBadge
+              kind="modeled"
+              label="Simulated · DSP"
+              title="Interactive walkthrough audio and visual curves are modeled via SwitchLab Physical DSP to illustrate acoustic principles — not per-unit lab recordings."
+            />
             <button
               type="button"
               onClick={onToggleAuto}

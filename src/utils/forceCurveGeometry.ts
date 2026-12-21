@@ -2,7 +2,7 @@ import type { ForceCurvePoint, SwitchProfile } from '../types/switch';
 import { sanitizeDownstrokeCurve } from './curveSanitizer';
 
 export const CHART_PAD = { top: 14, right: 16, bottom: 26, left: 36 };
-export const MAX_MM = 4.2;
+export const MAX_MM = 4.4;
 export const MAX_GF = 100;
 
 export function createCurveScales(w: number, h: number, maxGf = MAX_GF) {

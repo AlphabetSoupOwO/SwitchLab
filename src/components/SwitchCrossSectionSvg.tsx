@@ -53,7 +53,7 @@ export function SwitchCrossSectionSvg({
   const clickBarPath = isClickSnap ? `M88 151 Q102 162 116 141` : `M88 151 L115 151`;
 
   return (
-    <svg viewBox="0 0 260 232" className="w-full h-full overflow-visible pointer-events-none select-none" aria-hidden="true">
+    <svg viewBox="-10 -2 280 238" className="w-full h-full overflow-visible pointer-events-none select-none" aria-hidden="true">
       <SwitchCrossSectionDefs idPrefix={uid} sw={sw} p={p} />
 
       {/* Integrated left millimeter travel ruler aligned 1:1 with keycap skirt */}
@@ -65,9 +65,9 @@ export function SwitchCrossSectionSvg({
         <polygon points={`36,${50 + stemOffsetPx} 42,${47 + stemOffsetPx} 42,${53 + stemOffsetPx}`} fill={p.accent} style={{ transition: stemTransition }} />
         {!compact && (
           <>
-            <text x="26" y="52.5" textAnchor="end" fill={p.textMuted} fontSize="7.4" fontFamily="JetBrains Mono, monospace">0.0</text>
-            <text x="25" y={actY + 2.5} textAnchor="end" fill={p.accent} fontSize="7.2" fontWeight="600" fontFamily="JetBrains Mono, monospace">{sw.preTravel.toFixed(1)}</text>
-            <text x="26" y="86.5" textAnchor="end" fill={p.textMuted} fontSize="7.4" fontFamily="JetBrains Mono, monospace">{safeTotal.toFixed(1)}</text>
+            <text x="22" y="52.5" textAnchor="end" fill={p.textMuted} fontSize="7.4" fontFamily="JetBrains Mono, monospace">0.0</text>
+            <text x="21" y={actY + 2.5} textAnchor="end" fill={p.accent} fontSize="7.2" fontWeight="600" fontFamily="JetBrains Mono, monospace">{sw.preTravel.toFixed(1)}</text>
+            <text x="22" y="86.5" textAnchor="end" fill={p.textMuted} fontSize="7.4" fontFamily="JetBrains Mono, monospace">{safeTotal.toFixed(1)}</text>
           </>
         )}
       </g>

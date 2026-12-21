@@ -10,6 +10,7 @@ import { ModulatorOverkillLab } from './ModulatorOverkillLab';
 import { ModulatorPresetSaver } from './ModulatorPresetSaver';
 import { ModulatorProControls } from './ModulatorProControls';
 import { ModulatorStudioExtras } from './ModulatorStudioExtras';
+import { ProvenanceBadge } from './ProvenanceBadge';
 
 interface ModulatorRackProps {
   variant?: 'sidebar' | 'sheet';
@@ -103,6 +104,15 @@ export function ModulatorRack({
       )}
 
       <div className={isSidebar ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden studio-scroll p-4 space-y-4 min-w-0' : 'space-y-4 min-w-0'}>
+        <div className="px-2.5 py-2 rounded-lg bg-canvas border border-line-soft flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-subtle leading-snug">
+          <ProvenanceBadge
+            kind="modeled"
+            label="Simulated · RBJ DSP"
+            title="Lube, PE foam, tape, plate, keycap, mount, film, case foam, stabilizer, force-break, and spring-swap controls are real-time DSP simulations — not per-unit lab recordings."
+            showIcon={false}
+          />
+          <span>All mods &amp; spring swaps are simulated in real time — not lab recordings of modded hardware.</span>
+        </div>
         {showCostPredictor && <BuildCostStrip sw={activeSwitch} mods={mods} variant="rack" />}
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">

@@ -1,18 +1,26 @@
 import { useMemo, useState } from 'react';
-import { EyeOff, Filter, Lock, Play, Shuffle, Sliders, UserCheck } from 'lucide-react';
-import type { BracketModPolicy, BracketSeedMode, BracketSize } from '../../types/bracket';
+import { EyeOff, Filter, Lock, Play, Shuffle, Sliders, SlidersHorizontal, UserCheck } from 'lucide-react';
+import type {
+  BracketCustomConfig, BracketCustomPreset, BracketModPolicy, BracketSeedMode, BracketSize,
+} from '../../types/bracket';
 import type { SoundProfile, SwitchProfile, SwitchType } from '../../types/switch';
+import { createDefaultCustomConfig, planCustomBracket } from '../../utils/bracketCustomPlanner';
 import { getFilteredSeedPool, selectBracketSwitches } from '../../utils/bracketEngine';
+import { addBracketPreset, deleteBracketPreset, loadBracketPresets } from '../../utils/bracketPresets';
+import { resolveSameSourceHierarchy } from '../../utils/compareSourceHierarchy';
 import { SwitchPickerModal } from '../picker/SwitchPickerModal';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
+import { BracketCustomConfigPanel } from './BracketCustomConfigPanel';
 
-const SIZES: BracketSize[] = [4, 8, 16];
+const PRESET_SIZES = [4, 8, 16] as const;
 const TYPES: Array<SwitchType | 'all'> = ['all', 'linear', 'tactile', 'clicky', 'silent'];
 const SOUNDS: Array<SoundProfile | 'all'> = ['all', 'thock', 'clack', 'marbly', 'creamy', 'crisp', 'muted'];
 
 interface BracketSetupPanelProps {
   switches: SwitchProfile[];
   lockSameProvider: boolean;
+  rejectDspFallback?: boolean;
   showCostPredictor?: boolean;
   onStart: (opts: {
     size: BracketSize;
@@ -22,13 +30,17 @@ interface BracketSetupPanelProps {
     blindMode: boolean;
     modPolicy: BracketModPolicy;
     switchIds: string[];
+    customConfig?: BracketCustomConfig;
   }) => void;
 }
 
 export function BracketSetupPanel({
-  switches, lockSameProvider, showCostPredictor = false, onStart,
+  switches, lockSameProvider, rejectDspFallback = false, showCostPredictor = false, onStart,
 }: BracketSetupPanelProps) {
-  const [size, setSize] = useState<BracketSize>(8);
+  const [isCustom, setIsCustom] = useState(false);
+  const [standardSize, setStandardSize] = useState<4 | 8 | 16>(8);
+  const [customConfig, setCustomConfig] = useState<BracketCustomConfig>(() => createDefaultCustomConfig(10));
+  const [presets, setPresets] = useState<BracketCustomPreset[]>(() => loadBracketPresets());
   const [seedMode, setSeedMode] = useState<BracketSeedMode>('random');
   const [filterType, setFilterType] = useState<SwitchType | 'all'>('all');
   const [filterSound, setFilterSound] = useState<SoundProfile | 'all'>('all');
@@ -37,7 +49,9 @@ export function BracketSetupPanel({
   const [manualIds, setManualIds] = useState<string[]>([]);
   const [pickerSlotIdx, setPickerSlotIdx] = useState<number | null>(null);
 
+  const effectiveSize = isCustom ? customConfig.poolSize : standardSize;
   const switchMap = useMemo(() => new Map(switches.map((s) => [s.id, s])), [switches]);
+  const customPlan = useMemo(() => (isCustom ? planCustomBracket(customConfig) : null), [isCustom, customConfig]);
   const filterPoolCount = useMemo(
     () => getFilteredSeedPool(switches, filterType, filterSound).length,
     [switches, filterType, filterSound]
@@ -45,25 +59,64 @@ export function BracketSetupPanel({
 
   const normalizedManualIds = useMemo(() => {
     const out: string[] = [];
-    for (let i = 0; i < size; i++) out.push(manualIds[i] || '');
+    for (let i = 0; i < effectiveSize; i++) out.push(manualIds[i] || '');
     return out;
-  }, [manualIds, size]);
+  }, [manualIds, effectiveSize]);
 
   const filledManualCount = normalizedManualIds.filter(Boolean).length;
-  const canStart = switches.length >= 2 && (seedMode !== 'manual' || filledManualCount === size);
+  const manualSourcePlan = useMemo(() => {
+    if (seedMode !== 'manual') return null;
+    const list = normalizedManualIds.map((id) => switchMap.get(id)).filter((s): s is SwitchProfile => Boolean(s));
+    return list.length >= 2 ? resolveSameSourceHierarchy(list, rejectDspFallback) : null;
+  }, [seedMode, normalizedManualIds, switchMap, rejectDspFallback]);
+  const canStart = switches.length >= 2 && (seedMode !== 'manual' || filledManualCount === effectiveSize);
 
   const handleAutoFillManual = () => {
-    const picked = selectBracketSwitches(switches, size, 'random', 'all', 'all', lockSameProvider);
-    setManualIds(picked.map((s) => s.id));
+    const pinnedIds = isCustom ? customConfig.pinnedSlots.map((p) => p.switchId).filter((id) => switchMap.has(id)) : [];
+    const remaining = Math.max(0, effectiveSize - pinnedIds.length);
+    const picked = selectBracketSwitches(switches, remaining, 'random', 'all', 'all', lockSameProvider, pinnedIds);
+    setManualIds([...pinnedIds, ...picked.map((s) => s.id)].slice(0, effectiveSize));
   };
 
   const handleStart = () => {
-    const chosenIds =
-      seedMode === 'manual'
-        ? normalizedManualIds
-        : selectBracketSwitches(switches, size, seedMode, filterType, filterSound, lockSameProvider).map((s) => s.id);
-    if (chosenIds.filter(Boolean).length < Math.min(size, switches.length)) return;
-    onStart({ size, seedMode, filterType, filterSound, blindMode, modPolicy, switchIds: chosenIds });
+    const pinnedIds = isCustom
+      ? Array.from(new Set(customConfig.pinnedSlots.map((p) => p.switchId).filter((id) => switchMap.has(id))))
+      : [];
+    let chosenIds: string[];
+    if (seedMode === 'manual') {
+      chosenIds = normalizedManualIds.slice(0, effectiveSize);
+      for (const pid of pinnedIds) {
+        if (!chosenIds.includes(pid)) {
+          const replaceIdx = chosenIds.findIndex((id) => !pinnedIds.includes(id));
+          if (replaceIdx >= 0) chosenIds[replaceIdx] = pid;
+        }
+      }
+    } else {
+      const needRandom = Math.max(0, effectiveSize - pinnedIds.length);
+      const picked = selectBracketSwitches(switches, needRandom, seedMode, filterType, filterSound, lockSameProvider, pinnedIds);
+      chosenIds = [...pinnedIds, ...picked.map((s) => s.id)].slice(0, effectiveSize);
+    }
+    if (chosenIds.filter(Boolean).length < Math.min(effectiveSize, switches.length)) return;
+    onStart({
+      size: effectiveSize, seedMode, filterType, filterSound, blindMode, modPolicy, switchIds: chosenIds,
+      customConfig: isCustom ? customConfig : undefined,
+    });
+  };
+
+  const handleSavePreset = (name: string) => {
+    setPresets((prev) => addBracketPreset(prev, {
+      name, seedMode, filterType, filterSound, blindMode, modPolicy, config: customConfig,
+    }));
+  };
+
+  const handleLoadPreset = (preset: BracketCustomPreset) => {
+    setIsCustom(true);
+    setCustomConfig(preset.config);
+    setSeedMode(preset.seedMode);
+    setFilterType(preset.filterType);
+    setFilterSound(preset.filterSound);
+    setBlindMode(preset.blindMode);
+    setModPolicy(preset.modPolicy);
   };
 
   return (
@@ -71,21 +124,21 @@ export function BracketSetupPanel({
       <div className="space-y-1">
         <h2 className="text-base sm:text-lg font-bold text-ink">Set Up Elimination Shootout</h2>
         <p className="text-xs text-muted">
-          Pit 4, 8, or 16 switches head-to-head in a reverse-tree bracket until one acoustic winner remains. Stored locally—zero backend required.
+          Pit 4, 8, 16, or a custom pool of switches with auto-byes, multi-switch pods, pinned slots, and optional scoring. Stored locally—zero backend required.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <div className="text-xs font-semibold text-ink-2">Bracket Size</div>
-          <div className="grid grid-cols-3 gap-2">
-            {SIZES.map((s) => (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {PRESET_SIZES.map((s) => (
               <button
                 key={s}
                 type="button"
-                onClick={() => setSize(s)}
-                className={`py-2.5 px-3 rounded-lg border text-xs font-semibold transition-colors ${
-                  size === s
+                onClick={() => { setIsCustom(false); setStandardSize(s); }}
+                className={`py-2.5 px-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                  !isCustom && standardSize === s
                     ? 'bg-amber-soft border-amber-mid text-amber-tint'
                     : 'bg-canvas border-line text-muted hover:text-ink'
                 }`}
@@ -93,9 +146,27 @@ export function BracketSetupPanel({
                 {s} Switches
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setIsCustom(true)}
+              className={`py-2.5 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                isCustom
+                  ? 'bg-amber-soft border-amber-mid text-amber-tint'
+                  : 'bg-canvas border-line text-muted hover:text-ink'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              Custom
+            </button>
           </div>
           <p className="text-[11px] text-muted">
-            {size === 4 ? '2 rounds · 3 matches' : size === 8 ? '3 rounds · 7 matches' : '4 rounds · 15 matches'}
+            {isCustom && customPlan
+              ? `${customPlan.poolSize} switches · ${customPlan.rounds.length} rounds · ${customPlan.totalMatches} matches · ${customPlan.totalByes} ${customPlan.totalByes === 1 ? 'bye' : 'byes'}`
+              : standardSize === 4
+                ? '2 rounds · 3 matches'
+                : standardSize === 8
+                  ? '3 rounds · 7 matches'
+                  : '4 rounds · 15 matches'}
           </p>
         </div>
 
@@ -125,12 +196,28 @@ export function BracketSetupPanel({
         </div>
       </div>
 
+      {isCustom && (
+        <BracketCustomConfigPanel
+          config={customConfig}
+          switches={switches}
+          switchMap={switchMap}
+          presets={presets}
+          lockSameProvider={lockSameProvider}
+          rejectDspFallback={rejectDspFallback}
+          showCostPredictor={showCostPredictor}
+          onChange={setCustomConfig}
+          onSavePreset={handleSavePreset}
+          onLoadPreset={handleLoadPreset}
+          onDeletePreset={(id) => setPresets((prev) => deleteBracketPreset(prev, id))}
+        />
+      )}
+
       {seedMode === 'filter' && (
         <div className="p-3.5 rounded-lg bg-canvas border border-line-soft space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-ink">Filter Pool</span>
             <span className="text-[11px] font-mono text-amber-accent">
-              {filterPoolCount} matching {filterPoolCount < size ? '(will top up from catalog)' : 'switches'}
+              {filterPoolCount} matching {filterPoolCount < effectiveSize ? '(will top up from catalog)' : 'switches'}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -161,13 +248,13 @@ export function BracketSetupPanel({
       {seedMode === 'manual' && (
         <div className="p-3.5 rounded-lg bg-canvas border border-line-soft space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-ink">Manual Seeds ({filledManualCount}/{size})</span>
+            <span className="text-xs font-semibold text-ink">Manual Seeds ({filledManualCount}/{effectiveSize})</span>
             <button
               type="button"
               onClick={handleAutoFillManual}
               className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 flex items-center gap-1"
             >
-              <Shuffle className="w-3 h-3" /> Auto-Fill {size}
+              <Shuffle className="w-3 h-3" /> Auto-Fill {effectiveSize}
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -193,6 +280,28 @@ export function BracketSetupPanel({
               );
             })}
           </div>
+          {manualSourcePlan && manualSourcePlan.mode !== 'common-scraped' && (
+            <div className="pt-1.5 border-t border-line-soft flex flex-wrap items-center gap-1.5 text-[11px] text-subtle">
+              <ProvenanceBadge
+                kind={manualSourcePlan.mode === 'dsp-fallback' ? 'modeled' : 'mixed'}
+                label={manualSourcePlan.mode === 'dsp-fallback' ? 'DSP fallback' : 'Mixed source'}
+                title={
+                  manualSourcePlan.mode === 'mixed' && manualSourcePlan.reason === 'dsp-rejected'
+                    ? 'DSP fallback is rejected and manual contenders lack a shared scraped mic rig. Affected matchups will compare different rigs.'
+                    : 'Manual contenders do not share a common scraped mic rig. Same Source mode will fall back to SwitchLab Physical DSP.'
+                }
+              />
+              <span>
+                {manualSourcePlan.mode === 'dsp-fallback'
+                  ? lockSameProvider
+                    ? 'Selected switches lack a shared scraped rig — Same Source mode uses SwitchLab Physical DSP.'
+                    : 'Selected switches lack a shared scraped rig — Any Source may compare mixed rigs or DSP fallback.'
+                  : manualSourcePlan.reason === 'dsp-rejected'
+                    ? 'DSP fallback is rejected — selected contenders span different mic/board rigs.'
+                    : 'Selected switches span different recording rigs unless SwitchLab DSP is used.'}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -236,7 +345,7 @@ export function BracketSetupPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <p className="text-[11px] text-muted">
-          Hotkeys during shootout: <span className="font-mono text-ink">1 / 2</span> audition &amp; focus · <span className="font-mono text-ink">Enter / Space</span> advance
+          Hotkeys during shootout: <span className="font-mono text-ink">1–4</span> audition &amp; focus · <span className="font-mono text-ink">Enter / Space</span> advance
         </p>
         <button
           type="button"
@@ -245,7 +354,7 @@ export function BracketSetupPanel({
           className="w-full sm:w-auto px-5 py-2.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover disabled:opacity-45 flex items-center justify-center gap-1.5 transition-colors"
         >
           <Play className="w-3.5 h-3.5" fill="currentColor" />
-          Start {size}-Switch Shootout
+          Start {effectiveSize}-Switch {isCustom ? 'Custom ' : ''}Shootout
         </button>
       </div>
 

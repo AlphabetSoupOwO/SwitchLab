@@ -19,17 +19,29 @@ function isGenericBottom(val?: string): boolean {
   return !val || val === 'Unspecified' || val === 'Standard Nylon';
 }
 
-function mergeProvidersList(existing: ProviderSample[], incomingList: ProviderSample[]): ProviderSample[] {
+function mergeProvidersList(existing: ProviderSample[], incomingList: ProviderSample[], lockExistingMeta = false): ProviderSample[] {
   const merged = [...existing];
   for (const prov of incomingList) {
     const idx = merged.findIndex((p) => p.providerId === prov.providerId);
     if (idx >= 0) {
-      merged[idx] = {
-        ...merged[idx],
-        ...prov,
-        audioUrl: prov.audioUrl || merged[idx].audioUrl,
-        upAudioUrl: prov.upAudioUrl || merged[idx].upAudioUrl,
-      };
+      const cur = merged[idx];
+      merged[idx] = lockExistingMeta
+        ? {
+            ...cur,
+            audioUrl: cur.audioUrl || prov.audioUrl,
+            upAudioUrl: cur.upAudioUrl || prov.upAudioUrl,
+          }
+        : {
+            ...cur,
+            providerName: cur.providerName || prov.providerName,
+            micSetup: cur.micSetup || prov.micSetup,
+            boardContext: cur.boardContext || prov.boardContext,
+            sourceUrl: cur.sourceUrl || prov.sourceUrl,
+            scrapedAt: cur.scrapedAt || prov.scrapedAt,
+            isVerifiedLive: Boolean(cur.isVerifiedLive || prov.isVerifiedLive),
+            audioUrl: cur.audioUrl || prov.audioUrl,
+            upAudioUrl: cur.upAudioUrl || prov.upAudioUrl,
+          };
     } else {
       merged.push(prov);
     }
@@ -38,22 +50,31 @@ function mergeProvidersList(existing: ProviderSample[], incomingList: ProviderSa
 }
 
 export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: SwitchProfile): SwitchProfile {
-  const providers = mergeProvidersList(existing.providers, incoming.providers);
+  const existingIsCurated = existing.sourceOrigin === 'curated';
+  const providers = mergeProvidersList(existing.providers, incoming.providers, existingIsCurated);
   const scrapedMetadata = mergeScrapedMetadata(existing.scrapedMetadata, incoming.scrapedMetadata);
 
-  if (existing.sourceOrigin === 'curated') {
+  if (existingIsCurated) {
     return {
       ...existing,
       providers,
-      communityScore: incoming.communityScore ?? existing.communityScore,
+      communityScore: existing.communityScore,
       scrapedMetadata,
     };
   }
 
-  const incomingHasCsv = incoming.scrapedMetadata?.csvSourceFormat === 'csv-measured' && incoming.forceCurve.length >= 6;
-  const existingHasCsv = existing.scrapedMetadata?.csvSourceFormat === 'csv-measured' && existing.forceCurve.length >= 6;
+  const incomingCsvPts = incoming.scrapedMetadata?.csvSourceFormat === 'csv-measured'
+    ? (incoming.scrapedMetadata.csvPointCount || incoming.forceCurve.length)
+    : 0;
+  const existingCsvPts = existing.scrapedMetadata?.csvSourceFormat === 'csv-measured'
+    ? (existing.scrapedMetadata.csvPointCount || existing.forceCurve.length)
+    : 0;
+  const incomingHasCsv = incomingCsvPts >= 6;
+  const existingHasCsv = existingCsvPts >= 6;
+  const incomingHasBetterCsv = incomingHasCsv && (!existingHasCsv || incomingCsvPts > existingCsvPts);
   const incomingIsSwitchDb = incoming.sourceOrigin === 'scraped-switchdb';
-  const adoptMechanics = incomingHasCsv || (!existingHasCsv && incomingIsSwitchDb);
+  const existingIsSwitchDb = existing.sourceOrigin === 'scraped-switchdb';
+  const adoptMechanics = incomingHasBetterCsv || (!existingHasCsv && incomingIsSwitchDb);
 
   const type = adoptMechanics ? incoming.type : existing.type;
   const actuationForce = adoptMechanics ? incoming.actuationForce : existing.actuationForce;
@@ -61,29 +82,32 @@ export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: Sw
   const preTravel = adoptMechanics ? incoming.preTravel : existing.preTravel;
   const totalTravel = adoptMechanics ? incoming.totalTravel : existing.totalTravel;
   const forceCurve =
-    incomingHasCsv || (incoming.forceCurve.length > 5 && !existingHasCsv)
+    incomingHasBetterCsv || (!existingHasCsv && incoming.forceCurve.length > existing.forceCurve.length && incoming.forceCurve.length > 5)
       ? incoming.forceCurve
       : existing.forceCurve;
 
+  const canPreferSwitchDb = incomingIsSwitchDb && !existingIsSwitchDb;
   const stemMaterial =
-    incomingIsSwitchDb || (isGenericStem(existing.stemMaterial) && !isGenericStem(incoming.stemMaterial))
+    !isGenericStem(incoming.stemMaterial) && (isGenericStem(existing.stemMaterial) || canPreferSwitchDb)
       ? incoming.stemMaterial
       : existing.stemMaterial;
   const topHousing =
-    incomingIsSwitchDb || (isGenericTop(existing.topHousing) && !isGenericTop(incoming.topHousing))
+    !isGenericTop(incoming.topHousing) && (isGenericTop(existing.topHousing) || canPreferSwitchDb)
       ? incoming.topHousing
       : existing.topHousing;
   const bottomHousing =
-    incomingIsSwitchDb || (isGenericBottom(existing.bottomHousing) && !isGenericBottom(incoming.bottomHousing))
+    !isGenericBottom(incoming.bottomHousing) && (isGenericBottom(existing.bottomHousing) || canPreferSwitchDb)
       ? incoming.bottomHousing
       : existing.bottomHousing;
 
   const factoryLubed = existing.factoryLubed || incoming.factoryLubed;
-  const mountPins = incomingIsSwitchDb ? incoming.mountPins : existing.mountPins;
+  const mountPins = incomingIsSwitchDb && incoming.mountPins ? incoming.mountPins : existing.mountPins;
   const audioAnalyzed = existing.audioAnalyzed || incoming.audioAnalyzed;
   const acousticTelemetry = incoming.audioAnalyzed
     ? incoming.acousticTelemetry
-    : existing.acousticTelemetry ?? incoming.acousticTelemetry;
+    : existing.audioAnalyzed
+      ? existing.acousticTelemetry
+      : existing.acousticTelemetry ?? incoming.acousticTelemetry;
 
   const rawR2 = typeof scrapedMetadata?.rawSpecFields?.['curve.linearityR2'] === 'number'
     ? scrapedMetadata.rawSpecFields['curve.linearityR2']
@@ -111,6 +135,15 @@ export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: Sw
   const springSpec = adoptMechanics ? inferSpringSpec(existing.name, bottomOutForce) : existing.springSpec;
   const pricePerSwitchUsd = inferEstimatedPrice(existing.name, existing.brand, stemMaterial, bottomHousing);
 
+  const preservedMetadata = existingHasCsv && !incomingHasBetterCsv
+    ? {
+        ...(scrapedMetadata || {}),
+        sourceRepos: scrapedMetadata?.sourceRepos || [],
+        csvSourceFormat: 'csv-measured' as const,
+        csvPointCount: existing.scrapedMetadata?.csvPointCount ?? existingCsvPts,
+      }
+    : scrapedMetadata;
+
   return {
     ...existing,
     type,
@@ -126,12 +159,12 @@ export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: Sw
     factoryLubed,
     forceCurve,
     providers,
-    communityScore: incoming.communityScore ?? existing.communityScore,
+    communityScore: existing.communityScore ?? incoming.communityScore,
     audioAnalyzed,
     acousticSignature,
     acousticTelemetry,
     soundProfile,
     pricePerSwitchUsd,
-    scrapedMetadata,
+    scrapedMetadata: preservedMetadata,
   };
 }

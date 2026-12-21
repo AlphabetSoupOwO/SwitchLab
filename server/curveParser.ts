@@ -5,42 +5,18 @@ import {
   splitAndCleanStroke,
 } from '../src/utils/curveSanitizer.ts';
 
+import {
+  computeLinearityR2,
+  fitLinearSpringRate,
+  getLinearTailSlice,
+} from '../src/utils/curveLinearFit.ts';
+
+const MAX_TRAVEL_MM = 4.4;
+const MAX_FORCE_GF = 140;
+
 export interface ParsedCurveResult {
   points: ForceCurvePoint[];
   hysteresisGf?: number;
-}
-
-function computeLinearityR2(pts: ForceCurvePoint[]): number {
-  if (pts.length < 4) return 0.98;
-  const n = pts.length;
-  const mx = pts.reduce((s, p) => s + p.mm, 0) / n;
-  const my = pts.reduce((s, p) => s + p.gf, 0) / n;
-  let num = 0, dx2 = 0, dy2 = 0;
-  for (let i = 0; i < n; i++) {
-    const dx = pts[i].mm - mx;
-    const dy = pts[i].gf - my;
-    num += dx * dy;
-    dx2 += dx * dx;
-    dy2 += dy * dy;
-  }
-  if (dx2 <= 0 || dy2 <= 0) return 0.98;
-  const r = num / Math.sqrt(dx2 * dy2);
-  return Number(Math.max(0, Math.min(1, r * r)).toFixed(3));
-}
-
-function computeLinearSpringRate(pts: ForceCurvePoint[]): number {
-  if (pts.length < 3) return 8;
-  const n = pts.length;
-  const mx = pts.reduce((s, p) => s + p.mm, 0) / n;
-  const my = pts.reduce((s, p) => s + p.gf, 0) / n;
-  let num = 0, den = 0;
-  for (let i = 0; i < n; i++) {
-    const dx = pts[i].mm - mx;
-    num += dx * (pts[i].gf - my);
-    den += dx * dx;
-  }
-  if (den <= 0.05) return 8;
-  return Number(Math.max(1, Math.min(35, num / den)).toFixed(2));
 }
 
 export function extractCurveMetrics(
@@ -59,6 +35,7 @@ export function extractCurveMetrics(
   const preloadGf = preloadPt?.gf ?? 28;
 
   const bump = findTactileBumpMetrics(cleanPts, maxMm);
+  // Conservative >= 6 gf threshold avoids classifying noisy linear CSVs as tactile; landmark/tail-slice helpers use >= 4 gf.
   const hasBump = bump.peakIdx > 0 && bump.dropGf >= 6;
   const detectedType: SwitchType = fallbackType === 'silent' || fallbackType === 'clicky'
     ? fallbackType
@@ -73,10 +50,8 @@ export function extractCurveMetrics(
   const preTravel = Number(Math.max(1.1, Math.min(2.8, inferredPreTravel)).toFixed(1));
   const actPoint = cleanPts.find((p) => p.mm >= preTravel) || cleanPts[Math.floor(cleanPts.length * 0.5)];
 
-  const tailStartIdx = hasBump ? Math.min(cleanPts.length - 3, bump.valleyIdx) : 1;
-  const tailSlice = cleanPts.slice(tailStartIdx, Math.max(tailStartIdx + 3, cleanPts.length - 1));
-  const linearSlice = tailSlice.length >= 3 ? tailSlice : cleanPts;
-  const springRateGfPerMm = computeLinearSpringRate(linearSlice);
+  const linearSlice = getLinearTailSlice(cleanPts, hasBump, bump.valleyIdx);
+  const springRateGfPerMm = fitLinearSpringRate(linearSlice);
   const linearityR2 = computeLinearityR2(linearSlice);
 
   return {
@@ -123,13 +98,13 @@ export function parseForceCsvWithMeta(csvText: string): ParsedCurveResult {
     } else if (cols.length >= 2) {
       const a = Number(cols[0]);
       const b = Number(cols[1]);
-      if (Number.isFinite(a) && Number.isFinite(b) && a >= 0 && a <= 4.6) {
+      if (Number.isFinite(a) && Number.isFinite(b) && a >= 0 && a <= MAX_TRAVEL_MM && b > 0 && b <= MAX_FORCE_GF) {
         mm = a;
         gf = b;
       }
     }
 
-    if (!Number.isFinite(mm) || !Number.isFinite(gf) || mm < 0 || mm > 4.4 || gf <= 0 || gf > 140) continue;
+    if (!Number.isFinite(mm) || !Number.isFinite(gf) || mm < 0 || mm > MAX_TRAVEL_MM || gf <= 0 || gf > MAX_FORCE_GF) continue;
     const pt = { mm: Number(mm.toFixed(2)), gf: Math.round(gf) };
 
     if (isExplicitUp) {

@@ -53,7 +53,7 @@ export function CompareLabView({
   const [addPickerOpen, setAddPickerOpen] = useState(false);
   const [isSequencing, setIsSequencing] = useState(false);
   const seqTimersRef = useRef<number[]>([]);
-  const { liveFfts, auditionSlot } = useCompareFft(onAudition);
+  const { liveFfts, liveFftModes, auditionSlot } = useCompareFft(onAudition);
 
   const stopSequence = () => {
     seqTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -186,9 +186,10 @@ export function CompareLabView({
     () => resolvedSlots.map((s) => ({
       uid: s.uid, label: s.label, color: s.color, sw: s.sw,
       spectrum: estimateSpectrumCurve(s.sw, s.effectiveMods), liveFft: liveFfts[s.uid],
+      liveFftMode: liveFftModes[s.uid],
       springSwapWeight: !s.effectiveMods.bypassed ? s.effectiveMods.springSwapWeight : null,
     })),
-    [resolvedSlots, liveFfts]
+    [resolvedSlots, liveFfts, liveFftModes]
   );
 
   const handleRandomMix = (count: number) => {

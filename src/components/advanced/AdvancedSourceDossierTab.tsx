@@ -77,7 +77,7 @@ export function AdvancedSourceDossierTab({ sw, allSwitches = [], cluster, showCo
 
       <div className="p-2.5 rounded-lg bg-canvas border border-line-soft flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
         <span className="text-ink-2">
-          Autonomous Derivation Audit: <strong className="text-amber-accent">{intel.confidencePct}% Empirical Confidence</strong>
+          Autonomous Derivation Audit: <strong className="text-amber-accent">{intel.confidencePct}% Evidence Confidence</strong>
         </span>
         <span className="text-muted">
           Signals: {intel.evidenceSignals.join(' · ')}
@@ -175,6 +175,9 @@ export function AdvancedSourceDossierTab({ sw, allSwitches = [], cluster, showCo
               </div>
             ))}
           </div>
+          <p className="text-[10px] text-subtle leading-snug">
+            Scraped recordings and CSVs reflect a single contributor&apos;s mic, desk, case, and switch unit — not a controlled lab standard.
+          </p>
         </div>
       </div>
     </div>

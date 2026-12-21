@@ -5,6 +5,7 @@ import type { SwitchProfile } from '../../types/switch';
 import { formatBracketExportText } from '../../utils/bracketEngine';
 import { estimateSwitchCostTier } from '../../utils/costPredictor';
 import { estimateSwitchDba } from '../../utils/switchDescription';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 
 interface BracketSummaryPanelProps {
@@ -12,6 +13,8 @@ interface BracketSummaryPanelProps {
   summary: BracketSummary;
   switchMap: Map<string, SwitchProfile>;
   showCostPredictor?: boolean;
+  sourceMode?: 'common-scraped' | 'dsp-fallback' | 'mixed';
+  sourceProviderName?: string;
   onLoadWinnerToSlotA: (switchId: string) => void;
   onViewWinnersInRepo?: () => void;
   onUndoLastPick: () => void;
@@ -19,7 +22,7 @@ interface BracketSummaryPanelProps {
 }
 
 export function BracketSummaryPanel({
-  state, summary, switchMap, showCostPredictor = false, onLoadWinnerToSlotA, onViewWinnersInRepo, onUndoLastPick, onNewBracket,
+  state, summary, switchMap, showCostPredictor = false, sourceMode, sourceProviderName, onLoadWinnerToSlotA, onViewWinnersInRepo, onUndoLastPick, onNewBracket,
 }: BracketSummaryPanelProps) {
   const [copied, setCopied] = useState(false);
   const cMap = new Map(state.contenders.map((c) => [c.entryId, c]));
@@ -27,7 +30,7 @@ export function BracketSummaryPanel({
   const winner = swOf(summary.winnerId);
   const runnerUp = swOf(summary.runnerUpId);
 
-  const exportText = formatBracketExportText(state, summary, switchMap);
+  const exportText = formatBracketExportText(state, summary, switchMap, sourceMode, sourceProviderName);
 
   const handleCopy = async () => {
     try {
@@ -68,13 +71,37 @@ export function BracketSummaryPanel({
     <section className="bg-surface border border-amber-mid rounded-xl p-4 sm:p-6 space-y-5 studio-card">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-soft">
         <div className="space-y-0.5">
-          <div className="text-xs font-mono font-semibold text-amber-accent flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5" />
-            Shootout Complete · {summary.totalMatches} Matches Played
+          <div className="text-xs font-mono font-semibold text-amber-accent flex items-center gap-1.5 flex-wrap">
+            <Trophy className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Shootout Complete · {summary.totalMatches} Matches
+              {summary.totalByes > 0 ? ` · ${summary.totalByes} Byes` : ''}
+            </span>
           </div>
           <h2 className="text-lg sm:text-xl font-bold text-ink">
             Champion: {winner?.name || 'Winner'}
           </h2>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted">
+            <ProvenanceBadge
+              kind={sourceMode === 'mixed' ? 'mixed' : sourceMode === 'common-scraped' ? 'measured' : 'modeled'}
+              label={
+                sourceMode === 'mixed'
+                  ? 'Mixed Rigs'
+                  : sourceMode === 'common-scraped'
+                    ? `Matched · ${sourceProviderName || 'Scraped'}`
+                    : 'Modeled · DSP Fallback'
+              }
+              title={
+                sourceMode === 'mixed'
+                  ? 'Bracket contenders used mixed recording rigs (different mic/desk/case setups or DSP fallback).'
+                  : sourceMode === 'common-scraped'
+                    ? 'Matched single-rig scraped source (non-lab; unit variance applies).'
+                    : 'No common scraped rig across bracket — SwitchLab Physical DSP simulated contenders for fairness.'
+              }
+              showIcon={false}
+            />
+            <span>Shown dBA, ratings, and cost tiers are modeled estimates — not lab measurements.</span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -106,9 +133,9 @@ export function BracketSummaryPanel({
               <div className="min-w-0">
                 <div className="text-sm sm:text-base font-bold text-ink break-words">{winner.name}</div>
                 <div className="text-xs text-muted capitalize">{winner.brand} · {winner.type} · {winner.soundProfile}</div>
-                <div className="text-[11px] font-mono text-ink-2 mt-1">
-                  {winner.bottomOutForce}gf · ~{estimateSwitchDba(winner)} dBA · {winner.ratings?.overall ?? 0}/100
-                  {showCostPredictor && ` · ${estimateSwitchCostTier(winner).symbols}`}
+                <div className="text-[11px] font-mono text-ink-2 mt-1" title="dBA, rating, and cost tier are modeled SwitchLab estimates — not lab measurements or live retail prices.">
+                  {winner.bottomOutForce}gf · ~{estimateSwitchDba(winner)} dBA est. · {winner.ratings?.overall ?? 0}/100 est.
+                  {showCostPredictor && ` · ${estimateSwitchCostTier(winner).symbols} est.`}
                 </div>
               </div>
             </div>
@@ -125,9 +152,9 @@ export function BracketSummaryPanel({
               <div className="min-w-0">
                 <div className="text-sm sm:text-base font-bold text-ink break-words">{runnerUp.name}</div>
                 <div className="text-xs text-muted capitalize">{runnerUp.brand} · {runnerUp.type} · {runnerUp.soundProfile}</div>
-                <div className="text-[11px] font-mono text-ink-2 mt-1">
-                  {runnerUp.bottomOutForce}gf · ~{estimateSwitchDba(runnerUp)} dBA · {runnerUp.ratings?.overall ?? 0}/100
-                  {showCostPredictor && ` · ${estimateSwitchCostTier(runnerUp).symbols}`}
+                <div className="text-[11px] font-mono text-ink-2 mt-1" title="dBA, rating, and cost tier are modeled SwitchLab estimates — not lab measurements or live retail prices.">
+                  {runnerUp.bottomOutForce}gf · ~{estimateSwitchDba(runnerUp)} dBA est. · {runnerUp.ratings?.overall ?? 0}/100 est.
+                  {showCostPredictor && ` · ${estimateSwitchCostTier(runnerUp).symbols} est.`}
                 </div>
               </div>
             </div>

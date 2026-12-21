@@ -163,3 +163,14 @@ export function scoreSwitchCandidate(sw: SwitchProfile): ScraperQualitySummary {
   SCRAPER_SCORE_CACHE.set(sw, result);
   return result;
 }
+
+export function compareDuplicateCandidates(
+  a: { sw: SwitchProfile; rank: ScraperQualitySummary },
+  b: { sw: SwitchProfile; rank: ScraperQualitySummary }
+): number {
+  const aCurated = a.sw.sourceOrigin === 'curated' ? 1 : 0;
+  const bCurated = b.sw.sourceOrigin === 'curated' ? 1 : 0;
+  if (aCurated !== bCurated) return bCurated - aCurated;
+  if (b.rank.score !== a.rank.score) return b.rank.score - a.rank.score;
+  return a.sw.id.localeCompare(b.sw.id);
+}

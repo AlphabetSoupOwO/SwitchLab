@@ -71,8 +71,8 @@ export function buildAutonomousDescription(
   const housingSummary = sw.topHousing.toLowerCase() === sw.bottomHousing.toLowerCase()
     ? `${sw.stemMaterial} / All-${sw.bottomHousing}`
     : `${sw.stemMaterial} / ${sw.topHousing} + ${sw.bottomHousing}`;
-  const signalTag = sw.audioAnalyzed ? ` Measured ${sig.decayMs}ms decay from live audio.` : '';
-  const scoreTag = sw.communityScore ? ` Benchmark index ${sw.communityScore}/100.` : '';
+  const signalTag = sw.audioAnalyzed ? ` Analyzed ${sig.decayMs}ms decay from scraped single-rig WAV.` : '';
+  const scoreTag = sw.communityScore ? ` Raw community score ${sw.communityScore}/100 (uncalibrated).` : '';
   const tail = extraNote ? ` ${extraNote}` : '';
   return `${weightAdj} ${typeLabel} (${sw.actuationForce}g/${sw.bottomOutForce}g) with ${tonePhrase}, ${travelTag}, and ${cleanLubePhrase} in a ${housingSummary} build.${signalTag}${scoreTag}${tail}`.trim();
 }

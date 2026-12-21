@@ -6,6 +6,7 @@ import { getReadableSlotColor } from '../../utils/compareSlots';
 import { buildSpectrumPath } from '../../utils/spectrumEstimate';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
 import { ForceCurveChart } from '../ForceCurveChart';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 
 const BANDS_HZ = [80, 140, 220, 340, 520, 800, 1200, 1800, 2400, 3600, 5200, 7500];
 
@@ -22,6 +23,7 @@ export interface ChartSlotItem {
   sw: SwitchProfile;
   spectrum: number[];
   liveFft?: number[] | null;
+  liveFftMode?: 'sample' | 'dsp';
   springSwapWeight: number | null;
 }
 
@@ -34,6 +36,18 @@ export function CompareChartsGrid({ items, onOpenVisualGuide }: CompareChartsGri
   const [showLiveOverlay, setShowLiveOverlay] = useState(true);
   const isDark = useIsDarkTheme();
   const hasAnyLiveFft = items.some((it) => Boolean(it.liveFft));
+  const hasLiveWavFft = items.some((it) => Boolean(it.liveFft) && it.liveFftMode === 'sample');
+  const hasLiveDspFft = items.some((it) => Boolean(it.liveFft) && it.liveFftMode !== 'sample');
+  const fftLabel = hasLiveWavFft && hasLiveDspFft
+    ? 'RBJ + Mixed Live FFT'
+    : hasLiveWavFft
+      ? 'RBJ + Live WAV FFT'
+      : 'RBJ + Live DSP FFT';
+  const fftTitle = hasLiveWavFft && !hasLiveDspFft
+    ? 'Solid lines show modeled RBJ biquad frequency response curves; dashed lines show Web Audio FFT captured from decoded scraped WAV playback (active mods still apply DSP shaping).'
+    : hasLiveWavFft && hasLiveDspFft
+      ? 'Solid lines show modeled RBJ biquad responses; dashed lines mix Web Audio FFT from decoded WAV playback and synthesized SwitchLab DSP.'
+      : 'Solid lines show modeled RBJ biquad responses; dashed lines show Web Audio FFT captured from synthesized SwitchLab DSP playback (not a recorded WAV).';
   const peaks = items.map((it) => getPeakHz(it.liveFft && showLiveOverlay ? it.liveFft : it.spectrum));
   const minPeak = Math.min(...peaks);
   const maxPeak = Math.max(...peaks);
@@ -42,7 +56,15 @@ export function CompareChartsGrid({ items, onOpenVisualGuide }: CompareChartsGri
     <div className="grid grid-cols-1 @2xl/workspace:grid-cols-2 gap-4">
       <div className="bg-surface border border-line rounded-lg p-4 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-ink">Overlaid Frequency Response</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-ink">Overlaid Frequency Response</span>
+            <ProvenanceBadge
+              kind="modeled"
+              label={hasAnyLiveFft && showLiveOverlay ? fftLabel : 'Modeled · RBJ Biquad'}
+              title={hasAnyLiveFft && showLiveOverlay ? fftTitle : 'Solid lines show modeled RBJ biquad frequency response curves.'}
+              showIcon={false}
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-2.5 font-mono tabular-nums">
             {items.map((it, idx) => (
               <span key={it.uid} style={{ color: getReadableSlotColor(it.color, isDark) }}>■ {it.label} ({peaks[idx]}Hz)</span>
@@ -86,7 +108,15 @@ export function CompareChartsGrid({ items, onOpenVisualGuide }: CompareChartsGri
           </svg>
         </div>
         <div className="flex items-center justify-between text-[11px] text-muted">
-          <span>{hasAnyLiveFft ? 'Dashed lines show live captured audio FFT.' : 'Play any slot to capture its live audio FFT overlay.'}</span>
+          <span>
+            {hasLiveWavFft && !hasLiveDspFft
+              ? 'Dashed lines show captured Web Audio FFT from WAV playback.'
+              : hasLiveWavFft && hasLiveDspFft
+                ? 'Dashed lines mix WAV playback FFT and synthesized DSP FFT.'
+                : hasAnyLiveFft
+                  ? 'Dashed lines show synthesized DSP playback FFT (no decoded WAV).'
+                  : 'Play any slot to capture its live Web Audio FFT overlay.'}
+          </span>
           <span className="font-mono tabular-nums text-ink-3">Spread {maxPeak - minPeak} Hz</span>
         </div>
       </div>

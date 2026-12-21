@@ -13,7 +13,7 @@ export function WikiRatingsPanel() {
         <div>
           <h3 className="text-sm font-bold text-ink">8 Derived Rating Axes &amp; Overall Grade Formula</h3>
           <p className="text-xs text-muted">
-            SwitchLab blends physical specs, FFT audio telemetry, polymer properties, and empirical scorecards onto a consistent 0–100 scale.
+            SwitchLab blends physical specs, FFT audio telemetry, polymer properties, and community scorecards onto a consistent 0–100 scale.
           </p>
         </div>
         <div className="overflow-x-auto">

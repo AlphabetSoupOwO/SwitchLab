@@ -38,11 +38,12 @@ export function deriveEffectiveTelemetry(sw: SwitchProfile, mods: ModRackState):
       return Math.max(4, Math.min(100, Math.round(baseBins[idx] + (eqDb - baseEqDb) * 1.65 + pitchShiftOffset)));
     }
     const src = computeAcousticSourceAtFreq(sw, mods, hz);
-    return Math.max(5, Math.min(100, Math.round(src + eqDb * 1.7)));
+    return Math.max(5, Math.min(100, Math.round(src + eqDb * 1.65)));
   });
 
   let subE = 0, bodyE = 0, presE = 0, airE = 0, weighted = 0, sumW = 0;
   FFT_32_BAND_HZ.forEach((hz, i) => {
+    // Pseudo-dB linear weighting (10^(bin/50)) converts normalized 0–100 log plot bins into relative energy weights for centroid & band shares.
     const lin = Math.pow(10, fftBins32[i] / 50);
     weighted += lin * hz;
     sumW += lin;

@@ -109,14 +109,20 @@ export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: (
               Non-Commercial, Trademark &amp; Privacy Notice
             </h3>
             <p>
-              SwitchLab is a free, non-commercial educational and acoustic simulation tool. It runs purely in your browser with
-              zero user accounts, zero tracking cookies, zero advertisements, and zero external API keys. User preferences and cached
-              sound packs are stored locally on your device.
+              SwitchLab is a free, non-commercial educational and acoustic simulation tool with zero user accounts, zero tracking
+              cookies, zero advertisements, and zero external API keys. All real-time Web Audio DSP synthesis, preferences, and
+              cached sound packs stay local on your device (localStorage / IndexedDB), while optional catalog syncs, custom pack
+              imports, and audio proxying communicate over HTTPS with the 5 allowlisted public repository/CDN hosts. Stylesheets
+              load from Google Fonts, and no analytics SDK is bundled in app code (CSP permits optional host-level Cloudflare Web
+              Analytics only if enabled by the deployment host).
             </p>
             <p>
               All switch brand names, product names, and trademarks (including Cherry, Gateron, Kailh, ZealPC, NovelKeys, Gazzew,
               Akko, and others) belong to their respective trademark owners and are referenced strictly for identification and
-              descriptive comparison. Audio DSP mod effects and derived telemetry scores are deterministic physical approximations.
+              descriptive comparison. Audio DSP mod effects, dBA loudness, ratings, percentiles, cost tiers, and derived telemetry
+              scores are deterministic physical approximations — not lab recordings of modded hardware. Upstream scraped force CSVs,
+              scorecards, and sound packs reflect each contributor&apos;s single rig, microphone, desk, case, and tested unit rather
+              than a controlled laboratory standard across manufacturing batches.
             </p>
             <p>
               Upstream datasets and audio packs remain the property of their respective authors and licenses. Maintainers or rights

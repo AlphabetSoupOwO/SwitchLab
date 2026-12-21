@@ -9,6 +9,7 @@ import { AcousticPhaseRibbon } from '../AcousticPhaseRibbon';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
 import { GlideSheet } from '../GlideSheet';
 import { ModulatorRack } from '../ModulatorRack';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 import { SwitchStemVisualizer } from '../SwitchStemVisualizer';
 
@@ -109,6 +110,16 @@ export function CompareSlotModEditor({
             </span>
             <span className="text-muted">· {sw.brand}</span>
             <span className="font-mono text-amber-accent">· {modSummary}</span>
+            <ProvenanceBadge
+              kind="modeled"
+              label={activeSlotMods.bypassed ? 'Stock · Ref / DSP' : 'Simulated · RBJ DSP'}
+              title={
+                activeSlotMods.bypassed
+                  ? 'Mods are bypassed. Playback uses the selected recording rig when available, or SwitchLab Physical DSP.'
+                  : 'All lube, foam, tape, plate, mount, film, and spring-swap settings are simulated via real-time RBJ biquad DSP — not lab recordings.'
+              }
+              showIcon={false}
+            />
           </div>
           <h2 className="text-base sm:text-lg font-bold text-ink leading-snug mt-0.5 break-words">{sw.name}</h2>
         </div>

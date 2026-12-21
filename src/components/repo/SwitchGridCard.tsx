@@ -2,10 +2,12 @@ import { memo } from 'react';
 import { AudioLines, GitCompare, Layers, Play, Star, Trophy } from 'lucide-react';
 import type { SwitchProfile } from '../../types/switch';
 import { estimateSwitchCostTier } from '../../utils/costPredictor';
+import { classifySwitchProvenance } from '../../utils/provenance';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
 import { CostTierBadge } from '../CostTierBadge';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 import { TierGradeBadge } from './TierGradeBadge';
 
@@ -45,6 +47,7 @@ export const SwitchGridCard = memo(function SwitchGridCard({
   const summary = getSwitchQuickSummary(sw);
   const intel = deriveSwitchIntelligence(sw);
   const bestScraper = scoreSwitchCandidate(sw);
+  const prov = classifySwitchProvenance(sw);
   const costTier = showCostPredictor ? estimateSwitchCostTier(sw) : null;
   const tierGrade = summary.ratings.tierGrade ?? 'A';
 
@@ -109,20 +112,26 @@ export const SwitchGridCard = memo(function SwitchGridCard({
           <p className="text-xs text-muted leading-snug line-clamp-2">{summary.shortDesc}</p>
           <div className="pt-1.5 sm:pt-2 border-t border-line-soft flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums text-muted leading-snug">
             <span className="whitespace-nowrap">{sw.actuationForce}g / {sw.bottomOutForce}g · {sw.preTravel.toFixed(1)}–{sw.totalTravel.toFixed(1)}mm</span>
-            <span className="font-sans text-ink-3 truncate max-w-full">{sw.factoryLubed ? 'Lubed' : 'Dry'} · {bestScraper.label}</span>
+            <span className="inline-flex items-center gap-1.5 font-sans text-ink-3 min-w-0 max-w-full">
+              <span className="whitespace-nowrap">{sw.factoryLubed ? 'Lubed' : 'Dry'}</span>
+              <ProvenanceBadge kind={prov.kind} label={bestScraper.label} title={prov.detail} showIcon={false} className="truncate max-w-[132px]" />
+            </span>
           </div>
         </button>
       </div>
 
       <div className="pt-2 border-t border-line-soft flex items-center justify-between gap-1 text-xs shrink-0 min-w-0">
-        <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] font-mono tabular-nums text-subtle leading-snug min-w-0">
+        <div
+          className="flex items-center gap-1 sm:gap-1.5 text-[11px] font-mono tabular-nums text-subtle leading-snug min-w-0"
+          title="Modeled SwitchLab rating & acoustic loudness estimate (not a lab measurement)."
+        >
           <span className="inline-flex items-center gap-1 shrink-0">
             <span className="hidden sm:inline">Tier</span>
             <TierGradeBadge grade={tierGrade} />
             <span className="text-ink-2 font-medium">({summary.ratings.overall})</span>
           </span>
           <span aria-hidden="true" className="shrink-0">·</span>
-          <span className="whitespace-nowrap">~{intel.estDba}dBA</span>
+          <span className="whitespace-nowrap">~{intel.estDba}dBA<span className="hidden sm:inline text-subtle/85"> est.</span></span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {culledDupCount > 0 && onInspectDuplicates && (

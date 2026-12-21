@@ -68,7 +68,7 @@ export function SwitchStemVisualizer({ sw, phase: propPhase, compact = false, on
           {sw.actuationForce}gf act
         </span>
 
-        <div className={compact ? 'w-[192px] h-[156px]' : 'w-full max-w-[296px] h-[222px] sm:h-[234px] px-2 pt-3'}>
+        <div className={compact ? 'w-[192px] h-[156px]' : 'w-full max-w-[304px] h-[222px] sm:h-[234px] px-3 pt-4 pb-1'}>
           <SwitchCrossSectionSvg
             sw={sw}
             stemOffsetPx={m.stemOffsetPx}
@@ -83,7 +83,7 @@ export function SwitchStemVisualizer({ sw, phase: propPhase, compact = false, on
         </div>
       </div>
 
-      <div className="w-full flex items-center justify-between gap-2 pt-2 border-t border-line text-[11px]">
+      <div className="w-full flex items-center justify-between gap-3 pt-2.5 mt-0.5 border-t border-line text-[11px]">
         <span className="text-muted leading-snug truncate">{m.phaseLabel}</span>
         <span className={`font-mono font-semibold shrink-0 tabular-nums ${m.isBottoming ? 'text-amber-accent' : m.isTactileBump || m.isClickSnap || m.isTopping ? 'text-amber-tint' : 'text-subtle'}`}>
           {phase === 'idle' ? 'IDLE' : phase.toUpperCase()}

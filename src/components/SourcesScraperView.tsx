@@ -47,9 +47,9 @@ export function SourcesScraperView({
           <div className="flex items-center gap-3">
             <Database className="w-5 h-5 text-amber-accent shrink-0" />
             <div>
-              <h2 className="text-base font-bold text-ink">Default Verified Scrapers</h2>
+              <h2 className="text-base font-bold text-ink">Default Community Scrapers</h2>
               <p className="text-xs text-muted">
-                Pre-built static snapshot served instantaneously via jsDelivr CDN and cached locally in IndexedDB.
+                Pre-built static snapshot served via jsDelivr CDN and cached locally in IndexedDB.
               </p>
               {formattedBuiltAt && (
                 <p className="text-[11px] font-mono text-subtle mt-0.5" title={snapshotBuiltAt || undefined}>
@@ -75,6 +75,10 @@ export function SourcesScraperView({
           </div>
         </div>
 
+        <p className="text-[11px] text-subtle leading-relaxed px-3 py-2 rounded-lg bg-canvas border border-line-soft">
+          <strong className="text-ink-2 font-medium">Rig, Lab &amp; DSP Fallback Caveat:</strong> Scraped force CSVs, review scorecards, and audio packs reflect each contributor&apos;s single rig, microphone, desk, case, and tested switch unit — not a controlled laboratory standard across batches. Entries without analyzed WAV audio fall back to deterministic SwitchLab Physical DSP synthesis.
+        </p>
+
         <div className="grid grid-cols-1 @xl/workspace:grid-cols-2 gap-4">
           {defaultSources.map((src) => (
             <SourceCard
@@ -93,7 +97,7 @@ export function SourcesScraperView({
           <div>
             <h2 className="text-base font-bold text-ink">Extended Community Scrapers</h2>
             <p className="text-xs text-muted">
-              Optional secondary archives adding 2,000+ empirical force curves (BluePylons, HaaTa) and filtered WAV/OGG sound packs.
+              Optional secondary archives adding 2,000+ community force curves (BluePylons, HaaTa) and filtered WAV/OGG sound packs. Cross-rig variance applies.
             </p>
           </div>
 
@@ -133,7 +137,7 @@ export function SourcesScraperView({
 
       {onOpenCredits && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-surface border border-line text-xs text-muted studio-card">
-          <span>All datasets &amp; sound packs are attributed to their open-source authors and licenses.</span>
+          <span>Non-commercial educational tool · All datasets &amp; sound packs remain attributed to their open-source authors and licenses.</span>
           <button type="button" onClick={onOpenCredits} className="text-amber-accent hover:underline font-medium whitespace-nowrap">
             View Credits &amp; Licenses
           </button>

@@ -3,6 +3,8 @@ import { useIsDarkTheme } from '../hooks/useThemeMode';
 import type { SwitchProfile } from '../types/switch';
 import { getReadableSlotColor } from '../utils/compareSlots';
 import { CHART_PAD, MAX_MM, createCurveScales, findNearestForcePoint, getSpringAdjustedCurve } from '../utils/forceCurveGeometry';
+import { classifyForceCurveProvenance } from '../utils/provenance';
+import { ProvenanceBadge } from './ProvenanceBadge';
 
 export interface ForceCurveOverlay {
   sw: SwitchProfile;
@@ -109,6 +111,49 @@ export function ForceCurveChart({ primary, secondary, springSwapWeight = null, o
           </div>
         </div>
       )}
+
+      {(() => {
+        const primaryItem = overlays && overlays.length > 0 ? overlays[0] : null;
+        const primaryProv = classifyForceCurveProvenance(
+          primaryItem?.sw ?? primary,
+          primaryItem ? (primaryItem.springSwapWeight ?? null) : springSwapWeight
+        );
+        const multiProvs = overlays && overlays.length > 1
+          ? overlays.map((o) => classifyForceCurveProvenance(o.sw, o.springSwapWeight ?? null))
+          : null;
+        const allMeasured = multiProvs ? multiProvs.every((p) => p.kind === 'measured') : false;
+        const someMeasured = multiProvs ? multiProvs.some((p) => p.kind === 'measured') : false;
+        const badgeKind = multiProvs
+          ? allMeasured
+            ? 'measured'
+            : someMeasured
+              ? 'mixed'
+              : 'modeled'
+          : primaryProv.kind;
+        const badgeLabel = multiProvs
+          ? allMeasured
+            ? 'Measured CSVs'
+            : someMeasured
+              ? 'Mixed CSV / Modeled'
+              : 'Modeled Curves'
+          : primaryProv.label;
+        const badgeTitle = multiProvs
+          ? allMeasured
+            ? 'All overlaid curves come from scraped single-rig load-cell CSVs (non-lab; unit variance applies).'
+            : someMeasured
+              ? 'Mix of scraped single-rig load-cell CSVs and modeled or spring-swapped curves (not per-unit lab recordings).'
+              : 'All overlaid curves are parametric estimates or spring-swap simulations — not lab CSVs.'
+          : primaryProv.detail;
+
+        return (
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[10px] text-subtle">
+            <ProvenanceBadge kind={badgeKind} label={badgeLabel} title={badgeTitle} />
+            <span className="font-mono">
+              {!overlays && springSwapWeight ? 'Dashed = stock · Hover to inspect' : 'Hover to inspect gf / mm'}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   );
 }
