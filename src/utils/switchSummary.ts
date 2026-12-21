@@ -20,6 +20,13 @@ export function estimateSwitchLoudness(sw: SwitchProfile): number {
 
 const LEGACY_SCRAPE_DESC = /^(Scraped |Community specification|Scored review|Measured switch|Real sound-pack|Imported public)/i;
 
+function sanitizeLegacyDescription(desc: string): string {
+  return desc
+    .replace(/\bBenchmark index\s+(\d+\/100)\./gi, 'Raw community score $1 (uncalibrated).')
+    .replace(/\bBenchmark (deep, dense studio linear)\b/gi, 'Reference $1')
+    .replace(/\bMeasured\s+(\d+ms)\s+decay from live audio\./gi, 'Analyzed $1 decay from single-rig audio.');
+}
+
 const SUMMARY_CACHE = new WeakMap<SwitchProfile, SwitchQuickSummary>();
 
 export function getSwitchQuickSummary(sw: SwitchProfile): SwitchQuickSummary {
@@ -65,7 +72,7 @@ export function getSwitchQuickSummary(sw: SwitchProfile): SwitchQuickSummary {
     ? sw.ratings
     : computeDerivedRatings(sw, sw.ratings?.source, sw.ratings?.basisNote);
   const hasRichDesc = sw.description && sw.description.trim().length > 18 && !LEGACY_SCRAPE_DESC.test(sw.description.trim());
-  const shortDesc = hasRichDesc ? sw.description : buildAutonomousDescription(sw);
+  const shortDesc = hasRichDesc ? sanitizeLegacyDescription(sw.description) : buildAutonomousDescription(sw);
 
   const summary = { feelBadge, soundCue, loudnessScore, loudnessLabel, effortAnalogy, shortDesc, bestFor, ratings };
   SUMMARY_CACHE.set(sw, summary);

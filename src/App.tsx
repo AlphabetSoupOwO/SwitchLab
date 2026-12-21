@@ -144,6 +144,7 @@ export default function App() {
         {s.activeTab === 'home' && (
           <HomeOverview
             switches={switches}
+            rawCount={dedupe.rawCount}
             baselineId={s.baselineId}
             onOpenPreferences={() => s.setPreferencesOpen(true)}
             onAudition={(sw) => audio.handleAudition(sw)}
@@ -297,6 +298,8 @@ export default function App() {
                 <SourcesScraperView
                   sources={sources}
                   switches={switches}
+                  rawCount={dedupe.rawCount}
+                  culledCount={dedupe.culledCount}
                   snapshotBuiltAt={snapshotBuiltAt}
                   syncNotice={syncNotice}
                   onScrapeSource={handleScrapeSource}

@@ -54,7 +54,7 @@ export function CompareControlBar({
           )}
           <RandomMixControl onRandomize={onRandomMix} label="Random Mix" />
           <button
-            type="button" onClick={onToggleLockSameProvider}
+            type="button" aria-pressed={lockSameProvider} onClick={onToggleLockSameProvider}
             className={`flex-1 min-[520px]:flex-none px-2.5 sm:px-3 py-1.5 sm:py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-lg border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               lockSameProvider ? 'border-amber-accent/60 bg-surface-active text-ink font-semibold' : 'border-line bg-canvas text-muted hover:text-ink'
             }`}
@@ -63,7 +63,7 @@ export function CompareControlBar({
             <span>{lockSameProvider ? 'Same Source' : 'Any Source'}</span>
           </button>
           <button
-            type="button" onClick={onToggleBlindMode}
+            type="button" aria-pressed={blindMode} onClick={onToggleBlindMode}
             className={`flex-1 min-[520px]:flex-none px-2.5 sm:px-3 py-1.5 sm:py-2 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-lg border flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
               blindMode ? 'border-amber-accent/60 bg-surface-active text-ink font-semibold' : 'border-line bg-canvas text-muted hover:text-ink'
             }`}

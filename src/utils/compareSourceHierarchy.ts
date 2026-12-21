@@ -15,13 +15,25 @@ export function resolveSameSourceHierarchy(
   }
 
   const firstProviders = slotSwitches[0].providers || [];
-  const commonScrapedIds = Array.from(
+  const candidates = Array.from(
     new Set(
       firstProviders
         .map((p) => p.providerId)
-        .filter((pid) => pid && pid !== 'switchlab-dsp' && slotSwitches.every((sw) => sw.providers.some((p) => p.providerId === pid)))
+        .filter((pid) => {
+          if (!pid || pid === 'switchlab-dsp') return false;
+          const entries = slotSwitches.map((sw) => sw.providers.find((p) => p.providerId === pid));
+          if (entries.some((e) => !e)) return false;
+          const audioFlags = entries.map((e) => Boolean(e!.audioUrl));
+          // Prevent matching a real recorded WAV against a spec-only entry that falls back to DSP.
+          return audioFlags.every(Boolean) || audioFlags.every((hasAudio) => !hasAudio);
+        })
     )
   );
+  const audioMatchedIds = candidates.filter((pid) =>
+    pid !== 'keybumps-studio' &&
+    slotSwitches.every((sw) => Boolean(sw.providers.find((p) => p.providerId === pid)?.audioUrl))
+  );
+  const commonScrapedIds = audioMatchedIds.length > 0 ? audioMatchedIds : candidates;
 
   if (commonScrapedIds.length > 0) {
     commonScrapedIds.sort((a, b) => rankCommonScrapedProvider(b, slotSwitches) - rankCommonScrapedProvider(a, slotSwitches));

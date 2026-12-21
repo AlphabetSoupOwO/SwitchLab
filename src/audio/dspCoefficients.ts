@@ -54,10 +54,11 @@ export function computeDspFilterTargets(mods: ModRackState) {
 
   const hollow = 1 - mods.caseFoam / 100;
   const forceBreakMult = mods.forceBreakMod ? 0.62 : 1.0;
-  const dryGain = mods.bypassed ? 1.0 : 0.88 + (mods.caseFoam / 100) * 0.14;
-  const wetGain = mods.bypassed
-    ? 0.015
+  const rawWet = mods.bypassed
+    ? 0
     : Math.max(0.015, (0.04 + hollow * 0.34 + wetBias) * ov.dampener.wetMult * forceBreakMult);
+  const wetGain = mods.bypassed ? 0 : Number(Math.min(0.45, rawWet).toFixed(3));
+  const dryGain = mods.bypassed ? 1.0 : Number(Math.max(0.55, 1 - wetGain).toFixed(3));
 
   return {
     ov,

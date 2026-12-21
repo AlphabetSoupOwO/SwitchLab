@@ -146,7 +146,3 @@ export function parseForceCsvWithMeta(csvText: string): ParsedCurveResult {
     hysteresisGf,
   };
 }
-
-export function parseForceCsv(csvText: string): ForceCurvePoint[] {
-  return parseForceCsvWithMeta(csvText).points;
-}

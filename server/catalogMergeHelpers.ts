@@ -55,11 +55,18 @@ export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: Sw
   const scrapedMetadata = mergeScrapedMetadata(existing.scrapedMetadata, incoming.scrapedMetadata);
 
   if (existingIsCurated) {
+    const curatedMeta = scrapedMetadata
+      ? {
+          ...scrapedMetadata,
+          csvSourceFormat: existing.scrapedMetadata?.csvSourceFormat,
+          csvPointCount: existing.scrapedMetadata?.csvPointCount,
+        }
+      : undefined;
     return {
       ...existing,
       providers,
       communityScore: existing.communityScore,
-      scrapedMetadata,
+      scrapedMetadata: curatedMeta,
     };
   }
 

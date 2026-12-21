@@ -1,12 +1,12 @@
 import type { SwitchProfile } from '../types/switch';
-import { SWITCHES_LINEAR_CLASSIC } from './switchesLinearClassic';
-import { SWITCHES_LINEAR_POPPY } from './switchesLinearPoppy';
-import { SWITCHES_LINEAR_BOUTIQUE } from './switchesLinearBoutique';
-import { SWITCHES_TACTILE } from './switchesTactile';
-import { SWITCHES_CLICKY_SILENT } from './switchesClickySilent';
+import { SWITCHES_LINEAR_CLASSIC } from './switchesLinearClassic.ts';
+import { SWITCHES_LINEAR_POPPY } from './switchesLinearPoppy.ts';
+import { SWITCHES_LINEAR_BOUTIQUE } from './switchesLinearBoutique.ts';
+import { SWITCHES_TACTILE } from './switchesTactile.ts';
+import { SWITCHES_CLICKY_SILENT } from './switchesClickySilent.ts';
 
-export { DEFAULT_MOD_RACK, BUILT_IN_MOD_PRESETS } from './modPresets';
-export { generateForceCurve } from './switchHelpers';
+export { DEFAULT_MOD_RACK, BUILT_IN_MOD_PRESETS } from './modPresets.ts';
+export { generateForceCurve } from './switchHelpers.ts';
 
 export const INITIAL_SWITCHES: SwitchProfile[] = [
   SWITCHES_LINEAR_CLASSIC[0],

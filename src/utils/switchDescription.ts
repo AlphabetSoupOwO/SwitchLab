@@ -1,5 +1,5 @@
 import type { AcousticSignature, ForceCurvePoint, SoundProfile, SwitchProfile, SwitchType } from '../types/switch';
-import { findTactileBumpMetrics } from './curveSanitizer';
+import { findTactileBumpMetrics } from './curveSanitizer.ts';
 
 export function estimateSwitchDba(
   sw: Pick<SwitchProfile, 'type' | 'acousticSignature' | 'totalTravel'>

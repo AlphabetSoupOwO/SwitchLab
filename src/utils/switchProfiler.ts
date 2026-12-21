@@ -1,5 +1,5 @@
 import type { SwitchDerivedRatings, SwitchProfile } from '../types/switch';
-export { buildAutonomousDescription, estimateSwitchDba, inferSoundFromMetrics } from './switchDescription';
+export { buildAutonomousDescription, estimateSwitchDba, inferSoundFromMetrics } from './switchDescription.ts';
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(n)));
 

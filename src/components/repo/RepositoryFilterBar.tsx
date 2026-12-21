@@ -93,6 +93,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
               <button
                 key={t.id}
                 type="button"
+                aria-pressed={props.typeFilter === t.id}
                 onClick={() => props.onTypeChange(t.id)}
                 className={`px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   props.typeFilter === t.id ? 'bg-surface-active text-ink font-semibold' : 'text-muted hover:text-ink'
@@ -143,6 +144,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
                 <button
                   key={s.id}
                   type="button"
+                  aria-pressed={props.soundFilter === s.id}
                   onClick={() => props.onSoundChange(s.id)}
                   className={`px-2.5 py-1.5 sm:py-1 text-xs rounded-md transition-colors whitespace-nowrap ${
                     props.soundFilter === s.id ? 'bg-surface-active text-ink font-semibold' : 'text-muted hover:text-ink'
@@ -168,7 +170,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
                 <option value="smoothness">Smoothest</option>
                 <option value="quietness">Quietest (Office)</option>
                 <option value="speed">Fastest (Gaming)</option>
-                <option value="score">Benchmark Score</option>
+                <option value="score">Community Score (Raw)</option>
                 <option value="pitch-low">Deepest Pitch</option>
                 <option value="weight-light">Lightest Weight</option>
                 <option value="weight-heavy">Heaviest Weight</option>
@@ -180,6 +182,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
               <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-canvas border border-line">
                 <button
                   type="button"
+                  aria-pressed={props.viewMode === 'grid'}
                   onClick={() => props.onViewModeChange('grid')}
                   className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md flex items-center justify-center gap-1 whitespace-nowrap ${
                     props.viewMode === 'grid' ? 'bg-surface-active text-ink font-semibold' : 'text-muted hover:text-ink'
@@ -189,6 +192,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={props.viewMode === 'map'}
                   onClick={() => props.onViewModeChange('map')}
                   className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md flex items-center justify-center gap-1 whitespace-nowrap ${
                     props.viewMode === 'map' ? 'bg-surface-active text-ink font-semibold' : 'text-muted hover:text-ink'
@@ -204,6 +208,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
+                  aria-pressed={props.favoritesOnly}
                   onClick={props.onToggleFavoritesOnly}
                   className={`px-2 py-2 sm:py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${
                     props.favoritesOnly
@@ -216,6 +221,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={props.winnersOnly}
                   onClick={props.onToggleWinnersOnly}
                   className={`px-2 py-2 sm:py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${
                     props.winnersOnly
@@ -234,6 +240,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  aria-pressed={props.culledOnly}
                   onClick={props.onToggleCulledOnly}
                   className={`flex-1 px-2.5 py-2 sm:py-1.5 text-xs rounded-lg border whitespace-nowrap ${
                     props.culledOnly ? 'border-amber-accent bg-surface-active text-ink font-semibold' : 'border-line bg-canvas text-muted hover:text-ink'
@@ -243,6 +250,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={props.showRawUnculled}
                   onClick={props.onToggleShowRaw}
                   className={`flex-1 px-2.5 py-2 sm:py-1.5 text-xs rounded-lg border whitespace-nowrap ${
                     props.showRawUnculled ? 'border-amber-accent bg-surface-active text-ink font-semibold' : 'border-line bg-canvas text-muted hover:text-ink'

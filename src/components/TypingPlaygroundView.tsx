@@ -53,8 +53,12 @@ export function TypingPlaygroundView({
   useEffect(() => () => ambientEngine.stop(), []);
 
   useEffect(() => {
-    if (mode === 'switchle' || ambientTheme === 'off') ambientEngine.stop();
-    else ambientEngine.start(acousticEngine.getAudioContext(), ambientTheme, ambientVolume);
+    if (mode === 'switchle' || ambientTheme === 'off') {
+      ambientEngine.stop();
+      return;
+    }
+    const ctx = acousticEngine.getAudioContext();
+    if (ctx) ambientEngine.start(ctx, ambientTheme, ambientVolume);
   }, [mode, ambientTheme, ambientVolume]);
 
   useEffect(() => {
@@ -124,8 +128,12 @@ export function TypingPlaygroundView({
             theme={ambientTheme} volume={ambientVolume} activeSwitch={activeSwitch} mods={effectiveActiveMods}
             onSelectTheme={(id) => {
               setAmbientTheme(id);
-              if (id === 'off') ambientEngine.stop();
-              else ambientEngine.start(acousticEngine.getAudioContext(), id, ambientVolume);
+              if (id === 'off') {
+                ambientEngine.stop();
+                return;
+              }
+              const ctx = acousticEngine.getAudioContext();
+              if (ctx) ambientEngine.start(ctx, id, ambientVolume);
             }}
             onChangeVolume={(v) => { setAmbientVolume(v); ambientEngine.setVolume(v); }}
             onTestStudioWhisper={onChangeMods ? handleLoadStudioWhisper : undefined}

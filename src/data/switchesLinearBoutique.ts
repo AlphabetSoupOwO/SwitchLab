@@ -1,5 +1,5 @@
 import type { SwitchProfile } from '../types/switch';
-import { buildStandardProviders, generateForceCurve } from './switchHelpers';
+import { buildStandardProviders, generateForceCurve } from './switchHelpers.ts';
 
 export const SWITCHES_LINEAR_BOUTIQUE: SwitchProfile[] = [
   {
@@ -76,7 +76,7 @@ export const SWITCHES_LINEAR_BOUTIQUE: SwitchProfile[] = [
     factoryLubed: false,
     mountPins: '5-pin',
     soundProfile: 'thock',
-    description: 'Benchmark deep, dense studio linear when lubed with Krytox 205g0 and Deskeys films.',
+    description: 'Reference deep, dense studio linear when lubed with Krytox 205g0 and Deskeys films.',
     colors: { stem: '#18181B', topHousing: '#27272A', bottomHousing: '#18181B', housingOpacity: 0.58 },
     forceCurve: generateForceCurve('linear', 60, 70, 2.0, 4.0),
     acousticSignature: {
@@ -84,7 +84,7 @@ export const SWITCHES_LINEAR_BOUTIQUE: SwitchProfile[] = [
       decayMs: 45, scratchFactor: 0.18, pingFactor: 0.2, clickPresence: 0.16, thockBias: 0.89,
     },
     providers: buildStandardProviders('gateron-ink-black-v2', {
-      keybumps: 'Benchmark Ink Thock', mechvibes: 'Heavy Studio Linear', theremin: 'Ink V2 Mold',
+      keybumps: 'Reference Ink Thock', mechvibes: 'Heavy Studio Linear', theremin: 'Ink V2 Mold',
     }),
     sourceOrigin: 'curated',
     pricePerSwitchUsd: 0.75,

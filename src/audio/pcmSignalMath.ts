@@ -1,5 +1,5 @@
 import type { AcousticSignature, AcousticTelemetry, SwitchType } from '../types/switch';
-import { buildAcousticTelemetryFromPcm } from './telemetryMath';
+import { buildAcousticTelemetryFromPcm } from './telemetryMath.ts';
 
 function fftMagnitudes(frame: Float32Array): Float32Array {
   const n = frame.length;
@@ -153,12 +153,4 @@ export function analyzePcmDetailed(
 
   const telemetry = buildAcousticTelemetryFromPcm(samples, sampleRate, mags, peakIdx, peakAmp, decayMs, sourceKind);
   return { signature, telemetry };
-}
-
-export function analyzePcmSignal(
-  samples: Float32Array,
-  sampleRate: number,
-  type: SwitchType
-): AcousticSignature | null {
-  return analyzePcmDetailed(samples, sampleRate, type)?.signature ?? null;
 }

@@ -26,11 +26,11 @@ export interface QuizLogicRow {
 export const WIKI_RATING_AXES: RatingAxisRow[] = [
   { axis: 'Smoothness', clamp: '38–98', formulaSummary: '85 - 52*scratch - 30*ping + lube(+7) + stem/bot polymer bonus(+2..7) + hyst(+/-3) + HE(+4). Blended 55/45 with Push Feel scorecard when present.', compositeWeight: '30% (32% silent, 22% clicky)' },
   { axis: 'Warmth', clamp: '20–98', formulaSummary: '64*thockBias + 22*(low f0 factor) + 10*(sub-bass+body ratio) + nylon/ink/boba bottom bonus(+7).', compositeWeight: 'max(W, C) = 24% std' },
-  { axis: 'Crispness', clamp: '18–98', formulaSummary: '52*clickPresence + 24*(topOutHz/2600) + type/long-pole bonus(+7..14) + Sound scorecard bonus.', compositeWeight: '34% clicky · max(W, C) std' },
+  { axis: 'Crispness', clamp: '18–98', formulaSummary: '52*clickPresence + 24*(topOutHz/2600) + type/long-pole bonus(+7..14) + Sound scorecard (0–8; +4 default).', compositeWeight: '34% clicky · max(W, C) std' },
   { axis: 'Control', clamp: '40–97', formulaSummary: '62 + 24*(closeness to 60g) + travel window(+11 for 3.2–4.1 mm) - 16*ping. Blended 50/50 with Wobble scorecard when present.', compositeWeight: '24% (20% silent, 26% clicky)' },
   { axis: 'Quietness', clamp: '16–98', formulaSummary: 'Base 94 silent / 66 std / 28 clicky - 26*clickPresence - 0.45*(decayMs-34) + 14*thockBias (non-clicky).', compositeWeight: '34% silent only' },
   { axis: 'Speed', clamp: '35–98', formulaSummary: '92 - 16*(preTravel-1.1) - 11*(totalTravel-3.3) - 0.65*(actForce-38) + linear(+6) + HE(+5).', compositeWeight: 'Used in Gaming & Percentiles' },
-  { axis: 'Comfort', clamp: '40–97', formulaSummary: '54 + 26*(closeness to 57g) + full travel(+9) + factory lube(+6) - clicky(-4).', compositeWeight: '14% silent · All-Day Typing' },
+  { axis: 'Comfort', clamp: '40–97', formulaSummary: '54 + 26*(closeness to 57g) + travel(>=3.5 mm: +9; else +4) + factory lube(+6) - clicky(-4).', compositeWeight: '14% silent · All-Day Typing' },
   { axis: 'Stock Readiness', clamp: '34–98', formulaSummary: 'Base 84 lubed / 62 dry - 42*scratch - 36*ping + wobble scorecard bonus (up to +14).', compositeWeight: '22% std · 18% clicky' },
 ];
 
@@ -45,8 +45,8 @@ export const WIKI_MODDED_DELTAS: ModdedDeltaRow[] = [
   { modFactor: 'Plate Material', effect: 'Shifts from PP (+8 Warmth, -6 Crisp, +4 Quiet) to Brass (-6 Warmth, +8 Crisp, +4 Control, -5 Quiet). Output clamped 10–100 (Speed 15–100).' },
   { modFactor: 'Keycap Profile', effect: 'Tall thick caps (PBT MT3: +6 Warmth, -3 Crisp; ABS SA: +5 Warmth, -2 Crisp) vs. snappy thinner caps (ABS Cherry: -3 Warmth, +5 Crisp).' },
   { modFactor: 'Mount Style', effect: 'Gasket (+4 Warmth, +4 Quiet, -1 Speed) & O-ring vs. Top (+3 Crisp, +3 Control, +2 Speed) & Tray (+4 Crisp, -4 Quiet).' },
-  { modFactor: 'Lube, PE Foam & Tape', effect: 'Lube: +12× Smooth, +2.5 Warm, +4 Quiet, -5.5× Crisp. PE Foam: +4× Warm, +3.5× Crisp, -5 Quiet. Tape: +2.2×/layer Warm, -2/layer Crisp, -1.5/layer Quiet.' },
-  { modFactor: 'Springs, Films & Case', effect: 'Spring weight shifts Control/Speed; dual/triple-stage adds +3/+5 Speed; Film (+4 Control, +3 Smooth, +1.5 Crisp, +2 Quiet, +1 Speed); Case foam, dampener & oil (+3 Smooth); Force-break (+3 Quiet); Stab rattle/tuned (-4 Smooth / +2 Control).' },
+  { modFactor: 'Lube, PE Foam & Tape', effect: 'Lube: +12×scratchMult Smooth, +2.5 Warm, +4 Quiet, -5.5×lpfMult Crisp. PE Foam: +4×gainMult Warm, +3.5×gainMult Crisp, -5 Quiet. Tape: +2.2×gainMult/layer Warm, -2/layer Crisp, -1.5/layer Quiet.' },
+  { modFactor: 'Springs, Films & Case', effect: 'Spring weight shifts Control/Speed; dual/triple-stage adds +3/+5 Speed (+3 Control); Film (+4 Control, +3 Smooth, +1.5 Crisp, +2 Quiet, +1 Speed); Spring Oil (+3×pingDamp Smooth); Case Foam ((f-0.35)×8 Quiet) & Dampener (+6×(1-wetMult) Quiet, +0.65×subBias Warm); Force-break (+3 Quiet); Stab rattle/tuned (-4 Smooth / +2 Control).' },
 ];
 
 export const WIKI_PREDICTIONS_LIST: PredictionCardItem[] = [

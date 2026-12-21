@@ -156,7 +156,11 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
       </div>
 
       <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-        <div className="flex sm:grid sm:grid-cols-3 p-0.5 sm:p-1 rounded-lg bg-canvas border border-line flex-1 min-w-0 gap-0.5">
+        <div
+          role="tablist"
+          aria-label="Switch details tabs"
+          className="flex sm:grid sm:grid-cols-3 p-0.5 sm:p-1 rounded-lg bg-canvas border border-line flex-1 min-w-0 gap-0.5"
+        >
           {([
             { id: 'overview', short: 'Overview', full: 'Overview', mobileFlex: 'flex-[1.05]' },
             { id: 'modulator', short: 'Modulator', full: 'Sound Modulator', mobileFlex: 'flex-[1.2]' },
@@ -165,6 +169,8 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
             <button
               key={item.id}
               type="button"
+              role="tab"
+              aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
               className={`${item.mobileFlex} sm:flex-none min-w-0 px-1.5 sm:px-2 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                 tab === item.id ? 'bg-amber-soft text-amber-tint font-semibold border border-amber-mid' : 'text-muted hover:text-ink border border-transparent'

@@ -92,18 +92,34 @@ export function AdvancedMechanicsTab({ sw, springSwapWeight }: AdvancedMechanics
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft text-ink-3">
-                {calc.slopeSeries.map((row) => (
-                  <tr key={row.mm}>
-                    <td className="py-1 px-2.5">{row.mm.toFixed(2)}</td>
-                    <td className="py-1 px-2.5 text-amber-accent">{row.gf}</td>
-                    <td className={`py-1 px-2.5 ${row.slopeGfMm < 0 ? 'text-amber-tint' : 'text-muted'}`}>
-                      {row.slopeGfMm > 0 ? `+${row.slopeGfMm}` : row.slopeGfMm} gf/mm
-                    </td>
-                  </tr>
-                ))}
+                {calc.slopeSeries.map((row, idx) => {
+                  const isTerminalStop =
+                    idx === calc.slopeSeries.length - 1 &&
+                    calc.slopeSeries.length >= 5 &&
+                    row.gf - calc.slopeSeries[idx - 1].gf >= 8 &&
+                    row.gf - calc.slopeSeries[idx - 1].gf >
+                      Math.max(6, (calc.slopeSeries[idx - 1].gf - calc.slopeSeries[idx - 2].gf) * 2.1);
+                  return (
+                    <tr key={row.mm} className={isTerminalStop ? 'bg-amber-soft/25' : undefined}>
+                      <td className="py-1 px-2.5">{row.mm.toFixed(2)}</td>
+                      <td className="py-1 px-2.5 text-amber-accent">{row.gf}</td>
+                      <td className={`py-1 px-2.5 ${row.slopeGfMm < 0 ? 'text-amber-tint' : 'text-muted'}`}>
+                        {row.slopeGfMm > 0 ? `+${row.slopeGfMm}` : row.slopeGfMm} gf/mm
+                        {isTerminalStop && (
+                          <span className="ml-1.5 font-sans text-[10px] text-amber-tint" title="Terminal housing-stop uptick — excluded from spring rate (k) and Linearity R²">
+                            (stop)
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
+          <p className="text-[10px] text-subtle leading-snug">
+            Steep final <span className="font-mono">dF/dx</span> steps (e.g. <span className="font-mono">3.75 → 4.00 mm</span>) reflect the bottom-out housing stop — excluded from <span className="font-mono">k</span> and Linearity <span className="font-mono">R²</span>.
+          </p>
         </div>
       </div>
     </div>

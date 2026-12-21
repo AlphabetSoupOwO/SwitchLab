@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BookOpen, Check, Compass, SlidersHorizontal, Tag, X } from 'lucide-react';
 import { FAMILIAR_BASELINES } from '../data/baselineProfiles';
+import { useModalA11y } from '../hooks/useModalA11y';
 import { THEME_OPTIONS, type ThemeMode } from '../hooks/useThemeMode';
 import type { BaselineId } from '../types/switch';
 import type { ActiveTab } from './AppHeader';
@@ -31,20 +32,9 @@ export function PreferencesModal({
   onClose,
 }: PreferencesModalProps) {
   const [goalPath, setGoalPath] = useState<'stay' | 'quiz' | 'repository' | 'wiki'>('stay');
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, onClose]);
+  useModalA11y(open, onClose, dialogRef);
 
   if (!open) return null;
 
@@ -58,7 +48,11 @@ export function PreferencesModal({
       aria-modal="true"
       aria-label="Studio Preferences"
     >
-      <div className="relative w-full max-w-2xl max-h-[95dvh] sm:max-h-[90dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow glow-border-focal">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-2xl max-h-[95dvh] sm:max-h-[90dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow glow-border-focal focus:outline-none"
+      >
         <div className="sm:hidden w-9 h-1 rounded-full bg-subtle/40 mx-auto mt-1.5 shrink-0" aria-hidden="true" />
 
         <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-line flex items-start justify-between gap-3 shrink-0">
@@ -134,6 +128,7 @@ export function PreferencesModal({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => onSelectTheme(opt.id)}
                     className={`p-3 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 min-h-[54px] ${
                       active
@@ -198,6 +193,7 @@ export function PreferencesModal({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={goalPath === opt.id}
                     onClick={() => setGoalPath(opt.id)}
                     className={`p-3 rounded-xl border text-left transition-colors ${
                       goalPath === opt.id

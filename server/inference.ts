@@ -8,7 +8,7 @@ export {
   inferSpringSpec,
   inferSwitchType,
 } from './inferenceSpecs.ts';
-export { extractCurveMetrics, parseForceCsv, parseForceCsvWithMeta } from './curveParser.ts';
+export { extractCurveMetrics, parseForceCsvWithMeta } from './curveParser.ts';
 
 export function inferAcousticSignature(
   type: SwitchType,

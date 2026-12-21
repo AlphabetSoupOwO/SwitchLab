@@ -40,8 +40,12 @@ function openCacheDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_AUDIO)) db.createObjectStore(STORE_AUDIO, { keyPath: 'url' });
       };
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
     } catch {
+      dbPromise = null;
       resolve(null);
     }
   });
@@ -86,10 +90,6 @@ export async function getCachedDefaultSnapshot(): Promise<CachedDefaultSnapshot 
 
 export async function putCachedDefaultSnapshot(snapshot: CachedDefaultSnapshot): Promise<void> {
   return idbPut(STORE_DATASETS, snapshot, 'default-snapshot');
-}
-
-export async function getCachedExtendedSource(sourceId: string): Promise<CachedExtendedSource | null> {
-  return idbGet<CachedExtendedSource>(STORE_DATASETS, `extended-source:${sourceId}`);
 }
 
 export async function putCachedExtendedSource(entry: CachedExtendedSource): Promise<void> {

@@ -246,7 +246,7 @@ export function CompareBracketView({
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
-            type="button" onClick={onToggleLockSameProvider}
+            type="button" aria-pressed={lockSameProvider} onClick={onToggleLockSameProvider}
             className="px-2.5 py-1 rounded-md border border-line bg-canvas text-ink-2 hover:border-amber-accent text-[11px] font-medium flex items-center gap-1 whitespace-nowrap"
           >
             {lockSameProvider ? <Link2 className="w-3 h-3" /> : <Link2Off className="w-3 h-3" />}

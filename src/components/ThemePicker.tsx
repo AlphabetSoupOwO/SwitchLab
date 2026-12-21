@@ -10,6 +10,7 @@ interface ThemePickerProps {
 export function ThemePicker({ theme, onSelectTheme }: ThemePickerProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const current = THEME_OPTIONS.find((t) => t.id === theme) || THEME_OPTIONS[0];
 
   useEffect(() => {
@@ -18,7 +19,11 @@ export function ThemePicker({ theme, onSelectTheme }: ThemePickerProps) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -31,6 +36,7 @@ export function ThemePicker({ theme, onSelectTheme }: ThemePickerProps) {
   return (
     <div ref={rootRef} className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
@@ -61,6 +67,7 @@ export function ThemePicker({ theme, onSelectTheme }: ThemePickerProps) {
                 onClick={() => {
                   onSelectTheme(opt.id);
                   setOpen(false);
+                  triggerRef.current?.focus();
                 }}
                 className={`w-full px-2.5 py-2 min-h-[42px] rounded-lg text-left flex items-center justify-between gap-2.5 transition-colors ${
                   active ? 'bg-surface-active text-ink font-semibold' : 'text-ink-2 hover:bg-canvas/70'

@@ -53,7 +53,14 @@ export function AdvancedSourceDossierTab({ sw, allSwitches = [], cluster, showCo
           {meta?.csvSourceFormat && (
             <>
               <span aria-hidden="true">·</span>
-              <span>Curve: <strong className="text-amber-accent">{meta.csvSourceFormat}{meta.csvPointCount ? ` (${meta.csvPointCount} pts)` : ''}</strong></span>
+              <span>
+                Curve:{' '}
+                <strong className="text-amber-accent">
+                  {sw.sourceOrigin === 'curated' && meta.csvSourceFormat === 'csv-measured'
+                    ? `parametric (${sw.forceCurve.length} pts; raw CSV ref ${meta.csvPointCount ?? '?'} pts)`
+                    : `${meta.csvSourceFormat}${meta.csvPointCount ? ` (${meta.csvPointCount} pts)` : ''}`}
+                </strong>
+              </span>
             </>
           )}
           {costTier && (
@@ -147,7 +154,9 @@ export function AdvancedSourceDossierTab({ sw, allSwitches = [], cluster, showCo
                 ]
             ).map(([k, v]) => (
               <div key={k} className="flex items-start justify-between gap-3 px-2.5 py-1.5">
-                <span className="text-muted shrink-0">{k}</span>
+                <span className="text-muted shrink-0">
+                  {k === 'curve.linearityR2' ? `${k} (raw snapshot)` : k}
+                </span>
                 <span className="text-ink text-right break-words max-w-[62%] line-clamp-2" title={String(v)}>{String(v)}</span>
               </div>
             ))}

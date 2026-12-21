@@ -64,7 +64,12 @@ export function ModulatorOverkillLab({ mods, defaultExpanded = false, onChange }
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="font-mono text-[10px] text-subtle">OVERKILL</span>
+          <span
+            className="font-mono text-[10px] text-subtle"
+            title="Playful enthusiast chemistry presets — deterministic DSP simulation, not lab-certified acoustic measurements."
+          >
+            DEEP SIM
+          </span>
           <ChevronDown className={`w-4 h-4 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
         </div>
       </button>

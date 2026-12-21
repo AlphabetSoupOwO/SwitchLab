@@ -64,7 +64,7 @@ export function RepositoryTechMatrix({
             )}
           </span>
           <span className="font-mono text-[11px] text-subtle">
-            {activeSwitch.scrapedMetadata?.csvSourceFormat === 'csv-measured' && (activeSwitch.scrapedMetadata?.csvPointCount || 0) >= 6
+            {activeSwitch.sourceOrigin !== 'curated' && activeSwitch.scrapedMetadata?.csvSourceFormat === 'csv-measured' && (activeSwitch.scrapedMetadata?.csvPointCount || 0) >= 6
               ? `${activeSwitch.scrapedMetadata.csvPointCount} pts · gf/mm`
               : 'gf vs mm'}
           </span>

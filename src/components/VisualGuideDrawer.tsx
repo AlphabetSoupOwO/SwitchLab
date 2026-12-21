@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useModalA11y } from '../hooks/useModalA11y';
 import { FeatureVisualDemo, type VisualDemoTopic } from './FeatureVisualDemos';
 
 interface VisualGuideDrawerProps {
@@ -30,6 +31,7 @@ export function VisualGuideDrawer({
   onClose,
 }: VisualGuideDrawerProps) {
   const [topic, setTopic] = useState<VisualDemoTopic>(() => normalizeTopic(initialTopic));
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) setTopic(normalizeTopic(initialTopic));
@@ -42,16 +44,10 @@ export function VisualGuideDrawer({
     setTopic(TOPICS[next].id);
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight') setTopic(TOPICS[(currentIdx + 1) % TOPICS.length].id);
-      else if (e.key === 'ArrowLeft') setTopic(TOPICS[(currentIdx - 1 + TOPICS.length) % TOPICS.length].id);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose, currentIdx]);
+  useModalA11y(open, onClose, dialogRef, (e) => {
+    if (e.key === 'ArrowRight') setTopic(TOPICS[(currentIdx + 1) % TOPICS.length].id);
+    else if (e.key === 'ArrowLeft') setTopic(TOPICS[(currentIdx - 1 + TOPICS.length) % TOPICS.length].id);
+  });
 
   if (!open) return null;
 
@@ -63,7 +59,11 @@ export function VisualGuideDrawer({
       aria-modal="true"
       aria-label="Interactive Acoustic Visual Guides"
     >
-      <div className="relative w-full max-w-[920px] max-h-[95dvh] sm:max-h-[90vh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow glow-border-focal min-w-0">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-[920px] max-h-[95dvh] sm:max-h-[90vh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow glow-border-focal min-w-0 focus:outline-none"
+      >
         <div className="sm:hidden w-9 h-1 rounded-full bg-subtle/40 mx-auto mt-1.5 shrink-0" aria-hidden="true" />
 
         <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-line flex items-center justify-between gap-3 shrink-0 min-w-0">

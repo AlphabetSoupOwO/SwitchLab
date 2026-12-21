@@ -1,30 +1,27 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { ExternalLink, Mail, Scale, Sparkles, X } from 'lucide-react';
 import { DATA_SOURCE_CREDITS, PROJECT_CREDITS, STACK_CREDITS } from '../data/creditsData';
+import { useModalA11y } from '../hooks/useModalA11y';
 import { safeExternalHttpUrl } from '../utils/cdnUrl';
 
 export function CreditsLegalModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalA11y(open, onClose, dialogRef);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/68 flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 isolate bg-black/68 flex items-center justify-center p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="credits-legal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[88dvh] bg-surface border border-line-strong rounded-2xl studio-float-shadow glow-border-focal flex flex-col overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-3xl max-h-[88dvh] bg-surface border border-line-strong rounded-2xl studio-float-shadow glow-border-focal flex flex-col overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-line flex items-center justify-between gap-3 bg-panel/60">

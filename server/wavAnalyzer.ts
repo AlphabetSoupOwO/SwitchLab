@@ -78,7 +78,3 @@ export async function analyzeRemoteWavDetailed(
     return null;
   }
 }
-
-export async function analyzeRemoteWav(url: string, type: SwitchType): Promise<AcousticSignature | null> {
-  return (await analyzeRemoteWavDetailed(url, type))?.signature ?? null;
-}
