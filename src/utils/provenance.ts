@@ -114,7 +114,10 @@ export function classifyForceCurveProvenance(
   sw: SwitchProfile,
   springSwapWeight?: number | null
 ): ProvenanceInfo {
-  const isCsv = sw.scrapedMetadata?.csvSourceFormat === 'csv-measured' && (sw.scrapedMetadata?.csvPointCount || 0) >= 6;
+  const isCsv =
+    sw.sourceOrigin !== 'curated' &&
+    sw.scrapedMetadata?.csvSourceFormat === 'csv-measured' &&
+    (sw.scrapedMetadata?.csvPointCount || 0) >= 6;
   if (isCsv && springSwapWeight) {
     return {
       kind: 'modeled',

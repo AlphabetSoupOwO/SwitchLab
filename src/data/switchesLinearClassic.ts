@@ -1,5 +1,5 @@
 import type { SwitchProfile } from '../types/switch';
-import { buildStandardProviders, generateForceCurve } from './switchHelpers';
+import { buildStandardProviders, generateForceCurve } from './switchHelpers.ts';
 
 export const SWITCHES_LINEAR_CLASSIC: SwitchProfile[] = [
   {

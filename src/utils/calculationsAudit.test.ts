@@ -125,3 +125,65 @@ test('loudness aligns with estDba, percentiles break ties via mid-rank, and dedu
   });
   assert.equal(matches[0].suggestedModName, 'GMK O-Ring Alu Clack');
 });
+
+test('dry/wet mix sums <= 100%, curated curve provenance ignores stale csv refs, Same Source checks audioUrl, and legacy copy sanitizes', async () => {
+  const { computeDspFilterTargets } = await import('../audio/dspCoefficients');
+  const { classifyForceCurveProvenance } = await import('./provenance');
+  const { resolveSameSourceHierarchy } = await import('./compareSourceHierarchy');
+  const { resolveCompareSlots } = await import('./compareSlots');
+  const { getSwitchQuickSummary } = await import('./switchSummary');
+
+  for (const caseFoam of [0, 50, 100]) {
+    const active = computeDspFilterTargets({ ...DEFAULT_MOD_RACK, bypassed: false, caseFoam, mountStyle: 'tray' });
+    assert.ok(active.dryGain + active.wetGain <= 1.001, `expected dry+wet <= 1.0, got ${active.dryGain + active.wetGain}`);
+    assert.ok(active.wetGain <= 0.45);
+  }
+  const bypassed = computeDspFilterTargets({ ...DEFAULT_MOD_RACK, bypassed: true });
+  assert.equal(bypassed.dryGain, 1.0);
+  assert.equal(bypassed.wetGain, 0);
+
+  const curatedWithStaleMeta = {
+    ...INITIAL_SWITCHES[0],
+    scrapedMetadata: { sourceRepos: [], csvSourceFormat: 'csv-measured' as const, csvPointCount: 19 },
+  };
+  assert.equal(classifyForceCurveProvenance(curatedWithStaleMeta).kind, 'modeled');
+
+  const wavSw = {
+    ...INITIAL_SWITCHES[1],
+    id: 'wav-sw',
+    sourceOrigin: 'scraped-mechvibes' as const,
+    providers: [
+      { ...INITIAL_SWITCHES[1].providers[1], providerId: 'mechvibes-pack', audioUrl: 'https://cdn.jsdelivr.net/gh/hainguyents13/mechvibes@main/a.wav' },
+      INITIAL_SWITCHES[1].providers[3],
+    ],
+  };
+  const specOnlySw = {
+    ...INITIAL_SWITCHES[0],
+    id: 'spec-sw',
+    providers: [
+      { ...INITIAL_SWITCHES[0].providers[1], providerId: 'mechvibes-pack', audioUrl: undefined },
+      INITIAL_SWITCHES[0].providers[3],
+    ],
+  };
+  assert.equal(resolveSameSourceHierarchy([wavSw, specOnlySw]).mode, 'dsp-fallback');
+  const resolved = resolveCompareSlots(
+    [
+      { uid: 'a', switchId: wavSw.id, providerId: 'mechvibes-pack', modsOverride: null },
+      { uid: 'b', switchId: specOnlySw.id, providerId: 'mechvibes-pack', modsOverride: null },
+    ],
+    [wavSw, specOnlySw],
+    DEFAULT_MOD_RACK,
+    false,
+    false
+  );
+  assert.equal(resolved.slots[1].isSameSourceAsA, false);
+
+  const staleSummary = getSwitchQuickSummary({
+    ...INITIAL_SWITCHES[0],
+    id: 'stale-copy-test',
+    description: 'Balanced tactile. Benchmark index 71/100. Measured 18ms decay from live audio.',
+  });
+  assert.ok(!/benchmark index/i.test(staleSummary.shortDesc));
+  assert.ok(!/measured 18ms/i.test(staleSummary.shortDesc));
+});
+

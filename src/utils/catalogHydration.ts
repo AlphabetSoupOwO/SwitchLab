@@ -25,13 +25,19 @@ export async function fetchStaticSnapshot(noCache = false, versionTag?: string) 
     fetch(`/data/force-curves.json${qs}`, opts).catch(() => null),
   ]);
   if (!swRes.ok) throw new Error(`Static snapshot HTTP ${swRes.status}`);
-  const swJson = (await swRes.json()) as { builtAt?: string; switches?: SwitchProfile[]; sources?: ScrapeSourceSummary[] };
-  const fcJson = fcRes && fcRes.ok ? ((await fcRes.json()) as { curves?: Record<string, ForceCurvePoint[]> }) : null;
+  const swJsonRaw: unknown = await swRes.json();
+  const swJson = swJsonRaw && typeof swJsonRaw === 'object' && !Array.isArray(swJsonRaw)
+    ? (swJsonRaw as { builtAt?: string; switches?: SwitchProfile[]; sources?: ScrapeSourceSummary[] })
+    : {};
+  const fcJsonRaw: unknown = fcRes && fcRes.ok ? await fcRes.json().catch(() => null) : null;
+  const fcJson = fcJsonRaw && typeof fcJsonRaw === 'object' && !Array.isArray(fcJsonRaw)
+    ? (fcJsonRaw as { curves?: Record<string, ForceCurvePoint[]> })
+    : null;
   return {
-    builtAt: swJson.builtAt || new Date().toISOString(),
+    builtAt: typeof swJson.builtAt === 'string' && swJson.builtAt ? swJson.builtAt : new Date().toISOString(),
     switches: Array.isArray(swJson.switches) && swJson.switches.length > 0 ? swJson.switches : INITIAL_SWITCHES,
     sources: Array.isArray(swJson.sources) ? swJson.sources : [],
-    forceCurves: fcJson?.curves,
+    forceCurves: fcJson?.curves && typeof fcJson.curves === 'object' ? fcJson.curves : undefined,
   };
 }
 
@@ -42,7 +48,10 @@ export async function fetchExtendedShard(
   const opts: RequestInit = noCache ? { cache: 'no-cache' } : {};
   const res = await fetch(`/data/extended/${encodeURIComponent(sourceId)}.json`, opts);
   if (!res.ok) throw new Error(`Extended shard HTTP ${res.status}`);
-  const json = (await res.json()) as { sourceSummary?: ScrapeSourceSummary; switches?: SwitchProfile[] };
+  const raw: unknown = await res.json();
+  const json = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? (raw as { sourceSummary?: ScrapeSourceSummary; switches?: SwitchProfile[] })
+    : {};
   return {
     sourceSummary: json.sourceSummary,
     switches: Array.isArray(json.switches) ? json.switches : [],

@@ -78,3 +78,25 @@ test('inferHardwareSpecs and inferAcousticSignature distinguish materials accura
   assert.equal(inferSoundProfile('linear', hybridSig), 'creamy');
   assert.equal(inferSoundProfile('linear', creamSig), 'clack');
 });
+
+test('ALLOWED_SITE_HOSTS normalization trims, strips scheme/path/port, and rejects malformed hosts', async () => {
+  const { isTrustedOriginHost, normalizeAllowedSiteHost } = await import('./seo.ts');
+  assert.equal(normalizeAllowedSiteHost('  https://Example.COM:8443/app/  ').host, 'example.com');
+  assert.equal(normalizeAllowedSiteHost('switchlab.example.org.').host, 'switchlab.example.org');
+  assert.equal(normalizeAllowedSiteHost('ftp://bad.example').host, null);
+  assert.equal(normalizeAllowedSiteHost('bad..host.com').host, null);
+
+  const prev = process.env.ALLOWED_SITE_HOSTS;
+  process.env.ALLOWED_SITE_HOSTS = ' https://Custom.Example.COM/ , invalid..entry, preview.test:3000 ';
+  try {
+    assert.equal(isTrustedOriginHost('localhost:3000'), true);
+    assert.equal(isTrustedOriginHost('my-app.pages.dev'), true);
+    assert.equal(isTrustedOriginHost('custom.example.com'), true);
+    assert.equal(isTrustedOriginHost('preview.test:3000'), true);
+    assert.equal(isTrustedOriginHost('attacker.example'), false);
+  } finally {
+    if (prev === undefined) delete process.env.ALLOWED_SITE_HOSTS;
+    else process.env.ALLOWED_SITE_HOSTS = prev;
+  }
+});
+

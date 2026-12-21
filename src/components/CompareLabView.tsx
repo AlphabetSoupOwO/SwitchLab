@@ -70,11 +70,16 @@ export function CompareLabView({
 
   const slotA = resolvedSlots[0];
   const targetProviderId = slotA?.effectiveProvider?.providerId || '';
+  const targetHasAudio = Boolean(slotA?.effectiveProvider?.audioUrl);
   const matchingSwitches = useMemo(() => {
     if (!targetProviderId) return switches;
-    const filtered = switches.filter((s) => s.providers.some((p) => p.providerId === targetProviderId));
+    const filtered = switches.filter((s) =>
+      s.providers.some(
+        (p) => p.providerId === targetProviderId && (targetProviderId === 'switchlab-dsp' || Boolean(p.audioUrl) === targetHasAudio)
+      )
+    );
     return filtered.length > 0 ? filtered : switches;
-  }, [switches, targetProviderId]);
+  }, [switches, targetProviderId, targetHasAudio]);
 
   const isAllSameSource = resolvedSlots.every((s) => s.isSameSourceAsA);
   const hasSameSwitchVariants = new Set(resolvedSlots.map((s) => s.sw.id)).size < resolvedSlots.length;
@@ -199,7 +204,9 @@ export function CompareLabView({
 
     if (compare.lockSameProvider) {
       const preferredPool = targetProviderId && targetProviderId !== 'switchlab-dsp'
-        ? switches.filter((s) => s.providers.some((p) => p.providerId === targetProviderId))
+        ? switches.filter((s) =>
+            s.providers.some((p) => p.providerId === targetProviderId && Boolean(p.audioUrl) === targetHasAudio)
+          )
         : [];
       if (preferredPool.length >= 2) {
         forcedProviderId = targetProviderId;
@@ -208,7 +215,7 @@ export function CompareLabView({
         const providerBuckets = new Map<string, SwitchProfile[]>();
         for (const sw of switches) {
           for (const p of sw.providers) {
-            if (p.providerId === 'switchlab-dsp') continue;
+            if (p.providerId === 'switchlab-dsp' || p.providerId === 'keybumps-studio' || !p.audioUrl) continue;
             const bucket = providerBuckets.get(p.providerId);
             if (bucket) bucket.push(sw);
             else providerBuckets.set(p.providerId, [sw]);

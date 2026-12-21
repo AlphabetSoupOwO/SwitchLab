@@ -12,16 +12,79 @@ const SEO_PATHS = [
 
 const TRUSTED_HOST_SUFFIXES = ['.run.app', '.pages.dev', '.workers.dev', '.web.app', '.firebaseapp.com'];
 
-function isTrustedOriginHost(hostWithPort: string): boolean {
-  const hostname = hostWithPort.split(':')[0].toLowerCase();
+const HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
+let cachedAllowedRaw: string | null = null;
+let cachedAllowedSet = new Set<string>();
+
+export function normalizeAllowedSiteHost(entry: string): { host: string | null; normalized: boolean } {
+  const trimmed = entry.trim();
+  if (!trimmed) return { host: null, normalized: false };
+  let cleaned = trimmed;
+  let normalized = false;
+
+  if (/^https?:\/\//i.test(cleaned)) {
+    cleaned = cleaned.replace(/^https?:\/\//i, '');
+    normalized = true;
+  } else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(cleaned)) {
+    return { host: null, normalized: false };
+  }
+
+  const slashIdx = cleaned.search(/[/?#]/);
+  if (slashIdx >= 0) {
+    cleaned = cleaned.slice(0, slashIdx);
+    normalized = true;
+  }
+  if (/:\d{1,5}$/.test(cleaned)) {
+    cleaned = cleaned.replace(/:\d{1,5}$/, '');
+    normalized = true;
+  }
+  const withoutDots = cleaned.replace(/\.+$/, '');
+  if (withoutDots !== cleaned) normalized = true;
+  const host = withoutDots.toLowerCase();
+  if (host !== trimmed.toLowerCase()) normalized = true;
+
+  if (!host || host.includes('..') || !HOSTNAME_RE.test(host)) {
+    return { host: null, normalized: false };
+  }
+  return { host, normalized };
+}
+
+function getAllowedSiteHostSet(): Set<string> {
+  const raw = process.env.ALLOWED_SITE_HOSTS || '';
+  if (raw === cachedAllowedRaw) return cachedAllowedSet;
+  const set = new Set<string>();
+  const invalid: string[] = [];
+  const adjusted: string[] = [];
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const { host, normalized } = normalizeAllowedSiteHost(trimmed);
+    if (!host) {
+      invalid.push(trimmed);
+      continue;
+    }
+    set.add(host);
+    if (normalized) adjusted.push(`${trimmed} -> ${host}`);
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    if (adjusted.length > 0) {
+      console.warn(`[seo] Normalized ALLOWED_SITE_HOSTS entries: ${adjusted.join(', ')}`);
+    }
+    if (invalid.length > 0) {
+      console.warn(`[seo] Ignored invalid ALLOWED_SITE_HOSTS entries: ${invalid.join(', ')}`);
+    }
+  }
+  cachedAllowedRaw = raw;
+  cachedAllowedSet = set;
+  return set;
+}
+
+export function isTrustedOriginHost(hostWithPort: string): boolean {
+  const hostname = hostWithPort.split(':')[0].replace(/\.+$/, '').toLowerCase();
   if (!hostname) return false;
   if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
   if (TRUSTED_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix))) return true;
-  const extra = (process.env.ALLOWED_SITE_HOSTS || '')
-    .split(',')
-    .map((h) => h.trim().toLowerCase())
-    .filter(Boolean);
-  return extra.includes(hostname);
+  return getAllowedSiteHostSet().has(hostname);
 }
 
 function escapeXmlAttr(value: string): string {

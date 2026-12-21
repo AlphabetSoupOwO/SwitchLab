@@ -74,7 +74,7 @@ export function computeDspChainDbAtFreq(mods: ModRackState, hz: number, sampleRa
 
   if (mods.switchFilm && hz <= 300) db += t.ov.film.qBoost * 0.9;
   const roomBumpDist = Math.abs(Math.log2(Math.max(120, hz) / 1150));
-  db += Math.max(0, 1 - roomBumpDist * 0.85) * (t.wetGain - 0.04) * 14;
+  db += Math.max(0, 1 - roomBumpDist * 0.85) * Math.max(0, t.wetGain - 0.04) * 14;
   return db;
 }
 

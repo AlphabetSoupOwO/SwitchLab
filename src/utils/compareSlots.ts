@@ -230,9 +230,13 @@ export function resolveCompareSlots(
     };
   });
 
-  const provAId = slots[0]?.effectiveProvider?.providerId || '';
+  const provA = slots[0]?.effectiveProvider;
+  const provAId = provA?.providerId || '';
+  const provAHasAudio = Boolean(provA?.audioUrl);
   for (const s of slots) {
-    s.isSameSourceAsA = Boolean(provAId && s.effectiveProvider && provAId === s.effectiveProvider.providerId);
+    const ep = s.effectiveProvider;
+    const sameId = Boolean(provAId && ep && provAId === ep.providerId);
+    s.isSameSourceAsA = sameId && (provAId === 'switchlab-dsp' || Boolean(ep?.audioUrl) === provAHasAudio);
   }
 
   return { slots, sourcePlan };

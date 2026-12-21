@@ -10,13 +10,14 @@ import { FEATURED_IDS } from './homeData';
 
 interface HomeHeroSectionProps {
   switches: SwitchProfile[];
+  rawCount?: number;
   onAudition: (sw: SwitchProfile) => void;
   onStemDown: (sw: SwitchProfile) => void;
   onStemUp: (sw: SwitchProfile) => void;
   onNavigate: (tab: 'repository' | 'quiz' | 'wiki') => void;
 }
 
-export function HomeHeroSection({ switches, onAudition, onStemDown, onStemUp, onNavigate }: HomeHeroSectionProps) {
+export function HomeHeroSection({ switches, rawCount, onAudition, onStemDown, onStemUp, onNavigate }: HomeHeroSectionProps) {
   const featuredList = useMemo(
     () => FEATURED_IDS.map((id) => switches.find((s) => s.id === id)).filter((s): s is SwitchProfile => Boolean(s)),
     [switches]
@@ -66,9 +67,16 @@ export function HomeHeroSection({ switches, onAudition, onStemDown, onStemUp, on
           </div>
 
           <div className="pt-4 border-t border-line grid grid-cols-3 gap-2.5 sm:gap-6 text-[11px] sm:text-xs">
-            <div className="min-w-0">
-              <div className="font-mono text-base sm:text-xl font-semibold text-ink tabular-nums leading-tight">{switches.length}+</div>
-              <div className="text-muted mt-0.5 leading-snug">Switches</div>
+            <div
+              className="min-w-0"
+              title={
+                rawCount && rawCount > switches.length
+                  ? `${switches.length} unique deduplicated switches (${rawCount} raw entries in loaded snapshots; unlocking extended archives expands the catalog past 2,600 unique switches).`
+                  : `${switches.length} switches loaded.`
+              }
+            >
+              <div className="font-mono text-base sm:text-xl font-semibold text-ink tabular-nums leading-tight">{switches.length}</div>
+              <div className="text-muted mt-0.5 leading-snug">Unique switches</div>
             </div>
             <div className="min-w-0">
               <div className="font-mono text-base sm:text-xl font-semibold text-ink tabular-nums leading-tight">10 Mods</div>

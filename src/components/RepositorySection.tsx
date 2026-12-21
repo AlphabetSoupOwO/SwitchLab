@@ -255,7 +255,7 @@ export function RepositorySection(props: RepositorySectionProps) {
         {(props.lockedExtendedCount ?? 0) > 0 && props.onUnlockExtended && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-xl bg-surface border border-line text-xs studio-card">
             <span className="text-muted">
-              <span className="font-mono tabular-nums text-ink">{props.switches.length}</span> curated switches loaded · <span className="font-mono tabular-nums text-ink-2">{props.lockedExtendedCount}</span> extended community archives available
+              <span className="font-mono tabular-nums text-ink">{props.switches.length}</span> unique switches loaded · <span className="font-mono tabular-nums text-ink-2">{props.lockedExtendedCount}</span> extended community archives available
             </span>
             <div className="flex items-center gap-2 shrink-0">
               {props.onOpenSources && (

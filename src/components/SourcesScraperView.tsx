@@ -7,6 +7,8 @@ import { SourcePackImporter } from './SourcePackImporter';
 interface SourcesScraperViewProps {
   sources: ScrapeSourceSummary[];
   switches: SwitchProfile[];
+  rawCount?: number;
+  culledCount?: number;
   snapshotBuiltAt?: string | null;
   syncNotice?: string | null;
   onScrapeSource: (sourceId: string, tier?: 'default' | 'extended') => Promise<void>;
@@ -15,7 +17,7 @@ interface SourcesScraperViewProps {
 }
 
 export function SourcesScraperView({
-  sources, switches, snapshotBuiltAt, syncNotice, onScrapeSource, onImportPack, onOpenCredits,
+  sources, switches, rawCount, culledCount = 0, snapshotBuiltAt, syncNotice, onScrapeSource, onImportPack, onOpenCredits,
 }: SourcesScraperViewProps) {
   const [syncingKey, setSyncingKey] = useState<string | null>(null);
 
@@ -61,7 +63,7 @@ export function SourcesScraperView({
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
             <span className="font-mono text-xs tabular-nums text-muted whitespace-nowrap">
-              {switches.length} switches ({scrapedCount} snapshot)
+              {switches.length} unique{rawCount && rawCount > switches.length ? ` (${rawCount} raw · ${culledCount} merged)` : ` (${scrapedCount} snapshot)`}
             </span>
             <button
               type="button"
@@ -76,7 +78,7 @@ export function SourcesScraperView({
         </div>
 
         <p className="text-[11px] text-subtle leading-relaxed px-3 py-2 rounded-lg bg-canvas border border-line-soft">
-          <strong className="text-ink-2 font-medium">Rig, Lab &amp; DSP Fallback Caveat:</strong> Scraped force CSVs, review scorecards, and audio packs reflect each contributor&apos;s single rig, microphone, desk, case, and tested switch unit — not a controlled laboratory standard across batches. Entries without analyzed WAV audio fall back to deterministic SwitchLab Physical DSP synthesis.
+          <strong className="text-ink-2 font-medium">Rig, Snapshot &amp; DSP Fallback Caveat:</strong> Scraped force CSVs, review scorecards, and audio packs reflect each contributor&apos;s single rig, microphone, desk, case, and tested switch unit — not a controlled laboratory standard across batches. Pre-built <code className="font-mono text-[10px]">public/data/*</code> snapshots may lag newer app wording until rebuilt with <code className="font-mono text-[10px]">--refresh</code>; legacy description phrases are normalized at render time, and raw snapshot <code className="font-mono text-[10px]">curve.linearityR2</code> values may differ from the active linear-tail fit. Entries without analyzed WAV audio fall back to deterministic SwitchLab Physical DSP synthesis.
         </p>
 
         <div className="grid grid-cols-1 @xl/workspace:grid-cols-2 gap-4">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 interface GlideSheetProps {
   open: boolean;
@@ -29,6 +30,7 @@ export function GlideSheet({
   children,
 }: GlideSheetProps) {
   const scrollBodyRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open || scrollResetKey === undefined) return;
@@ -37,19 +39,7 @@ export function GlideSheet({
     }
   }, [open, scrollResetKey]);
 
-  useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, onClose]);
+  useModalA11y(open, onClose, dialogRef);
 
   if (!open) return null;
 
@@ -70,7 +60,9 @@ export function GlideSheet({
       aria-label={ariaLabel}
     >
       <div
-        className={`relative ${panelSize} bg-surface border-line-strong flex flex-col overflow-hidden studio-float-shadow ${
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`relative ${panelSize} bg-surface border-line-strong flex flex-col overflow-hidden studio-float-shadow focus:outline-none ${
           focalGlow ? 'glow-border-focal' : ''
         }`}
       >

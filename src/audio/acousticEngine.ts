@@ -35,19 +35,22 @@ class AcousticStudioEngine {
   private bindTouchUnlock() {
     if (this.unlockBound || typeof window === 'undefined') return;
     this.unlockBound = true;
+    const detach = () => {
+      window.removeEventListener('touchstart', unlock, true);
+      window.removeEventListener('touchend', unlock, true);
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('pointerup', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
     const unlock = () => {
-      if (!this.ctx) {
-        this.createContext();
-      }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        void this.ctx.resume().catch(() => { /* ignore autoplay restriction */ });
-      }
-      if (this.ctx && this.ctx.state === 'running') {
-        window.removeEventListener('touchstart', unlock, true);
-        window.removeEventListener('touchend', unlock, true);
-        window.removeEventListener('pointerdown', unlock, true);
-        window.removeEventListener('pointerup', unlock, true);
-        window.removeEventListener('keydown', unlock, true);
+      const ctx = this.ctx ?? this.createContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().then(() => {
+          if (ctx.state === 'running') detach();
+        }).catch(() => { /* ignore autoplay restriction */ });
+      } else if (ctx.state === 'running') {
+        detach();
       }
     };
     window.addEventListener('touchstart', unlock, { capture: true, passive: true });
@@ -57,21 +60,28 @@ class AcousticStudioEngine {
     window.addEventListener('keydown', unlock, { capture: true, passive: true });
   }
 
-  private createContext(): AudioContext {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new AudioCtx();
-    this.nodes = buildAcousticGraph(this.ctx);
-    if (this.currentMods) applyModFilterChain(this.ctx, this.nodes, this.currentMods);
-    return this.ctx;
+  private createContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      this.ctx = new AudioCtx();
+      this.nodes = buildAcousticGraph(this.ctx);
+      if (this.currentMods) applyModFilterChain(this.ctx, this.nodes, this.currentMods);
+      return this.ctx;
+    } catch {
+      return null;
+    }
   }
 
   public unlockFromGesture() {
     this.ensureContext();
   }
 
-  private ensureContext(): AudioContext {
+  private ensureContext(): AudioContext | null {
     this.bindTouchUnlock();
     const ctx = this.ctx ?? this.createContext();
+    if (!ctx) return null;
     if (ctx.state === 'suspended') {
       void ctx.resume().catch(() => { /* ignore autoplay restriction */ });
     }
@@ -217,6 +227,7 @@ class AcousticStudioEngine {
     }, Math.max(6, Math.round((sw.preTravel / sw.totalTravel) * 20)));
     this.schedulePhaseTimer(() => this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, 'Housing Bottom-Out', sourceMode, sw.name, sw.type), 24);
 
+    if (!ctx) return;
     if (cached && cached.duration > 0.01 && this.nodes) {
       const src = ctx.createBufferSource();
       src.buffer = cached;
@@ -243,6 +254,7 @@ class AcousticStudioEngine {
     const modPitch = computeSampleModPitch(mods, sw);
     const sourceMode: 'sample' | 'dsp' = cachedUp ? 'sample' : 'dsp';
     this.emitPhase('top-out', 0, Math.round(sw.actuationForce * 0.45), 'Top-Out Return', sourceMode, sw.name, sw.type);
+    if (!ctx) return;
     if (cachedUp && cachedUp.duration > 0.01 && this.nodes) {
       const src = ctx.createBufferSource();
       src.buffer = cachedUp;
@@ -294,7 +306,7 @@ class AcousticStudioEngine {
     });
   }
 
-  public getAudioContext(): AudioContext {
+  public getAudioContext(): AudioContext | null {
     return this.ensureContext();
   }
 
@@ -311,7 +323,7 @@ class AcousticStudioEngine {
     const sampleUrl = provider?.audioUrl ? unwrapProxyToCdnUrl(provider.audioUrl) : undefined;
     const cached = sampleUrl ? this.sampleCache.get(sampleUrl) : undefined;
     if (!cached && sampleUrl) void this.prefetchProviderSample(provider, sw);
-    if (this.nodes) {
+    if (ctx && this.nodes) {
       triggerPolyphonicPadHit(ctx, this.nodes, sw, mods, provider, keyRole, cached, pitchOffset, gainBoost);
       this.emitPhase('bottom-out', sw.totalTravel, sw.bottomOutForce, `Pad · ${sw.name}`, cached ? 'sample' : 'dsp', sw.name, sw.type);
     }

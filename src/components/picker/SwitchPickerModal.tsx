@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { acousticEngine } from '../../audio/acousticEngine';
 import { DEFAULT_MOD_RACK } from '../../data/switches';
+import { useModalA11y } from '../../hooks/useModalA11y';
 import { useVirtualGrid } from '../../hooks/useVirtualGrid';
 import type { ModRackState, SoundProfile, SwitchProfile, SwitchType } from '../../types/switch';
 import { SwitchPickerCard } from './SwitchPickerCard';
@@ -29,22 +30,13 @@ export function SwitchPickerModal({
   const [soundFilter, setSoundFilter] = useState<SoundProfile | 'all'>('all');
   const [sortBy, setSortBy] = useState<PickerSortOption>('featured');
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     scrollBodyRef.current?.scrollTo({ top: 0 });
   }, [query, typeFilter, soundFilter, sortBy, open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, onClose]);
+  useModalA11y(open, onClose, dialogRef);
 
   const pickerHaystack = useMemo(() => {
     const map = new Map<string, string>();
@@ -87,8 +79,10 @@ export function SwitchPickerModal({
   return (
     <div className="fixed inset-0 z-50 isolate bg-black/72 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-5xl h-[96dvh] sm:h-[88dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow glow-border-focal min-w-0"
+        className="relative w-full max-w-5xl h-[96dvh] sm:h-[88dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow glow-border-focal min-w-0 focus:outline-none"
       >
         <div className="sm:hidden w-9 h-1 rounded-full bg-subtle/40 mx-auto mt-1.5 shrink-0" aria-hidden="true" />
         <div className="flex items-start justify-between gap-2.5 px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-line bg-canvas min-w-0">

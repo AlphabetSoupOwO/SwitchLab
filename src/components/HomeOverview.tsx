@@ -12,6 +12,7 @@ import { HomeNavigationIndex } from './home/HomeNavigationIndex';
 
 interface HomeOverviewProps {
   switches: SwitchProfile[];
+  rawCount?: number;
   baselineId: BaselineId;
   onOpenPreferences: () => void;
   onAudition: (sw: SwitchProfile) => void;
@@ -24,6 +25,7 @@ interface HomeOverviewProps {
 
 export function HomeOverview({
   switches,
+  rawCount,
   baselineId,
   onOpenPreferences,
   onAudition,
@@ -39,6 +41,7 @@ export function HomeOverview({
     <div className="space-y-8 sm:space-y-10 py-1 sm:py-3">
       <HomeHeroSection
         switches={switches}
+        rawCount={rawCount}
         onAudition={onAudition}
         onStemDown={onStemDown}
         onStemUp={onStemUp}

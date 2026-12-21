@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, GitCompare, Layers, Search, SearchCheck, X } from 'lucide-react';
+import { useModalA11y } from '../../hooks/useModalA11y';
 import type { SwitchProfile } from '../../types/switch';
 import type { DuplicateClusterInfo } from '../../utils/switchDeduplicator';
 import { findNearDuplicatePairs } from '../../utils/switchNearDuplicates';
@@ -21,17 +22,13 @@ export function AdvancedDuplicateAuditModal({
 }: AdvancedDuplicateAuditModalProps) {
   const [tab, setTab] = useState<'clusters' | 'near'>('clusters');
   const [query, setQuery] = useState(initialQuery);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) setQuery(initialQuery);
   }, [open, initialQuery]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useModalA11y(open, onClose, dialogRef);
 
   const nearPairs = useMemo(
     () => (open && tab === 'near' ? findNearDuplicatePairs(culledSwitches, 80) : []),
@@ -57,10 +54,12 @@ export function AdvancedDuplicateAuditModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/68 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 isolate bg-black/68 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog" aria-modal="true" aria-label="Advanced Duplicate Audit" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[92dvh] sm:max-h-[86dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow min-w-0"
+        className="w-full max-w-4xl max-h-[92dvh] sm:max-h-[86dvh] bg-surface border border-line-strong rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden studio-float-shadow min-w-0 focus:outline-none"
       >
         <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-line bg-canvas">
           <div className="min-w-0">
@@ -78,15 +77,15 @@ export function AdvancedDuplicateAuditModal({
         </div>
 
         <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-line-soft flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-canvas border border-line self-start max-w-full">
+          <div role="tablist" aria-label="Duplicate audit views" className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-canvas border border-line self-start max-w-full">
             <button
-              type="button" onClick={() => setTab('clusters')}
+              type="button" role="tab" aria-selected={tab === 'clusters'} onClick={() => setTab('clusters')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors ${tab === 'clusters' ? 'bg-amber-soft text-amber-tint border border-amber-mid' : 'text-muted hover:text-ink'}`}
             >
               <Layers className="w-3.5 h-3.5" /> Culled Clusters ({clusters.length})
             </button>
             <button
-              type="button" onClick={() => setTab('near')}
+              type="button" role="tab" aria-selected={tab === 'near'} onClick={() => setTab('near')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors ${tab === 'near' ? 'bg-amber-soft text-amber-tint border border-amber-mid' : 'text-muted hover:text-ink'}`}
             >
               <SearchCheck className="w-3.5 h-3.5" /> Check Near-Duplicates
