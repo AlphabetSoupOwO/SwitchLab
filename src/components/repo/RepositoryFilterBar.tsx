@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dices, LayoutGrid, Map as MapIcon, Search, SlidersHorizontal, Star, X } from 'lucide-react';
+import { Dices, LayoutGrid, Map as MapIcon, Search, SlidersHorizontal, Star, Trophy, X } from 'lucide-react';
 import type { SoundProfile, SwitchType } from '../../types/switch';
 
 export type SortOption = 'default' | 'overall' | 'smoothness' | 'quietness' | 'speed' | 'score' | 'pitch-low' | 'weight-light' | 'weight-heavy';
@@ -28,6 +28,8 @@ interface RepositoryFilterBarProps {
   soundFilter: SoundProfile | 'all';
   favoritesOnly: boolean;
   favoritesCount: number;
+  winnersOnly: boolean;
+  winnersCount: number;
   sortBy: SortOption;
   viewMode: 'grid' | 'map';
   filteredCount: number;
@@ -40,6 +42,7 @@ interface RepositoryFilterBarProps {
   onTypeChange: (val: SwitchType | 'all') => void;
   onSoundChange: (val: SoundProfile | 'all') => void;
   onToggleFavoritesOnly: () => void;
+  onToggleWinnersOnly: () => void;
   onSortChange: (val: SortOption) => void;
   onViewModeChange: (mode: 'grid' | 'map') => void;
   onToggleCulledOnly: () => void;
@@ -54,6 +57,7 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
   const activeExtraCount =
     (props.soundFilter !== 'all' ? 1 : 0) +
     (props.favoritesOnly ? 1 : 0) +
+    (props.winnersOnly ? 1 : 0) +
     (props.sortBy !== 'default' ? 1 : 0) +
     (props.viewMode === 'map' ? 1 : 0) +
     (props.culledOnly ? 1 : 0) +
@@ -197,18 +201,32 @@ export function RepositoryFilterBar(props: RepositoryFilterBarProps) {
 
             <div className="space-y-1 text-xs">
               <span className="text-muted block">Collection</span>
-              <button
-                type="button"
-                onClick={props.onToggleFavoritesOnly}
-                className={`w-full px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  props.favoritesOnly
-                    ? 'border-amber-accent bg-surface-active text-ink font-semibold'
-                    : 'border-line bg-canvas text-muted hover:text-ink'
-                }`}
-              >
-                <Star className="w-3.5 h-3.5 text-amber-accent" fill={props.favoritesOnly ? 'currentColor' : 'none'} />
-                Saved Only ({props.favoritesCount})
-              </button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={props.onToggleFavoritesOnly}
+                  className={`px-2 py-2 sm:py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${
+                    props.favoritesOnly
+                      ? 'border-amber-accent bg-surface-active text-ink font-semibold'
+                      : 'border-line bg-canvas text-muted hover:text-ink'
+                  }`}
+                >
+                  <Star className="w-3.5 h-3.5 text-amber-accent shrink-0" fill={props.favoritesOnly ? 'currentColor' : 'none'} />
+                  Saved ({props.favoritesCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={props.onToggleWinnersOnly}
+                  className={`px-2 py-2 sm:py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${
+                    props.winnersOnly
+                      ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold'
+                      : 'border-line bg-canvas text-muted hover:text-ink'
+                  }`}
+                >
+                  <Trophy className="w-3.5 h-3.5 text-amber-accent shrink-0" />
+                  Winners ({props.winnersCount})
+                </button>
+              </div>
             </div>
 
             <div className="space-y-1 text-xs">

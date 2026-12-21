@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AudioLines, ChevronDown, ChevronLeft, ChevronRight, GitCompare, Sliders, Star, Volume2 } from 'lucide-react';
+import { AudioLines, ChevronDown, ChevronLeft, ChevronRight, GitCompare, Sliders, Star, Trophy, Volume2, X } from 'lucide-react';
 import { acousticEngine } from '../../audio/acousticEngine';
 import type { SurpriseModRecipe } from '../../data/surpriseModPool';
 import type { BaselineId, ModRackState, ProviderSample, SavedModPreset, SwitchProfile } from '../../types/switch';
@@ -38,6 +38,7 @@ export interface RepositorySwitchDrawerProps {
   savedPresets: SavedModPreset[];
   baselineId: BaselineId;
   isFavorite: boolean;
+  bracketWinCount?: number;
   compareSlotMap: Map<string, string>;
   activeSurprise?: SurpriseModRecipe | null;
   showCostPredictor?: boolean;
@@ -55,6 +56,7 @@ export interface RepositorySwitchDrawerProps {
   onStemDown: () => void;
   onStemUp: () => void;
   onToggleFavorite: (id: string) => void;
+  onRemoveWinner?: (id: string) => void;
   onToggleCompare: (id: string) => void;
   onSurpriseMe?: () => void;
   onSaveSurprisePreset?: (recipe: SurpriseModRecipe) => void;
@@ -68,7 +70,7 @@ export function RepositorySwitchDrawer(props: RepositorySwitchDrawerProps) {
 }
 
 function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
-  const { open, onClose, allSwitches, activeSwitch, activeProvider, mods, baselineId, isFavorite, compareSlotMap, activeSurprise, showCostPredictor = false } = props;
+  const { open, onClose, allSwitches, activeSwitch, activeProvider, mods, baselineId, isFavorite, bracketWinCount = 0, compareSlotMap, activeSurprise, showCostPredictor = false } = props;
   const compareSlotLabel = compareSlotMap.get(activeSwitch.id) ?? null;
   const [tab, setTab] = useState<DrawerTab>('overview');
   const [showMobileMonitors, setShowMobileMonitors] = useState(false);
@@ -105,7 +107,26 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
             <span aria-hidden="true" className="hidden sm:inline">·</span>
             <span className="hidden sm:inline font-mono text-[11px]">{bestScraper.label}</span>
           </div>
-          <h2 className="text-sm sm:text-lg font-bold text-ink leading-snug mt-0.5 break-words">{activeSwitch.name}</h2>
+          <div className="flex flex-wrap items-center gap-2 mt-0.5">
+            <h2 className="text-sm sm:text-lg font-bold text-ink leading-snug break-words">{activeSwitch.name}</h2>
+            {bracketWinCount > 0 && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-amber-tint bg-amber-soft border border-amber-mid rounded px-1.5 py-0.5 shrink-0">
+                <Trophy className="w-3 h-3 shrink-0" />
+                {bracketWinCount > 1 ? `${bracketWinCount}× Winner` : 'Shootout Winner'}
+                {props.onRemoveWinner && (
+                  <button
+                    type="button"
+                    onClick={() => props.onRemoveWinner?.(activeSwitch.id)}
+                    aria-label={`Remove ${activeSwitch.name} from bracket winners`}
+                    title="Remove from saved bracket winners"
+                    className="ml-0.5 hover:text-rose-300"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
           <p className="hidden sm:block text-xs text-muted mt-0.5 truncate">{summary.feelBadge} · {summary.loudnessLabel}</p>
         </div>
       </div>
@@ -193,9 +214,24 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
         </button>
         <button
           type="button"
+          disabled={bracketWinCount <= 0 || !props.onRemoveWinner}
+          onClick={() => props.onRemoveWinner?.(activeSwitch.id)}
+          aria-label={bracketWinCount > 0 ? `Remove ${activeSwitch.name} from bracket winners` : `${activeSwitch.name} has no saved bracket win`}
+          title={bracketWinCount > 0 ? `Bracket winner (${bracketWinCount}) — click to remove` : 'Win a Bracket Shootout in Compare Lab to earn a trophy'}
+          className={`px-2 py-2 min-w-[34px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center gap-1 rounded-lg border transition-colors ${
+            bracketWinCount > 0
+              ? 'border-amber-mid bg-amber-soft text-amber-tint hover:border-rose-400 hover:text-rose-300'
+              : 'border-line bg-surface text-subtle/55 cursor-default'
+          }`}
+        >
+          <Trophy className="w-4 h-4 shrink-0" />
+          {bracketWinCount > 1 && <span className="text-[11px] font-mono font-semibold">×{bracketWinCount}</span>}
+        </button>
+        <button
+          type="button"
           aria-label="Toggle favorite switch"
           onClick={() => props.onToggleFavorite(activeSwitch.id)}
-          className={`p-2 min-w-[38px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-lg border ${
+          className={`p-2 min-w-[34px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-lg border ${
             isFavorite ? 'border-amber-mid bg-amber-soft text-amber-tint' : 'border-line bg-surface text-muted hover:text-ink'
           }`}
         >
@@ -242,6 +278,18 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
             </div>
             <p className="text-xs sm:text-sm text-ink-2 leading-relaxed">{summary.shortDesc}</p>
           </div>
+
+          <SwitchIntelligencePanel
+            sw={activeSwitch}
+            intel={intel}
+            percentiles={percentiles}
+            complexity="pro"
+            mods={mods}
+            onApplyMods={(next, sw) => {
+              props.onChangeMods(next);
+              acousticEngine.playTypingBurst(sw, next, activeProvider);
+            }}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
             <div className="sm:col-span-5 min-w-0">
@@ -335,26 +383,6 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
                 onAudition={props.onAudition}
                 onToggleCompare={props.onToggleCompare}
                 onOpenVisualGuide={props.onOpenVisualGuide}
-              />
-            </div>
-          </details>
-
-          <details className="group rounded-xl bg-canvas border border-line p-3.5">
-            <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-semibold text-ink">
-              <span>Switch Conclusions &amp; Suggested Mod Prescriptions</span>
-              <ChevronDown className="w-4 h-4 text-muted group-open:rotate-180 transition-transform" />
-            </summary>
-            <div className="pt-3">
-              <SwitchIntelligencePanel
-                sw={activeSwitch}
-                intel={intel}
-                percentiles={percentiles}
-                complexity="pro"
-                mods={mods}
-                onApplyMods={(next, sw) => {
-                  props.onChangeMods(next);
-                  acousticEngine.playTypingBurst(sw, next, activeProvider);
-                }}
               />
             </div>
           </details>

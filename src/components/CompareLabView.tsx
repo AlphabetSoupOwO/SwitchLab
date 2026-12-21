@@ -8,10 +8,15 @@ import {
 } from '../utils/compareSlots';
 import { estimateSpectrumCurve } from '../utils/spectrumEstimate';
 import { pickRandomSwitches } from '../utils/surpriseRecipes';
+import type { BracketState } from '../types/bracket';
+import { loadSavedBracket } from '../utils/bracketEngine';
+import type { BracketWinnerInput } from '../utils/bracketWinners';
 import { CompareBlindTestPanel } from './compare/CompareBlindTestPanel';
+import { CompareBracketView } from './compare/CompareBracketView';
 import { CompareChartsGrid } from './compare/CompareChartsGrid';
 import { CompareControlBar } from './compare/CompareControlBar';
 import { CompareMetricsTable } from './compare/CompareMetricsTable';
+import { CompareModeToggle, type CompareLabMode } from './compare/CompareModeToggle';
 import { CompareRadarChart } from './compare/CompareRadarChart';
 import { CompareSlotCard } from './compare/CompareSlotCard';
 import type { VisualDemoTopic } from './FeatureVisualDemos';
@@ -28,12 +33,18 @@ interface CompareLabViewProps {
   onDeletePreset?: (id: string) => void;
   onAudition: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void;
   onTypingBurst?: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void;
+  onBracketWinner?: (winner: BracketWinnerInput) => void;
+  onUndoBracketWinner?: (switchId: string) => void;
+  onViewWinnersInRepo?: () => void;
   onOpenVisualGuide?: (topic: VisualDemoTopic) => void;
 }
 
 export function CompareLabView({
-  switches, compare, mods, savedPresets, showCostPredictor = false, onUpdateCompare, onSavePreset, onDeletePreset, onAudition, onTypingBurst, onOpenVisualGuide,
+  switches, compare, mods, savedPresets, showCostPredictor = false, onUpdateCompare, onSavePreset, onDeletePreset,
+  onAudition, onTypingBurst, onBracketWinner, onUndoBracketWinner, onViewWinnersInRepo, onOpenVisualGuide,
 }: CompareLabViewProps) {
+  const [labMode, setLabMode] = useState<CompareLabMode>('grid');
+  const [bracketState, setBracketState] = useState<BracketState | null>(() => loadSavedBracket());
   const [showCharts, setShowCharts] = useState(false);
   const [showSpecTable, setShowSpecTable] = useState(false);
   const [blindMode, setBlindMode] = useState(false);
@@ -95,6 +106,7 @@ export function CompareLabView({
   }, [blindOrder, resolvedSlots]);
 
   useEffect(() => {
+    if (labMode !== 'grid') return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.repeat) return;
@@ -110,7 +122,7 @@ export function CompareLabView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [resolvedSlots, blindEntries, blindMode, auditionSlot]);
+  }, [labMode, resolvedSlots, blindEntries, blindMode, auditionSlot]);
 
   const playSequence = () => {
     if (isSequencing) return stopSequence();
@@ -236,8 +248,51 @@ export function CompareLabView({
     }
   };
 
+  const handleLoadWinnerToSlotA = (switchId: string) => {
+    const next = rawSlots.map((s, idx) => (idx === 0 ? { ...s, switchId, vacant: false } : s));
+    onUpdateCompare(syncCompareAligned(compare, next, switches));
+    setLabMode('grid');
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <CompareModeToggle
+        mode={labMode}
+        hasActiveBracket={Boolean(bracketState && !bracketState.completed)}
+        onChange={(next) => { stopSequence(); setLabMode(next); }}
+      />
+
+      {labMode === 'bracket' ? (
+        <CompareBracketView
+          switches={switches}
+          globalMods={mods}
+          savedPresets={savedPresets}
+          lockSameProvider={compare.lockSameProvider}
+          rejectDspFallback={Boolean(compare.rejectDspFallback)}
+          showCostPredictor={showCostPredictor}
+          bracket={bracketState}
+          onChangeBracket={setBracketState}
+          onToggleLockSameProvider={() => {
+            if (!compare.lockSameProvider) {
+              onUpdateCompare(syncCompareAligned(compare, rawSlots, switches, { lockSameProvider: true, rejectDspFallback: false }));
+            } else {
+              onUpdateCompare({ ...compare, lockSameProvider: false });
+            }
+          }}
+          onRejectDspFallback={() => onUpdateCompare(syncCompareAligned(compare, rawSlots, switches, { rejectDspFallback: true }))}
+          onAllowDspFallback={() => onUpdateCompare(syncCompareAligned(compare, rawSlots, switches, { rejectDspFallback: false }))}
+          onLoadWinnerToSlotA={handleLoadWinnerToSlotA}
+          onBracketWinner={onBracketWinner}
+          onUndoBracketWinner={onUndoBracketWinner}
+          onViewWinnersInRepo={onViewWinnersInRepo}
+          onAudition={onAudition}
+          onTypingBurst={onTypingBurst}
+          onSavePreset={onSavePreset}
+          onDeletePreset={onDeletePreset}
+          onOpenVisualGuide={onOpenVisualGuide}
+        />
+      ) : (
+        <>
       <CompareControlBar
         slotCount={resolvedSlots.length} maxSlots={MAX_COMPARE_SLOTS} lockSameProvider={compare.lockSameProvider}
         blindMode={blindMode} isAllSameSource={isAllSameSource} hasSameSwitchVariants={hasSameSwitchVariants}
@@ -319,6 +374,8 @@ export function CompareLabView({
         showCostPredictor={showCostPredictor}
         onSelect={addSlot} onClose={() => setAddPickerOpen(false)}
       />
+        </>
+      )}
     </div>
   );
 }

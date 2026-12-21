@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useEffect, lazy, Suspense, useMemo, useState } from 'react';
 import { acousticEngine } from './audio/acousticEngine';
 import { AppHeader } from './components/AppHeader';
 import { HomeOverview } from './components/HomeOverview';
@@ -11,10 +11,16 @@ import { useCatalogSync } from './hooks/useCatalogSync';
 import { useStudioAudio } from './hooks/useStudioAudio';
 import { useStudioState } from './hooks/useStudioState';
 import { useThemeMode } from './hooks/useThemeMode';
+import {
+  buildBracketWinnerWinMap, loadBracketWinners, loadRepoWinnersFilter, recordBracketWinner,
+  removeBracketWinner, saveBracketWinners, saveRepoWinnersFilter, syncRepoWinnersQueryParam,
+  unrecordBracketWinner, type BracketWinnerInput,
+} from './utils/bracketWinners';
 import { getCompareSlotLabelMap, normalizeCompareSlots, syncCompareAligned, toggleCompareSwitch } from './utils/compareSlots';
 import { cullDuplicateSwitches } from './utils/switchDeduplicator';
 import { generateSurpriseModRecipe, pickRandomSwitches } from './utils/surpriseRecipes';
 import type { SurpriseModRecipe } from './data/surpriseModPool';
+import type { BracketWinnerRecord } from './types/bracket';
 import type { SwitchProfile } from './types/switch';
 
 const RepositorySection = lazy(() => import('./components/RepositorySection').then((m) => ({ default: m.RepositorySection })));
@@ -38,9 +44,53 @@ export default function App() {
   const [modDrawerOpen, setModDrawerOpen] = useState(false);
   const [repoDrawerOpen, setRepoDrawerOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [bracketWinners, setBracketWinners] = useState<BracketWinnerRecord[]>(() => loadBracketWinners());
+  const [repoWinnersOnly, setRepoWinnersOnly] = useState<boolean>(() => loadRepoWinnersFilter());
   const { switches: rawSwitches, sources, snapshotBuiltAt, syncNotice, handleScrapeSource, handleImportPack } = useCatalogSync(s.setActiveSwitchId);
   const dedupe = useMemo(() => cullDuplicateSwitches(rawSwitches), [rawSwitches]);
   const switches = dedupe.switches;
+  const bracketWinnerMap = useMemo(() => buildBracketWinnerWinMap(bracketWinners), [bracketWinners]);
+
+  useEffect(() => {
+    saveRepoWinnersFilter(repoWinnersOnly);
+    if (s.activeTab === 'repository') syncRepoWinnersQueryParam(repoWinnersOnly);
+  }, [repoWinnersOnly, s.activeTab]);
+
+  const handleRecordBracketWinner = (input: BracketWinnerInput) => {
+    setBracketWinners((prev) => {
+      const next = recordBracketWinner(prev, input);
+      saveBracketWinners(next);
+      return next;
+    });
+  };
+
+  const handleUndoBracketWinner = (switchId: string) => {
+    setBracketWinners((prev) => {
+      const next = unrecordBracketWinner(prev, switchId);
+      saveBracketWinners(next);
+      return next;
+    });
+  };
+
+  const handleRemoveBracketWinner = (switchId: string) => {
+    setBracketWinners((prev) => {
+      const next = removeBracketWinner(prev, switchId);
+      saveBracketWinners(next);
+      return next;
+    });
+  };
+
+  const handleClearAllBracketWinners = () => {
+    setBracketWinners([]);
+    saveBracketWinners([]);
+  };
+
+  const handleViewWinnersInRepo = () => {
+    setRepoWinnersOnly(true);
+    saveRepoWinnersFilter(true);
+    s.setActiveTab('repository');
+    syncRepoWinnersQueryParam(true);
+  };
 
   const activeSwitch = useMemo(() => {
     const direct = switches.find((sw) => sw.id === s.activeSwitchId);
@@ -156,6 +206,13 @@ export default function App() {
                   onUnlockExtended={() => handleScrapeSource('tier-extended', 'extended')}
                   onOpenSources={() => s.setActiveTab('sources')}
                   onOpenVisualGuide={s.openVisualGuide}
+                  winnersOnly={repoWinnersOnly}
+                  bracketWinnerMap={bracketWinnerMap}
+                  onToggleWinnersOnly={() => setRepoWinnersOnly((p) => !p)}
+                  onResetWinnersOnly={() => setRepoWinnersOnly(false)}
+                  onRemoveWinner={handleRemoveBracketWinner}
+                  onClearAllWinners={handleClearAllBracketWinners}
+                  onOpenCompareLab={() => s.setActiveTab('compare')}
                 />
               )}
 
@@ -171,6 +228,9 @@ export default function App() {
                   onDeletePreset={s.handleDeletePreset}
                   onAudition={audio.handleAudition}
                   onTypingBurst={audio.handleTypingBurst}
+                  onBracketWinner={handleRecordBracketWinner}
+                  onUndoBracketWinner={handleUndoBracketWinner}
+                  onViewWinnersInRepo={handleViewWinnersInRepo}
                   onOpenVisualGuide={s.openVisualGuide}
                 />
               )}

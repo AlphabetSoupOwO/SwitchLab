@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { AudioLines, GitCompare, Layers, Play, Star } from 'lucide-react';
+import { AudioLines, GitCompare, Layers, Play, Star, Trophy } from 'lucide-react';
 import type { SwitchProfile } from '../../types/switch';
 import { estimateSwitchCostTier } from '../../utils/costPredictor';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
@@ -14,6 +14,7 @@ interface SwitchGridCardProps {
   isSelected: boolean;
   compareSlotLabel: string | null;
   isFavorite: boolean;
+  bracketWinCount?: number;
   showCostPredictor?: boolean;
   culledDupCount?: number;
   onInspectDuplicates?: (name: string) => void;
@@ -22,6 +23,7 @@ interface SwitchGridCardProps {
   onTypingBurst?: (sw: SwitchProfile) => void;
   onToggleCompare: (id: string) => void;
   onToggleFavorite: (id: string) => void;
+  onRemoveWinner?: (id: string) => void;
 }
 
 export const SwitchGridCard = memo(function SwitchGridCard({
@@ -29,6 +31,7 @@ export const SwitchGridCard = memo(function SwitchGridCard({
   isSelected,
   compareSlotLabel,
   isFavorite,
+  bracketWinCount = 0,
   showCostPredictor = false,
   culledDupCount = 0,
   onInspectDuplicates,
@@ -37,6 +40,7 @@ export const SwitchGridCard = memo(function SwitchGridCard({
   onTypingBurst,
   onToggleCompare,
   onToggleFavorite,
+  onRemoveWinner,
 }: SwitchGridCardProps) {
   const summary = getSwitchQuickSummary(sw);
   const intel = deriveSwitchIntelligence(sw);
@@ -110,10 +114,10 @@ export const SwitchGridCard = memo(function SwitchGridCard({
         </button>
       </div>
 
-      <div className="pt-2 border-t border-line-soft flex items-center justify-between gap-1.5 text-xs shrink-0 min-w-0">
-        <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-subtle leading-snug min-w-0">
+      <div className="pt-2 border-t border-line-soft flex items-center justify-between gap-1 text-xs shrink-0 min-w-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] font-mono tabular-nums text-subtle leading-snug min-w-0">
           <span className="inline-flex items-center gap-1 shrink-0">
-            <span className="hidden min-[360px]:inline">Tier</span>
+            <span className="hidden sm:inline">Tier</span>
             <TierGradeBadge grade={tierGrade} />
             <span className="text-ink-2 font-medium">({summary.ratings.overall})</span>
           </span>
@@ -126,16 +130,31 @@ export const SwitchGridCard = memo(function SwitchGridCard({
               type="button"
               onClick={() => onInspectDuplicates(sw.name)}
               title="Inspect merged duplicate sources"
-              className="min-h-[36px] sm:min-h-0 px-1.5 sm:px-2 py-1 rounded border border-line bg-canvas text-muted hover:text-ink text-[11px] font-mono flex items-center gap-1 whitespace-nowrap"
+              className="min-h-[36px] sm:min-h-0 px-1.5 sm:px-2 py-1 rounded border border-line bg-canvas text-muted hover:text-ink text-[10px] sm:text-[11px] font-mono flex items-center gap-0.5 sm:gap-1 whitespace-nowrap"
             >
               <Layers className="w-3 h-3" />+{culledDupCount}
             </button>
           )}
           <button
             type="button"
+            disabled={bracketWinCount <= 0 || !onRemoveWinner}
+            onClick={() => onRemoveWinner?.(sw.id)}
+            aria-label={bracketWinCount > 0 ? `Remove ${sw.name} from bracket winners` : `${sw.name} has no saved bracket win`}
+            title={bracketWinCount > 0 ? `Bracket winner (${bracketWinCount}) — click to remove` : 'Win a Bracket Shootout in Compare Lab to earn a trophy'}
+            className={`px-1.5 py-2 sm:py-1.5 min-w-[28px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center gap-0.5 rounded border transition-colors ${
+              bracketWinCount > 0
+                ? 'border-amber-mid text-amber-tint bg-amber-soft hover:border-rose-400 hover:text-rose-300'
+                : 'border-line text-subtle/55 cursor-default'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+            {bracketWinCount > 1 && <span className="text-[10px] font-mono font-semibold">×{bracketWinCount}</span>}
+          </button>
+          <button
+            type="button"
             onClick={() => onToggleFavorite(sw.id)}
             aria-label={isFavorite ? `Remove ${sw.name} from favorites` : `Save ${sw.name}`}
-            className={`p-2 sm:p-1.5 min-w-[34px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded border transition-colors ${
+            className={`p-1.5 min-w-[28px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded border transition-colors ${
               isFavorite ? 'border-amber-mid text-amber-tint bg-amber-soft' : 'border-line text-subtle hover:text-ink'
             }`}
           >
@@ -145,7 +164,7 @@ export const SwitchGridCard = memo(function SwitchGridCard({
             type="button"
             onClick={() => onToggleCompare(sw.id)}
             title={compareSlotLabel ? `Remove from Compare Lab (Slot ${compareSlotLabel})` : 'Push to Compare Lab'}
-            className={`min-h-[36px] sm:min-h-0 px-2 py-1 rounded border text-[11px] font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${
+            className={`min-h-[36px] sm:min-h-0 px-1.5 sm:px-2 py-1 rounded border text-[11px] font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${
               compareSlotLabel
                 ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold'
                 : 'border-line text-muted hover:text-ink'

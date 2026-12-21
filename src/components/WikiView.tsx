@@ -8,6 +8,7 @@ import { WikiBuyingTroubleshootSection } from './wiki/WikiBuyingTroubleshootSect
 import { WikiGlossarySection } from './wiki/WikiGlossarySection';
 import { WikiHardwareSection } from './wiki/WikiHardwareSection';
 import { WikiIntroSection } from './wiki/WikiIntroSection';
+import { WikiMethodologySection } from './wiki/WikiMethodologySection';
 import { WikiModsSection } from './wiki/WikiModsSection';
 import { WikiTypesSoundSection } from './wiki/WikiTypesSoundSection';
 
@@ -54,6 +55,14 @@ export function WikiView({ switches, onNavigate, onOpenVisualGuide }: WikiViewPr
   const showTroubleshooting = matchesAnyKeyword(q, [
     'troubleshoot', 'fix', 'rattle', 'spacebar', 'ping', 'hollow', 'echo', 'mushy', 'chatter', 'double', 'loose', 'bent pin', 'dead key', 'problem',
   ]);
+  const showMethodology = matchesAnyKeyword(q, [
+    'data', 'math', 'calculation', 'calculate', 'formula', 'rating', 'ratings', 'grade', 'tier', 'percentile', 'percentiles', 'prediction', 'predictions',
+    'dba', 'loudness', 'cost', 'confidence', 'hysteresis', 'linearity', 'r2', 'spring rate', 'work', 'energy', 'kinetic', 'snapback',
+    'fft', 'biquad', 'dsp', 'rbj', 'scratch', 'ping', 'decay', 'dedupe', 'deduplication', 'duplicate', 'duplicates', 'merge', 'jaccard',
+    'scraper', 'authority', 'quiz', 'wildcard', 'wildcards', 'value pick', 'scorecard', 'methodology', 'pipeline', 'p-bump', 'd-bump',
+    'smoothness', 'warmth', 'crispness', 'control', 'quietness', 'speed', 'comfort', 'readiness', 'radar', 'prescription', 'csv',
+    'theremingoat', 'switchdb', 'switchesdb', 'mechvibes', 'klinkmac', 'monkeysounds', 'mechsim', 'wayclick', 'keyboard builder',
+  ]);
 
   const numbersChapter = WIKI_CHAPTERS.find((c) => c.id === 'numbers')!;
   const usingChapter = WIKI_CHAPTERS.find((c) => c.id === 'using-switchlab')!;
@@ -68,6 +77,7 @@ export function WikiView({ switches, onNavigate, onOpenVisualGuide }: WikiViewPr
     showModsSection ||
     showBuying ||
     showTroubleshooting ||
+    showMethodology ||
     numbersEntries.length > 0 ||
     usingEntries.length > 0;
 
@@ -122,7 +132,7 @@ export function WikiView({ switches, onNavigate, onOpenVisualGuide }: WikiViewPr
               <span>Jump to Chapter</span>
               <span>Swipe →</span>
             </div>
-            <div className="px-2 py-1 text-xs font-semibold text-muted hidden lg:block">8 Practical Chapters</div>
+            <div className="px-2 py-1 text-xs font-semibold text-muted hidden lg:block">9 Practical Chapters</div>
             <nav aria-label="Wiki chapters" className="flex lg:flex-col gap-1.5 lg:gap-1 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
               {WIKI_CHAPTERS.map((ch) => (
                 <button
@@ -188,6 +198,7 @@ export function WikiView({ switches, onNavigate, onOpenVisualGuide }: WikiViewPr
             entries={usingEntries}
             onOpenVisualGuide={onOpenVisualGuide}
           />
+          {showMethodology && <WikiMethodologySection />}
 
           {!hasAnyResult && (
             <div className="bg-surface border border-line rounded-xl p-8 text-center space-y-2">
@@ -197,7 +208,7 @@ export function WikiView({ switches, onNavigate, onOpenVisualGuide }: WikiViewPr
                 onClick={() => setQuery('')}
                 className="px-3.5 py-2 text-xs font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint"
               >
-                Show All 8 Wiki Chapters
+                Show All 9 Wiki Chapters
               </button>
             </div>
           )}

@@ -1,97 +1,115 @@
-import { Pause, Play, Volume2 } from 'lucide-react';
 import { useState } from 'react';
-import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import { playDemoWithMods } from './demoAudio';
-import { getStrokeDepth, useDemoAutoPlay } from './useDemoAutoPlay';
+import { DemoSegmentButton, DemoSegmentGroup, DemoShell } from './DemoShell';
+import { DemoSvgDefs } from './DemoStagePrimitives';
+import { useDemoPalette } from './demoTheme';
+import { useDemoAutoPlay } from './useDemoAutoPlay';
 
 export function SwitchFilmDemo() {
   const [manualFilmed, setManualFilmed] = useState(true);
-  const { autoState, autoIndex, phase, stopAuto, toggleAuto } = useDemoAutoPlay(2, 2600, 1500);
+  const { autoState, autoIndex, phase, kinematics, stopAuto, toggleAuto } = useDemoAutoPlay(2, 1800, 900);
   const filmed = autoState ? autoIndex === 1 : manualFilmed;
-  const isDark = useIsDarkTheme();
+  const p = useDemoPalette();
 
-  const cyan = isDark ? '#06B6D4' : '#0E7490';
-  const amber = isDark ? '#F59E0B' : '#B45309';
-  const depth = getStrokeDepth(phase);
-  const wobbleX = !filmed && depth > 0.2 ? Math.sin(phase * Math.PI * 16) * 2.8 : 0;
+  const { depth, topOutPulse } = kinematics;
+  const rattle = !filmed && (depth > 0.1 || topOutPulse > 0.1) ? Math.sin(phase * Math.PI * 26) * 3.8 : 0;
 
   return (
-    <div className="space-y-3 min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold text-ink">Switch Films (Housing Tightness)</span>
-          <button
-            type="button"
-            onClick={toggleAuto}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
-              autoState ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent' : 'border-line bg-canvas text-muted hover:text-ink'
-            }`}
-          >
-            {autoState ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-            {autoState ? 'Auto-Demo' : 'Play Loop'}
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded bg-canvas border border-line max-w-full">
-          <button
-            type="button"
+    <DemoShell
+      title="Switch Films"
+      subtitle="0.15mm Poron/PC gasket placed between top and bottom housings"
+      autoState={autoState}
+      onToggleAuto={toggleAuto}
+      stageTagLeft={filmed ? '0.15mm FILM · SEALED SEAM' : 'UNFILMED · HOUSING CHATTER'}
+      stageTagRight={filmed ? 'WOBBLE: ZERO' : 'WOBBLE: ACTIVE'}
+      controls={
+        <DemoSegmentGroup>
+          <DemoSegmentButton
+            active={!filmed}
             onClick={() => {
               stopAuto();
               setManualFilmed(false);
               playDemoWithMods({ switchFilm: false });
             }}
-            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${!filmed ? 'bg-panel text-ink font-semibold' : 'text-muted hover:text-ink'}`}
           >
             Unfilmed
-          </button>
-          <button
-            type="button"
+          </DemoSegmentButton>
+          <DemoSegmentButton
+            active={filmed}
             onClick={() => {
               stopAuto();
               setManualFilmed(true);
               playDemoWithMods({ switchFilm: true });
             }}
-            className={`px-2.5 py-1 text-xs rounded whitespace-nowrap transition-colors ${filmed ? 'bg-[#0E7490] dark:bg-[#06B6D4] text-[#FAF8F5] dark:text-[#0B0D10] font-semibold' : 'text-muted hover:text-ink'}`}
           >
             Filmed (0.15mm)
-          </button>
-        </div>
-      </div>
+          </DemoSegmentButton>
+        </DemoSegmentGroup>
+      }
+      stageChildren={
+        <svg viewBox="0 0 420 184" className="w-full h-full max-w-[460px]" aria-label="Switch film housing tolerance seam animation">
+          <DemoSvgDefs idPrefix="film" p={p} />
 
-      <div className="bg-canvas border border-line rounded-md p-3">
-        <svg viewBox="0 0 320 136" className="w-full h-34">
-          <text x="160" y="17" textAnchor="middle" fill={filmed ? cyan : amber} fontSize="8.5" fontFamily="JetBrains Mono, monospace">
-            {filmed ? 'PORON FILM SEALS SEAM · ZERO TOP CHATTER' : 'LOOSE TOP HOUSING RATTLES ON RETURN'}
+          {/* Bottom housing fixed in place */}
+          <path d="M118 106 L302 106 L288 152 L132 152 Z" fill="url(#film-housing-bot)" stroke={p.housingEdge} strokeWidth="1.5" />
+          {/* Snap-latch prongs */}
+          <rect x="112" y="106" width="8" height="20" rx="1.5" fill={p.neutralMid} />
+          <rect x="300" y="106" width="8" height="20" rx="1.5" fill={p.neutralMid} />
+          <text x="210" y="133" textAnchor="middle" fill={p.textSubtle} fontSize="8" fontFamily="JetBrains Mono, monospace">
+            BOTTOM HOUSING
           </text>
-          {/* Bottom housing */}
-          <path d="M84 88 L236 88 L226 122 L94 122 Z" fill={isDark ? '#1E293B' : '#334155'} stroke="var(--studio-border-strong)" />
-          {/* Film gasket */}
-          {filmed && (
-            <rect x="82" y="82" width="156" height="6" rx="1.5" fill={cyan} />
-          )}
-          {/* Top housing (wobbles when unfilmed) */}
-          <g transform={`translate(${wobbleX}, ${filmed ? 0 : -3})`}>
-            <path d="M104 50 L216 50 L236 82 L84 82 Z" fill={isDark ? '#334155' : '#475569'} stroke={filmed ? cyan : amber} strokeWidth="1.4" />
-            <rect x="146" y={34 + depth * 8} width="28" height="16" rx="2" fill={isDark ? '#E2E8F0' : '#DCE3EC'} stroke="#64748B" />
-          </g>
-          {/* Seam chatter arrows if unfilmed */}
-          {!filmed && (
-            <g stroke={amber} strokeWidth="1.5" fill="none">
-              <path d="M76 84 L62 78 M76 88 L60 90" />
-              <path d="M244 84 L258 78 M244 88 L260 90" />
+
+          {/* 0.15mm film gasket sealing the housing tolerance gap */}
+          {filmed ? (
+            <g>
+              <rect x="110" y="99" width="200" height="7" rx="2" fill={p.accent} opacity="0.92" />
+              <line x1="118" y1="101.5" x2="302" y2="101.5" stroke={p.accentBright} strokeWidth="1" opacity="0.6" />
+              <line x1="316" y1="102.5" x2="346" y2="102.5" stroke={p.accent} strokeWidth="1" strokeDasharray="2 2" />
+              <text x="352" y="105" fill={p.accent} fontSize="7.5" fontFamily="JetBrains Mono, monospace">0.15mm</text>
+            </g>
+          ) : (
+            <g>
+              {/* Open visible tolerance gap */}
+              <rect x="118" y="99" width="184" height="7" rx="1" fill="none" stroke={p.neutralMid} strokeWidth="1" strokeDasharray="4 3" opacity="0.65" />
+              <text x="352" y="105" fill={p.textMuted} fontSize="7.5" fontFamily="JetBrains Mono, monospace">GAP</text>
             </g>
           )}
-        </svg>
-      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted min-w-0">
-        <span className="w-full sm:w-auto sm:flex-1 min-w-0">
-          {filmed ? '0.15mm film fills tolerance gaps between top and bottom housing for a deeper, cleaner top-out.' : 'Loose top housings vibrate sideways during rapid typing, adding thin plastic rattle.'}
-        </span>
-        <button type="button" onClick={() => playDemoWithMods({ switchFilm: filmed })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-cyan-accent hover:border-cyan-accent flex items-center gap-1.5 shrink-0 font-medium whitespace-nowrap">
-          <Volume2 className="w-3.5 h-3.5" /> Hear It
-        </button>
-      </div>
-    </div>
+          {/* Top housing + moving stem (wobbles when unfilmed) */}
+          <g transform={`translate(${rattle}, ${filmed ? 0 : -4})`}>
+            <path d="M142 52 L278 52 L302 98 L118 98 Z" fill="url(#film-housing-top)" stroke={filmed ? p.accent : p.neutralHigh} strokeWidth="1.6" />
+            <rect x="188" y={28 + depth * 12} width="44" height="26" rx="3" fill="url(#film-stem)" stroke={p.stemEdge} strokeWidth="1.2" />
+            <text x="210" y="80" textAnchor="middle" fill={p.isDark ? '#E5E7EB' : p.textMain} fontSize="8" fontFamily="JetBrains Mono, monospace">
+              TOP HOUSING
+            </text>
+          </g>
+
+          {/* Lateral chatter vibration waves when unfilmed */}
+          {!filmed && (
+            <g stroke={p.neutralHigh} strokeWidth="1.8" fill="none" strokeLinecap="round" opacity={0.45 + Math.abs(rattle) * 0.14}>
+              <path d="M104 92 L84 86 M104 100 L80 100 M104 108 L84 114" />
+              <path d="M316 92 L336 86 M316 100 L340 100 M316 108 L336 114" />
+            </g>
+          )}
+
+          {/* Sealed top-out indicator pulse when filmed */}
+          {filmed && topOutPulse > 0.15 && (
+            <line x1="146" y1="52" x2="274" y2="52" stroke={p.accentBright} strokeWidth={2 + topOutPulse * 2} opacity={topOutPulse} strokeLinecap="round" />
+          )}
+
+          <text x="210" y="170" textAnchor="middle" fill={filmed ? p.accent : p.textMuted} fontSize="8" fontFamily="JetBrains Mono, monospace">
+            {filmed ? 'TIGHT COMPRESSION · DEEPER TOP-OUT' : 'TOLERANCE PLAY · SIDEWAYS RATTLE'}
+          </text>
+        </svg>
+      }
+      description={
+        filmed
+          ? 'Compressing a 0.15mm Poron or polycarbonate gasket between the housings locks out lateral play for a fuller, cleaner return sound.'
+          : 'When loose housing latches leave a hairline gap, the top shell chatters sideways on rapid keystrokes and sounds thin.'
+      }
+      metricBadge={filmed ? 'Tolerance: Sealed seam · Deeper, lower-pitched top-out' : 'Tolerance: Loose top shell · Thin plastic chatter'}
+      audioLabel="Hear It"
+      onPlayAudio={() => playDemoWithMods({ switchFilm: filmed })}
+    />
   );
 }

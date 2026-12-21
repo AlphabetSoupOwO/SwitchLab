@@ -26,7 +26,7 @@ export function SwitchCrossSectionSvg({
   const housingStroke = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.28)';
   const stemStroke = isDark ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.34)';
   const clickIdleStroke = isDark ? '#CBD5E1' : '#64748B';
-  const clickActiveStroke = isDark ? '#22D3EE' : '#0891B2';
+  const clickActiveStroke = isDark ? '#FDE68A' : '#C2590A';
 
   const hasActuationEffect = isTactileBump || isClickSnap;
   const leafPath = isClickSnap
@@ -81,9 +81,9 @@ export function SwitchCrossSectionSvg({
 
       {isClickSnap && (
         <g>
-          <circle cx="96" cy="127" r="14" fill="rgba(6,182,212,0.12)" stroke={clickActiveStroke} strokeWidth="1.4" opacity="0.7" />
-          <circle cx="96" cy="127" r="8" fill="rgba(6,182,212,0.24)" stroke={clickActiveStroke} strokeWidth="2" />
-          <circle cx="132" cy="108" r="7" fill="rgba(6,182,212,0.18)" stroke="#06B6D4" strokeWidth="1.6" />
+          <circle cx="96" cy="127" r="14" fill="rgba(245,158,11,0.14)" stroke={clickActiveStroke} strokeWidth="1.4" opacity="0.72" />
+          <circle cx="96" cy="127" r="8" fill="rgba(245,158,11,0.26)" stroke={clickActiveStroke} strokeWidth="2" />
+          <circle cx="132" cy="108" r="7" fill="rgba(245,158,11,0.2)" stroke="#F59E0B" strokeWidth="1.6" />
         </g>
       )}
 

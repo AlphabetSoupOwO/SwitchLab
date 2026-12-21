@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getStrokeDepth, getStrokeKinematics } from './demoPhysics';
 
 function prefersReducedMotion(): boolean {
   try {
@@ -10,56 +11,71 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * Automatically cycles demo comparison states before the user clicks a manual toggle.
- * Also provides a continuous 0..1 stroke cycle for lively SVG physics animations.
+ * Single-clock animation & state-cycling controller for visual demos.
+ * State switches (`autoIndex`) are mathematically locked to exact keystroke cycle boundaries
+ * (phase === 0) so transitions never fire awkwardly mid-press.
  */
-export function useDemoAutoPlay(stateCount: number, switchEveryMs = 2600, strokeCycleMs = 1700) {
+export function useDemoAutoPlay(stateCount: number, switchEveryMs = 1900, strokeCycleMs = 950) {
   const safeCount = Math.max(1, stateCount);
+  const safeStrokeMs = Math.max(400, strokeCycleMs);
+  const strokesPerState = Math.max(1, Math.round(switchEveryMs / safeStrokeMs));
+
   const [autoState, setAutoState] = useState(() => !prefersReducedMotion());
-  const [autoIndex, setAutoIndex] = useState(0);
-  const [phase, setPhase] = useState(0.35);
+  const [clockMs, setClockMs] = useState(() => safeStrokeMs * 0.21);
+  const [pausedIndex, setPausedIndex] = useState(0);
+  const autoStateRef = useRef(autoState);
+  autoStateRef.current = autoState;
 
   useEffect(() => {
-    if (!autoState || safeCount <= 1) return;
-    const id = window.setInterval(() => {
-      setAutoIndex((prev) => (prev + 1) % safeCount);
-    }, switchEveryMs);
-    return () => window.clearInterval(id);
-  }, [autoState, safeCount, switchEveryMs]);
-
-  useEffect(() => {
-    if (prefersReducedMotion() || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return;
+    if (prefersReducedMotion() || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      return;
+    }
     let rafId = 0;
-    const start = performance.now();
+    let lastTick = performance.now();
     let lastEmit = 0;
+    let elapsed = clockMs;
+
     const tick = (now: number) => {
-      if (now - lastEmit >= 35) {
+      const dt = Math.min(80, now - lastTick);
+      lastTick = now;
+      if (!document.hidden && now - lastEmit >= 16) {
+        elapsed += dt;
         lastEmit = now;
-        setPhase(((now - start) % strokeCycleMs) / strokeCycleMs);
+        setClockMs(elapsed);
+      } else if (document.hidden) {
+        lastTick = now;
       }
       rafId = window.requestAnimationFrame(tick);
     };
+
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [strokeCycleMs]);
+    // Only restart RAF loop when stroke duration changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [safeStrokeMs]);
 
-  const stopAuto = useCallback(() => setAutoState(false), []);
+  const totalStrokes = Math.floor(clockMs / safeStrokeMs);
+  const phase = (clockMs % safeStrokeMs) / safeStrokeMs;
+  const computedAutoIndex = Math.floor(totalStrokes / strokesPerState) % safeCount;
+
+  const stopAuto = useCallback(() => {
+    setPausedIndex((prev) => (autoStateRef.current ? computedAutoIndex : prev));
+    setAutoState(false);
+  }, [computedAutoIndex]);
+
   const resumeAuto = useCallback(() => setAutoState(true), []);
+  const toggleAuto = useCallback(() => setAutoState((p) => !p), []);
+  const kinematics = useMemo(() => getStrokeKinematics(phase), [phase]);
 
   return {
     autoState,
-    autoIndex: autoIndex % safeCount,
+    autoIndex: autoState ? computedAutoIndex : pausedIndex % safeCount,
     phase,
+    kinematics,
     stopAuto,
     resumeAuto,
-    toggleAuto: useCallback(() => setAutoState((p) => !p), []),
+    toggleAuto,
   };
 }
 
-/** Converts linear 0..1 cycle into a natural keystroke press-and-return depth (0..1). */
-export function getStrokeDepth(phase: number): number {
-  if (phase < 0.22) return phase / 0.22; // downstroke
-  if (phase < 0.42) return 1; // bottom-out dwell
-  if (phase < 0.68) return 1 - (phase - 0.42) / 0.26; // spring return
-  return 0; // rest at top
-}
+export { getStrokeDepth };

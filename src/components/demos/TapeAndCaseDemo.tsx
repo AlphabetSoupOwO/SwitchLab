@@ -1,111 +1,144 @@
-import { Pause, Play, Volume2 } from 'lucide-react';
 import { useState } from 'react';
-import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import { playDemoWithMods } from './demoAudio';
+import { DemoSegmentButton, DemoSegmentGroup, DemoShell } from './DemoShell';
+import { DemoSvgDefs } from './DemoStagePrimitives';
+import { useDemoPalette } from './demoTheme';
 import { useDemoAutoPlay } from './useDemoAutoPlay';
 
 export function TapeAndCaseDemo() {
   const [manualTape, setManualTape] = useState(2);
-  const [manualFoam, setManualFoam] = useState(80);
-  const { autoState, autoIndex, phase, stopAuto, toggleAuto } = useDemoAutoPlay(3, 2500, 1400);
+  const [manualFoam, setManualFoam] = useState(85);
+  const { autoState, autoIndex, phase, stopAuto, toggleAuto } = useDemoAutoPlay(3, 1900, 950);
 
   const tapeLayers = autoState ? (autoIndex === 0 ? 0 : autoIndex === 1 ? 2 : 3) : manualTape;
   const caseFoam = autoState ? (autoIndex === 0 ? 0 : 85) : manualFoam;
-  const isDark = useIsDarkTheme();
-  const cyan = isDark ? '#06B6D4' : '#0891B2';
-  const amber = isDark ? '#F59E0B' : '#D97706';
-  const rayProgress = (phase * 1.4) % 1;
+  const p = useDemoPalette();
+  const ray = (phase * 1.35) % 1;
 
   return (
-    <div className="space-y-3 min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold text-ink">Tempest Tape + Case Foam</span>
-          <button
-            type="button"
-            onClick={toggleAuto}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded border flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
-              autoState
-                ? 'border-indigo-accent/40 bg-indigo-soft text-indigo-accent'
-                : 'border-line bg-canvas text-muted hover:text-ink'
-            }`}
-          >
-            {autoState ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-            {autoState ? 'Auto-Demo' : 'Play Loop'}
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 max-w-full">
-          <button
-            type="button"
+    <DemoShell
+      title="Tempest Tape & Case Foam"
+      subtitle="Control underside PCB reflections and hollow aluminum cavity ring"
+      autoState={autoState}
+      onToggleAuto={toggleAuto}
+      stageTagLeft={
+        caseFoam > 0
+          ? tapeLayers > 0 ? `${tapeLayers}L TAPE + PORON FOAM` : 'PORON CASE FOAM ONLY'
+          : tapeLayers > 0 ? `${tapeLayers}L TAPE · EMPTY CASE` : 'STOCK EMPTY CAVITY'
+      }
+      stageTagRight={caseFoam > 0 ? 'DAMPED' : 'HOLLOW ECHO'}
+      controls={
+        <DemoSegmentGroup>
+          <DemoSegmentButton
+            active={tapeLayers > 0}
             onClick={() => {
               stopAuto();
               const next = tapeLayers === 0 ? 3 : 0;
               setManualTape(next);
               playDemoWithMods({ tapeMod: next, caseFoam });
             }}
-            className={`px-2.5 py-1 text-xs rounded border whitespace-nowrap transition-colors ${tapeLayers > 0 ? 'border-[#D97706]/60 bg-amber-soft text-amber-tint font-semibold' : 'border-line text-muted hover:text-ink'}`}
           >
             Tape: {tapeLayers}L
-          </button>
-          <button
-            type="button"
+          </DemoSegmentButton>
+          <DemoSegmentButton
+            active={caseFoam > 0}
             onClick={() => {
               stopAuto();
               const next = caseFoam > 0 ? 0 : 85;
               setManualFoam(next);
               playDemoWithMods({ tapeMod: tapeLayers, caseFoam: next });
             }}
-            className={`px-2.5 py-1 text-xs rounded border whitespace-nowrap transition-colors ${caseFoam > 0 ? 'border-[#0891B2]/60 bg-cyan-soft text-cyan-tint font-semibold' : 'border-line text-muted hover:text-ink'}`}
           >
-            Case Foam: {caseFoam > 0 ? 'On' : 'Empty'}
-          </button>
-        </div>
-      </div>
+            Foam: {caseFoam > 0 ? 'On' : 'Empty'}
+          </DemoSegmentButton>
+        </DemoSegmentGroup>
+      }
+      stageChildren={
+        <svg viewBox="0 0 420 184" className="w-full h-full max-w-[460px]" aria-label="Tempest tape and case foam acoustic reflection cross-section">
+          <DemoSvgDefs idPrefix="tapecase" p={p} />
 
-      <div className="bg-canvas border border-line rounded-md p-3">
-        <svg viewBox="0 0 320 144" className="w-full h-36">
-          <rect x="30" y="14" width="260" height="16" rx="2" fill={isDark ? '#1E293B' : '#334155'} stroke="var(--studio-border-strong)" />
-          <text x="160" y="25" textAnchor="middle" fill="#E2E8F0" fontSize="8" fontFamily="JetBrains Mono, monospace">PCB UNDERSIDE</text>
+          {/* Top PCB assembly */}
+          <rect x="44" y="20" width="332" height="22" rx="3" fill="url(#tapecase-pcb)" stroke={p.housingEdge} strokeWidth="1.4" />
+          <line x1="62" y1="31" x2="146" y2="31" stroke={p.pcbPad} strokeWidth="1.3" strokeOpacity="0.45" />
+          <line x1="274" y1="31" x2="358" y2="31" stroke={p.pcbPad} strokeWidth="1.3" strokeOpacity="0.45" />
+          <text x="210" y="34" textAnchor="middle" fill="#E2E8F0" fontSize="8.5" fontFamily="JetBrains Mono, monospace">
+            PCB UNDERSIDE
+          </text>
 
+          {/* Tempest painter's tape layers stacked beneath PCB */}
           {Array.from({ length: tapeLayers }).map((_, i) => (
-            <rect key={i} x="34" y={33 + i * 5} width="252" height="4" rx="1" fill={amber} opacity={0.9 - i * 0.14} />
+            <rect
+              key={i}
+              x="50"
+              y={45 + i * 6.5}
+              width="320"
+              height="5"
+              rx="1.5"
+              fill={p.accent}
+              opacity={0.94 - i * 0.16}
+            />
           ))}
-
-          {/* Animated acoustic reflection rays strictly below tape without crossing PCB text */}
           {tapeLayers > 0 && (
-            <g stroke={amber} strokeWidth="1.6" fill="none" opacity={1 - rayProgress * 0.55}>
-              <path d={`M95 ${53 + rayProgress * 8} L105 ${48 + rayProgress * 3} L115 ${53 + rayProgress * 8}`} />
-              <path d={`M150 ${53 + rayProgress * 8} L160 ${48 + rayProgress * 3} L170 ${53 + rayProgress * 8}`} />
-              <path d={`M205 ${53 + rayProgress * 8} L215 ${48 + rayProgress * 3} L225 ${53 + rayProgress * 8}`} />
+            <text x="378" y={51 + (tapeLayers - 1) * 3} fill={p.accent} fontSize="7.5" fontFamily="JetBrains Mono, monospace">
+              {tapeLayers}L
+            </text>
+          )}
+
+          {/* Warm low-mid upward reflection chevrons */}
+          {tapeLayers > 0 && (
+            <g stroke={p.accent} strokeWidth="1.9" fill="none" strokeLinecap="round" opacity={0.95 - ray * 0.55}>
+              {[120, 210, 300].map((cx) => (
+                <path
+                  key={cx}
+                  d={`M${cx - 14} ${74 + ray * 9} L${cx} ${65 + ray * 4} L${cx + 14} ${74 + ray * 9}`}
+                />
+              ))}
             </g>
           )}
 
+          {/* Lower cavity: Poron foam absorption vs hollow metallic standing-wave bounce */}
           {caseFoam > 0 ? (
             <g>
-              <rect x="30" y="72" width="260" height="24" rx="2" fill={isDark ? 'rgba(6, 182, 212, 0.18)' : 'rgba(8, 145, 178, 0.14)'} stroke={cyan} />
-              <circle cx={85 + rayProgress * 55} cy="84" r="3" fill={cyan} opacity={1 - rayProgress} />
-              <circle cx={235 - rayProgress * 55} cy="84" r="3" fill={cyan} opacity={1 - rayProgress} />
+              <rect x="44" y="96" width="332" height="32" rx="4" fill={p.accentSoft} stroke={p.accentStroke} strokeWidth="1.3" />
+              <rect x="44" y="96" width="332" height="32" rx="4" fill="url(#tapecase-foam-cells)" />
+              <text x="210" y="115" textAnchor="middle" fill={p.isDark ? p.accentBright : p.accentDeep} fontSize="8" fontFamily="JetBrains Mono, monospace">
+                PORON CASE FOAM · TRAPS HOLLOW RESONANCE
+              </text>
+              {/* Soft damped energy particles fading inward */}
+              <circle cx={96 + ray * 56} cy="112" r={4 - ray * 2.2} fill={p.accent} opacity={(1 - ray) * 0.75} />
+              <circle cx={324 - ray * 56} cy="112" r={4 - ray * 2.2} fill={p.accent} opacity={(1 - ray) * 0.75} />
             </g>
           ) : (
-            <g stroke={isDark ? '#94A3B8' : '#64748B'} strokeWidth="1.4" strokeDasharray="3 3" fill="none">
-              <path d="M70 70 L115 96 L160 70 L205 96 L250 70" strokeDashoffset={-rayProgress * 24} />
+            <g>
+              <rect x="44" y="96" width="332" height="32" rx="4" fill="none" stroke={p.neutralMid} strokeWidth="1" strokeDasharray="3 4" opacity="0.45" />
+              <path
+                d="M72 99 L128 125 L184 99 L240 125 L296 99 L348 125"
+                fill="none"
+                stroke={p.neutralHigh}
+                strokeWidth="1.9"
+                strokeDasharray="6 4"
+                strokeDashoffset={-ray * 40}
+                opacity="0.78"
+              />
             </g>
           )}
 
-          <rect x="20" y="102" width="280" height="14" rx="2" fill={isDark ? '#334155' : '#475569'} />
-          <text x="160" y="133" textAnchor="middle" fill={caseFoam > 0 ? (isDark ? '#22D3EE' : '#0E7490') : (isDark ? '#FBBF24' : '#B45309')} fontSize="8.5" fontFamily="JetBrains Mono, monospace">
-            {caseFoam > 0 ? 'PORON FOAM ABSORBS HOLLOW RING' : 'EMPTY CAVITY = METALLIC CASE PING'}
+          {/* CNC aluminum bottom case tray */}
+          <path d="M28 134 L392 134 L382 154 L38 154 Z" fill="url(#tapecase-housing-bot)" stroke={p.housingEdge} strokeWidth="1.4" />
+          <text x="210" y="147" textAnchor="middle" fill={p.textSubtle} fontSize="8" fontFamily="JetBrains Mono, monospace">
+            ALUMINUM BOTTOM CASE
           </text>
+          {caseFoam === 0 && (
+            <text x="210" y="170" textAnchor="middle" fill={p.textMuted} fontSize="8" fontFamily="JetBrains Mono, monospace">
+              EMPTY AIR CAVITY · METALLIC CASE PING
+            </text>
+          )}
         </svg>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted min-w-0">
-        <span className="w-full sm:w-auto sm:flex-1 min-w-0">Tape reflects warm low-mids upward; case foam soaks up hollow metallic echo.</span>
-        <button type="button" onClick={() => playDemoWithMods({ tapeMod: tapeLayers, caseFoam })} className="px-3 py-1.5 rounded bg-panel border border-line-strong text-amber-accent hover:border-amber-accent flex items-center gap-1.5 shrink-0 font-medium whitespace-nowrap">
-          <Volume2 className="w-3.5 h-3.5" /> Hear It
-        </button>
-      </div>
-    </div>
+      }
+      description="Masking tape across the underside reflects warm low-mids upward while porous case foam absorbs hollow metallic ringing inside the chassis."
+      metricBadge={`Current stack: ${tapeLayers} tape layer${tapeLayers === 1 ? '' : 's'} · Case foam ${caseFoam > 0 ? 'installed' : 'removed'}`}
+      audioLabel="Hear It"
+      onPlayAudio={() => playDemoWithMods({ tapeMod: tapeLayers, caseFoam })}
+    />
   );
 }

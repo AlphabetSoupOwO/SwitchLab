@@ -1,0 +1,98 @@
+export interface PipelineStage {
+  step: string;
+  title: string;
+  summary: string;
+  details: string;
+}
+
+export interface SourceAuthorityRow {
+  source: string;
+  baseWeight: string;
+  bonusRule: string;
+  provides: string;
+}
+
+export interface PhysicsMetricRow {
+  metric: string;
+  formula: string;
+  meaning: string;
+}
+
+export interface AudioDspRow {
+  stage: string;
+  windowOrRange: string;
+  howItWorks: string;
+}
+
+export const WIKI_PIPELINE_STAGES: PipelineStage[] = [
+  {
+    step: '01',
+    title: 'Multi-Source Ingestion',
+    summary: '4 default + 6 extended public repositories fetched under strict HTTPS allowlists.',
+    details: 'Pulls ThereminGoat scorecards & force CSVs, SwitchDB TypeScript specs, Mechvibes, SwitchesDB CSVs, Keyboard Builder, MonkeySounds, KlinkMac dual-stroke WAVs, MechSim, and Wayclick packs.',
+  },
+  {
+    step: '02',
+    title: 'Priority Merging',
+    summary: 'Combines complementary records without overwriting stronger empirical evidence.',
+    details: 'Curated references stay locked as anchors. For scraped switches, measured CSV curves override spec-estimated mechanics; SwitchDB supplies exact polymers & pin counts; analyzed WAV audio overrides estimated acoustics.',
+  },
+  {
+    step: '03',
+    title: 'Curve & Signal Analysis',
+    summary: 'Extracts physical constants from raw CSVs and spectral metrics from WAV audio.',
+    details: 'Splits downstroke vs. upstroke, trims load-cell crush spikes, computes tactile bump peak-to-valley drops, runs Hann-windowed FFTs, and calculates scratch, ping, decay, and band energy.',
+  },
+  {
+    step: '04',
+    title: 'Ratings, Tiers & Predictions',
+    summary: 'Scores 8 axes, assigns S–C grades, predicts dBA, cost tiers, mods & peer percentiles.',
+    details: 'Normalizes community scorecards onto the 100-pt studio scale, flags fatigue and curve shapes, ranks best-use scenarios, and generates tailored mod prescriptions.',
+  },
+  {
+    step: '05',
+    title: 'Deduplication & Best-Source Selection',
+    summary: 'Collapses cross-scraper clones and keeps one canonical card with merged assets.',
+    details: 'Normalizes naming aliases, ranks duplicate candidates by scraper authority + measured completeness, inherits missing audio, CSVs, scorecards, and polymers from culled entries, and caches a redirect map.',
+  },
+];
+
+export const WIKI_SOURCE_AUTHORITY_ROWS: SourceAuthorityRow[] = [
+  { source: 'Curated Ref', baseWeight: '14 (+36)', bonusRule: 'Anchor lock on merge', provides: 'Verified baseline switches & reference tuning' },
+  { source: 'Imported Pack', baseWeight: '12 (+32)', bonusRule: 'Never merged with catalog', provides: 'User-imported custom sound packs' },
+  { source: 'ThereminGoat CSV', baseWeight: '9', bonusRule: '+12 repo · +34–42 if >=6 CSV pts', provides: 'Measured force-displacement curves' },
+  { source: 'ThereminGoat Score', baseWeight: '9', bonusRule: '+9 repo · +18 scorecard bonus', provides: 'Push feel, wobble, sound & composite scorecards' },
+  { source: 'SwitchesDB CSV', baseWeight: '8', bonusRule: '+12 repo · +34–42 if >=6 CSV pts', provides: 'Normalized BluePylons / HaaTa / TG CSV curves' },
+  { source: 'SwitchDB Specs', baseWeight: '8', bonusRule: '+5 repo if stem known · +10 full polymers', provides: 'Exact stem, top & bottom housing polymers, pins' },
+  { source: 'Keyboard Builder', baseWeight: '6', bonusRule: 'Variant coverage', provides: 'MX, Choc, BOX, Optical & Hall-Effect variants' },
+  { source: 'KlinkMac / MonkeySounds', baseWeight: '5.5 / 5', bonusRule: '+8 repo · +18 dual-stroke / +14 WAV · +20 FFT', provides: 'Clean WAV recordings (dual press/release on KlinkMac)' },
+  { source: 'Mechvibes / MechSim / Wayclick', baseWeight: '4.5 / 3.5 / 3', bonusRule: '+8 repo · +14–18 audio · +20 FFT', provides: 'Community keystroke sound packs (filtered)' },
+];
+
+export const WIKI_DEDUPE_RULES: string[] = [
+  'Canonical keys strip noise tags like "(3-pin)", "(5-pin)", "keycaps", "full travel", "remeasured", and trailing "- ABS / PBT".',
+  'Brand & alias normalization folds Kaihua→Kailh, NK→NovelKeys, CherryMX→Cherry MX, Telios→Tealios, Holy Pandas→Holy Panda, and JWK Alpaca→Alpaca v2.',
+  'Full polymer specs (+10), measured CSV curves (+34 to +42), dual-stroke audio (+18), analyzed WAVs (+20), and scorecards (+18) lift the winning record; noise naming deducts -8.',
+  'Non-conflicting assets (audio URLs, measured CSV, WAV telemetry, scorecard, SwitchDB polymers) are merged from culled clones onto the winning switch, then ratings & descriptions recompute.',
+  'Advanced Mode also runs a token Jaccard near-duplicate audit: >=62% similarity per switch and >=72% across the catalog (ignoring generic words like "switch", "pin", "abs", "pbt").',
+];
+
+export const WIKI_PHYSICS_METRICS: PhysicsMetricRow[] = [
+  { metric: 'Downstroke Cleaning & Crush Trim', formula: 'Turnaround >= 1.8 mm · pop if gf > 102 (+>=18) or jump >=24 & slope >=75 gf/mm', meaning: 'Separates real pressing data from return stroke and trims load-cell spikes slamming into the bottom housing.' },
+  { metric: 'Tactile Bump Detection', formula: 'max(localPeak - subsequentLocalMin) in 0.15 mm to 78% travel', meaning: 'Finds true bump peak, valley, drop (gf), drop (%), and span (mm) even on heavy springs. >=20% drop = sharp P-bump; 6–19% = rounded D-bump.' },
+  { metric: 'Landmark Downsampling', formula: '<= 20 points keeping start, end, bump peak & valley', meaning: 'Keeps CSV curves lightweight for instant charts without flattening tactile or click-bar peaks.' },
+  { metric: 'Hysteresis (CSV)', formula: 'Mean max(0, downGf - upGf) across matched mm (+-0.15 mm)', meaning: 'Measures mechanical friction & return energy loss between downstroke and upstroke (0.4 mm to max - 0.3 mm).' },
+  { metric: 'Spring Rate (k) & Linearity R²', formula: 'Ordinary least-squares slope (gf/mm) & R² on linear post-bump tail', meaning: 'Excludes the final bottom-out housing-contact uptick (>=8 gf jump > 2.1× previous slope) so spring stiffness stays accurate.' },
+  { metric: 'Actuation & Total Work', formula: 'Trapezoidal integral sum((gf1+gf2)/2 * dx) * 0.00980665 mJ', meaning: 'Exact mechanical energy required to actuate or bottom out one key (1 mJ/key equals 1 Joule per 1,000 keystrokes).' },
+  { metric: 'Snapback & Impact Energy', formula: 'snap = (preload/bottom)*75 + k*2.2 · KE = 0.5 * 0.0014 * v² * 1000', meaning: 'Estimates return snappiness (clamped 35–99), impact velocity (0.14–0.36 m/s), and kinetic collision energy (mJ).' },
+];
+
+export const WIKI_AUDIO_DSP_ROWS: AudioDspRow[] = [
+  { stage: 'Peak Align & FFT', windowOrRange: '2048-pt Hann FFT · 4 ms pre-peak', howItWorks: 'Normalizes samples to peak amplitude, extracts frequency bins across low (75–420 Hz), mid (380–1650 Hz), upper (800–4800 Hz), and high (1800–6800 Hz) bands.' },
+  { stage: 'Acoustic Signature', windowOrRange: 'f0: 95–410 Hz · Click: 1.2–6.2 kHz', howItWorks: 'Maps peak frequencies to fundamentalHz, bottomOutHz, clickHz, spectral centroid topOutHz, clickPresence, and thockBias (low vs mid/high energy ratio).' },
+  { stage: 'Decay Time (ms)', windowOrRange: '4 ms RMS windows · 18–92 ms clamp', howItWorks: 'Measures time until windowed RMS drops below 9% of peak impact amplitude.' },
+  { stage: 'Scratch Factor', windowOrRange: '2400–8200 Hz flatness + ratio', howItWorks: 'Combines spectral flatness (geometric / arithmetic mean) with high-frequency energy share to detect dry plastic rail friction (0.05–0.45).' },
+  { stage: 'Spring Ping Factor', windowOrRange: '1024-pt tail FFT · 16–75 ms · 1.5–4.5 kHz', howItWorks: 'Looks for narrowband tonal prominence (peak / mean > 2.1) in the post-impact decay tail to catch metallic spring ring (0.05–0.48).' },
+  { stage: 'Polymer Acoustic Fallback', windowOrRange: 'No WAV available', howItWorks: 'Infers f0/bottom/top/click from switch type, polymers (Full Nylon, PA12, POM, PC, PC/Nylon hybrid), long-pole (<=3.65 mm), weight shift, and factory lube.' },
+  { stage: 'Real-Time RBJ Biquad DSP', windowOrRange: 'LPF + 5 Peaking + Low-Shelf + Room', howItWorks: 'Applies lube LPF (14.2 kHz down to 3.2 kHz), tape peaking, PE foam pop, plate/keycap/mount resonances, case-foam sub-shelf (185 Hz), film boost, force-break wet cut (*0.62), and exact RBJ magnitude math for spectrum plots.' },
+];

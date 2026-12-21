@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, Trash2, Trophy } from 'lucide-react';
 import type { SurpriseModRecipe } from '../data/surpriseModPool';
 import { useVirtualGrid } from '../hooks/useVirtualGrid';
 import type { BaselineId, ModRackState, SavedModPreset, SoundProfile, SwitchProfile, SwitchType } from '../types/switch';
@@ -9,6 +9,7 @@ import { AdvancedDuplicateAuditModal } from './advanced/AdvancedDuplicateAuditMo
 import type { VisualDemoTopic } from './FeatureVisualDemos';
 import { CatalogAcousticMap } from './repo/CatalogAcousticMap';
 import { RepositoryFilterBar, type SortOption } from './repo/RepositoryFilterBar';
+import { RepositoryQuickShelf } from './repo/RepositoryQuickShelf';
 import { RepositorySwitchDrawer } from './repo/RepositorySwitchDrawer';
 import { SwitchGridCard } from './repo/SwitchGridCard';
 
@@ -48,6 +49,13 @@ interface RepositorySectionProps {
   onUnlockExtended?: () => Promise<void>;
   onOpenSources?: () => void;
   onOpenVisualGuide?: (topic: VisualDemoTopic) => void;
+  winnersOnly?: boolean;
+  bracketWinnerMap?: Map<string, number>;
+  onToggleWinnersOnly?: () => void;
+  onResetWinnersOnly?: () => void;
+  onRemoveWinner?: (id: string) => void;
+  onClearAllWinners?: () => void;
+  onOpenCompareLab?: () => void;
 }
 
 export function RepositorySection(props: RepositorySectionProps) {
@@ -70,11 +78,46 @@ export function RepositorySection(props: RepositorySectionProps) {
   const sourceCatalog = activeShowRaw && props.rawSwitches ? props.rawSwitches : props.switches;
   const favoritesSet = useMemo(() => new Set(props.favorites), [props.favorites]);
 
+  const [confirmClearBanner, setConfirmClearBanner] = useState(false);
+
+  const winnersCount = useMemo(() => {
+    if (!props.bracketWinnerMap || props.bracketWinnerMap.size === 0) return 0;
+    let count = 0;
+    for (const sw of sourceCatalog) {
+      if ((props.bracketWinnerMap.get(sw.id) ?? 0) > 0) count++;
+    }
+    return count;
+  }, [sourceCatalog, props.bracketWinnerMap]);
+
+  const starredSwitches = useMemo(() => {
+    if (props.favorites.length === 0) return [];
+    const byId = new Map(props.switches.map((sw) => [sw.id, sw]));
+    return props.favorites.map((id) => byId.get(id)).filter((sw): sw is SwitchProfile => Boolean(sw));
+  }, [props.favorites, props.switches]);
+
+  const winnerSwitches = useMemo(() => {
+    if (!props.bracketWinnerMap || props.bracketWinnerMap.size === 0) return [];
+    const byId = new Map(props.switches.map((sw) => [sw.id, sw]));
+    const items: Array<{ sw: SwitchProfile; wins: number }> = [];
+    for (const [id, wins] of props.bracketWinnerMap.entries()) {
+      const sw = byId.get(id);
+      if (sw && wins > 0) items.push({ sw, wins });
+    }
+    return items;
+  }, [props.bracketWinnerMap, props.switches]);
+
+  useEffect(() => {
+    setConfirmClearBanner(false);
+  }, [props.winnersOnly, winnersCount]);
+
   const filteredSwitches = useMemo(() => {
-    const base = filterAndSortSwitches(sourceCatalog, query, typeFilter, soundFilter, favoritesOnly, props.favorites, sortBy);
+    let base = filterAndSortSwitches(sourceCatalog, query, typeFilter, soundFilter, favoritesOnly, props.favorites, sortBy);
+    if (props.winnersOnly) {
+      base = base.filter((sw) => (props.bracketWinnerMap?.get(sw.id) ?? 0) > 0);
+    }
     if (!activeCulledOnly || !props.dedupe) return base;
     return base.filter((sw) => props.dedupe!.clusterByWinnerId.has(sw.id));
-  }, [sourceCatalog, query, typeFilter, soundFilter, favoritesOnly, props.favorites, sortBy, activeCulledOnly, props.dedupe]);
+  }, [sourceCatalog, query, typeFilter, soundFilter, favoritesOnly, props.favorites, sortBy, activeCulledOnly, props.dedupe, props.winnersOnly, props.bracketWinnerMap]);
 
   const vGrid = useVirtualGrid<HTMLDivElement>({
     itemCount: filteredSwitches.length,
@@ -106,6 +149,7 @@ export function RepositorySection(props: RepositorySectionProps) {
 
   const handleCardToggleCompare = useCallback((id: string) => propsRef.current.onToggleCompare(id), []);
   const handleCardFavorite = useCallback((id: string) => propsRef.current.onToggleFavorite(id), []);
+  const handleCardRemoveWinner = useCallback((id: string) => propsRef.current.onRemoveWinner?.(id), []);
   const handleInspectDuplicates = useCallback((name: string) => setAuditModal({ open: true, query: name }), []);
 
   const activeProvider = props.activeSwitch.providers.find((p) => p.providerId === props.activeProviderId) || props.activeSwitch.providers[0];
@@ -132,14 +176,19 @@ export function RepositorySection(props: RepositorySectionProps) {
       <section ref={catalogTopRef} className="space-y-3 scroll-mt-20">
         <RepositoryFilterBar
           query={query} typeFilter={typeFilter} soundFilter={soundFilter} favoritesOnly={favoritesOnly}
-          favoritesCount={props.favorites.length} sortBy={sortBy} viewMode={viewMode}
+          favoritesCount={props.favorites.length}
+          winnersOnly={Boolean(props.winnersOnly)}
+          winnersCount={winnersCount}
+          sortBy={sortBy} viewMode={viewMode}
           filteredCount={filteredSwitches.length} totalCount={sourceCatalog.length}
           rawCount={props.dedupe?.rawCount ?? sourceCatalog.length}
           culledCount={props.dedupe?.culledCount ?? 0}
           culledOnly={activeCulledOnly}
           showRawUnculled={activeShowRaw}
           onQueryChange={setQuery} onTypeChange={setTypeFilter} onSoundChange={setSoundFilter}
-          onToggleFavoritesOnly={() => setFavoritesOnly((p) => !p)} onSortChange={setSortBy}
+          onToggleFavoritesOnly={() => setFavoritesOnly((p) => !p)}
+          onToggleWinnersOnly={() => props.onToggleWinnersOnly?.()}
+          onSortChange={setSortBy}
           onViewModeChange={setViewMode}
           onToggleCulledOnly={() => setCulledOnly((p) => !p)}
           onToggleShowRaw={() => setShowRawUnculled((p) => !p)}
@@ -149,6 +198,59 @@ export function RepositorySection(props: RepositorySectionProps) {
             props.onOpenDrawer();
           }}
         />
+
+        <RepositoryQuickShelf
+          starredSwitches={starredSwitches}
+          winnerSwitches={winnerSwitches}
+          favoritesOnly={favoritesOnly}
+          winnersOnly={Boolean(props.winnersOnly)}
+          onJumpToSwitch={handleCardSelect}
+          onAudition={handleCardAudition}
+          onRemoveStar={handleCardFavorite}
+          onRemoveWinner={(id) => props.onRemoveWinner?.(id)}
+          onClearAllWinners={() => props.onClearAllWinners?.()}
+          onToggleFavoritesFilter={() => setFavoritesOnly((p) => !p)}
+          onToggleWinnersFilter={() => props.onToggleWinnersOnly?.()}
+          onOpenCompareLab={props.onOpenCompareLab}
+        />
+
+        {props.winnersOnly && winnersCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-amber-soft/40 border border-amber-mid text-xs">
+            <div className="flex items-center gap-2 text-ink">
+              <Trophy className="w-3.5 h-3.5 text-amber-accent shrink-0" />
+              <span>
+                Showing <strong className="font-mono tabular-nums">{winnersCount}</strong> saved Bracket Shootout {winnersCount === 1 ? 'winner' : 'winners'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {props.onClearAllWinners && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!confirmClearBanner) { setConfirmClearBanner(true); return; }
+                    props.onClearAllWinners?.();
+                    setConfirmClearBanner(false);
+                  }}
+                  className={`px-2.5 py-1 rounded-md border text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap ${
+                    confirmClearBanner
+                      ? 'border-rose-400 text-rose-300 bg-canvas'
+                      : 'border-line bg-surface text-muted hover:text-ink'
+                  }`}
+                >
+                  <Trash2 className="w-3 h-3" />
+                  {confirmClearBanner ? 'Confirm clear all' : 'Clear all'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => props.onResetWinnersOnly?.()}
+                className="px-2.5 py-1 rounded-md border border-line bg-surface text-ink-2 hover:border-amber-accent text-[11px] font-medium whitespace-nowrap"
+              >
+                Show All Switches
+              </button>
+            </div>
+          </div>
+        )}
 
         {(props.lockedExtendedCount ?? 0) > 0 && props.onUnlockExtended && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-xl bg-surface border border-line text-xs studio-card">
@@ -172,15 +274,36 @@ export function RepositorySection(props: RepositorySectionProps) {
         )}
 
         {filteredSwitches.length === 0 ? (
-          <div className="bg-surface border border-line rounded-xl p-10 text-center space-y-2">
-            <p className="text-sm text-ink-3">No switches match your current search or filters.</p>
-            <button
-              type="button"
-              onClick={() => { setQuery(''); setTypeFilter('all'); setSoundFilter('all'); setFavoritesOnly(false); }}
-              className="px-3.5 py-2 text-xs font-medium rounded-lg bg-canvas border border-line-strong text-amber-accent hover:border-amber-accent"
-            >
-              Reset Filters
-            </button>
+          <div className="bg-surface border border-line rounded-xl p-10 text-center space-y-3">
+            <p className="text-sm text-ink-3">
+              {props.winnersOnly && winnersCount === 0
+                ? 'No Bracket Shootout winners saved yet. Finish a shootout in Compare Lab to crown winners here.'
+                : 'No switches match your current search or filters.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {props.winnersOnly && winnersCount === 0 && props.onOpenCompareLab && (
+                <button
+                  type="button"
+                  onClick={props.onOpenCompareLab}
+                  className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover"
+                >
+                  Open Compare Lab
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                  setSoundFilter('all');
+                  setFavoritesOnly(false);
+                  props.onResetWinnersOnly?.();
+                }}
+                className="px-3.5 py-2 text-xs font-medium rounded-lg bg-canvas border border-line-strong text-amber-accent hover:border-amber-accent"
+              >
+                Reset Filters
+              </button>
+            </div>
           </div>
         ) : viewMode === 'map' ? (
           <CatalogAcousticMap
@@ -206,6 +329,7 @@ export function RepositorySection(props: RepositorySectionProps) {
                     isSelected={props.drawerOpen && sw.id === props.activeSwitch.id}
                     compareSlotLabel={props.compareSlotMap.get(sw.id) ?? null}
                     isFavorite={favoritesSet.has(sw.id)}
+                    bracketWinCount={props.bracketWinnerMap?.get(sw.id) ?? 0}
                     showCostPredictor={props.showCostPredictor}
                     culledDupCount={dupCount}
                     onInspectDuplicates={dupCount > 0 ? handleInspectDuplicates : undefined}
@@ -214,6 +338,7 @@ export function RepositorySection(props: RepositorySectionProps) {
                     onTypingBurst={props.onTypingBurst ? handleCardBurst : undefined}
                     onToggleCompare={handleCardToggleCompare}
                     onToggleFavorite={handleCardFavorite}
+                    onRemoveWinner={props.onRemoveWinner ? handleCardRemoveWinner : undefined}
                   />
                 );
               })}
@@ -236,6 +361,7 @@ export function RepositorySection(props: RepositorySectionProps) {
           savedPresets={props.savedPresets}
           baselineId={props.baselineId}
           isFavorite={favoritesSet.has(props.activeSwitch.id)}
+          bracketWinCount={props.bracketWinnerMap?.get(props.activeSwitch.id) ?? 0}
           compareSlotMap={props.compareSlotMap}
           activeSurprise={props.activeSurprise}
           showCostPredictor={props.showCostPredictor}
@@ -253,6 +379,7 @@ export function RepositorySection(props: RepositorySectionProps) {
           onStemDown={props.onStemDown}
           onStemUp={props.onStemUp}
           onToggleFavorite={props.onToggleFavorite}
+          onRemoveWinner={props.onRemoveWinner}
           onToggleCompare={props.onToggleCompare}
           onSurpriseMe={props.onSurpriseMe}
           onSaveSurprisePreset={props.onSaveSurprisePreset}
