@@ -1,10 +1,16 @@
 import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../data/switches';
 import type { CompareSlotConfig, CompareState, ModRackState, ProviderSample, SwitchProfile } from '../types/switch';
 import {
-  alignSlotsToSameSource, pickBestNonDspProviderId, resolveSameSourceHierarchy, type SameSourceResolution,
+  alignSlotsToSameSource, findMatchingProvider, getStrictSourceKey, isDspEngineProvider,
+  isProviderDifferentFromTarget, pickBestNonDspProviderId, resolveSameSourceHierarchy,
+  summarizeCompareSourceParity, type SameSourceResolution, type SourceParitySummary,
 } from './compareSourceHierarchy';
 
-export type { SameSourceResolution };
+export {
+  findMatchingProvider, getStrictSourceKey, isDspEngineProvider,
+  isProviderDifferentFromTarget, summarizeCompareSourceParity,
+};
+export type { SameSourceResolution, SourceParitySummary };
 
 export const SLOT_LABELS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 export const SLOT_COLORS = ['#F59E0B', '#06B6D4', '#10B981', '#A855F7', '#F43F5E', '#3B82F6'] as const;
@@ -184,16 +190,24 @@ export function resolveCompareSlots(
   const slotSwitches = rawSlots.map((slot) => switches.find((s) => s.id === slot.switchId) || switches[0]);
   const sourcePlan = lockSameProvider ? resolveSameSourceHierarchy(slotSwitches, rejectDspFallback) : null;
 
-  const manualCommonId = (() => {
-    if (!lockSameProvider || !sourcePlan || sourcePlan.mode !== 'common-scraped') return '';
-    const requested = rawSlots[0]?.providerId || '';
-    if (!requested || requested === 'switchlab-dsp') return '';
-    return slotSwitches.every((sw) => sw.providers.some((p) => p.providerId === requested)) ? requested : '';
+  const manualCommonTarget = (() => {
+    if (!lockSameProvider || !sourcePlan || sourcePlan.mode !== 'common-scraped') return undefined;
+    const requestedId = rawSlots[0]?.providerId || '';
+    if (!requestedId || requestedId === 'switchlab-dsp') return undefined;
+    const sample = slotSwitches[0]?.providers.find((p) => p.providerId === requestedId);
+    if (!sample || isDspEngineProvider(sample)) return undefined;
+    return slotSwitches.every((sw) => Boolean(findMatchingProvider(sw, sample))) ? sample : undefined;
   })();
 
+  const planCommonTarget = (() => {
+    if (!lockSameProvider || !sourcePlan || sourcePlan.mode !== 'common-scraped' || !sourcePlan.strictKey) return undefined;
+    return slotSwitches[0]?.providers.find((p) => getStrictSourceKey(p) === sourcePlan.strictKey);
+  })();
+
+  const activeCommonTarget = manualCommonTarget || planCommonTarget;
   const lockedProviderId = sourcePlan
     ? (sourcePlan.mode === 'common-scraped'
-        ? (manualCommonId || sourcePlan.providerId)
+        ? (activeCommonTarget?.providerId || sourcePlan.providerId)
         : sourcePlan.mode === 'dsp-fallback'
           ? sourcePlan.providerId
           : '')
@@ -203,7 +217,9 @@ export function resolveCompareSlots(
     const sw = slotSwitches[idx];
     let effectiveProvider: ProviderSample | undefined;
     if (lockSameProvider && sourcePlan) {
-      if (lockedProviderId) {
+      if (activeCommonTarget) {
+        effectiveProvider = findMatchingProvider(sw, activeCommonTarget) || sw.providers.find((p) => p.providerId === 'switchlab-dsp') || sw.providers[0];
+      } else if (lockedProviderId) {
         effectiveProvider = sw.providers.find((p) => p.providerId === lockedProviderId) || sw.providers[0];
       } else {
         const currentOk = slot.providerId && slot.providerId !== 'switchlab-dsp' && sw.providers.some((p) => p.providerId === slot.providerId);
@@ -231,12 +247,15 @@ export function resolveCompareSlots(
   });
 
   const provA = slots[0]?.effectiveProvider;
-  const provAId = provA?.providerId || '';
-  const provAHasAudio = Boolean(provA?.audioUrl);
+  const provAIsDsp = isDspEngineProvider(provA);
+  const provAKey = getStrictSourceKey(provA);
   for (const s of slots) {
     const ep = s.effectiveProvider;
-    const sameId = Boolean(provAId && ep && provAId === ep.providerId);
-    s.isSameSourceAsA = sameId && (provAId === 'switchlab-dsp' || Boolean(ep?.audioUrl) === provAHasAudio);
+    if (provAIsDsp) {
+      s.isSameSourceAsA = isDspEngineProvider(ep);
+    } else {
+      s.isSameSourceAsA = Boolean(provAKey && ep && getStrictSourceKey(ep) === provAKey);
+    }
   }
 
   return { slots, sourcePlan };

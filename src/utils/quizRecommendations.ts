@@ -1,6 +1,7 @@
 import type { QuizAnswers, QuizMatch, QuizRecommendationSet, SwitchProfile } from '../types/switch';
 import { estimateSwitchCostTier } from './costPredictor';
 import { computeQuizMatches } from './quizMatchScoring';
+import { deduplicateRowReasons, deduplicateTopThreeReasons } from './quizReasonDedupe';
 import { computeDerivedRatings } from './switchProfiler';
 
 function getOverallRating(sw: SwitchProfile): number {
@@ -195,9 +196,9 @@ export function computeQuizRecommendations(
   wackySeed = 0
 ): QuizRecommendationSet {
   const allScored = computeQuizMatches(switches, answers);
-  const bestMatches = allScored.slice(0, 3);
-  const valuePicks = buildValuePicks(allScored, bestMatches, answers);
+  const bestMatches = deduplicateTopThreeReasons(allScored.slice(0, 3));
+  const valuePicks = deduplicateRowReasons(buildValuePicks(allScored, bestMatches, answers), 2);
   const excludeIds = new Set([...bestMatches, ...valuePicks].map((m) => m.switchProfile.id));
-  const wackyPicks = buildWackyPicks(allScored, excludeIds, answers, wackySeed);
+  const wackyPicks = deduplicateRowReasons(buildWackyPicks(allScored, excludeIds, answers, wackySeed), 2);
   return { bestMatches, valuePicks, wackyPicks };
 }

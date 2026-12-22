@@ -27,7 +27,8 @@ export function buildNerdMetricSummary(
     { label: 'Type / Sound', value: `${sw.type} · ${sw.soundProfile}` },
     { label: 'Force', value: `${calc.preloadGf}g pre → ${sw.actuationForce}g → ${sw.bottomOutForce}g` },
     { label: 'Travel', value: `${sw.preTravel}mm / ${sw.totalTravel}mm` },
-    { label: 'Fundamental / Peak', value: `${sw.acousticSignature.fundamentalHz}Hz${fundNote} / ${sw.acousticSignature.bottomOutHz}Hz` },
+    { label: 'f₀ Fundamental', value: `${sw.acousticSignature.fundamentalHz} Hz${fundNote}` },
+    { label: 'Spectral Centroid', value: `${tel.spectralCentroidHz} Hz` },
     { label: 'Bands (Sub/Body/Pres/Air)', value: `${tel.bandEnergyPct.subBass}% / ${tel.bandEnergyPct.body}% / ${tel.bandEnergyPct.presence}% / ${tel.bandEnergyPct.air}%` },
     { label: 'Decay60 / HNR', value: `${tel.decay60Ms} ms · ${tel.harmonicToNoiseDb} dB` },
   ];
@@ -36,6 +37,6 @@ export function buildNerdMetricSummary(
     ...base,
     { label: 'Spring Rate / Tactile Drop', value: `${calc.springRateGfPerMm} gf/mm · ${calc.tactileDropGf} gf (${calc.tactileDropPct}%)` },
     { label: 'Work (Act / Total)', value: `${calc.actuationWorkMj} mJ / ${calc.totalWorkMj} mJ` },
-    { label: 'Centroid / Crest', value: `${tel.spectralCentroidHz} Hz · ${tel.crestFactorDb} dB` },
+    { label: 'Bottom Peak / Crest', value: `${sw.acousticSignature.bottomOutHz} Hz · ${tel.crestFactorDb} dB` },
   ];
 }

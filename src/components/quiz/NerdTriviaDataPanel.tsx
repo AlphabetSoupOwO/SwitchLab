@@ -28,10 +28,10 @@ export function NerdTriviaDataPanel({
   return (
     <div className="space-y-3">
       {forceOverlays && forceOverlays.length > 0 && (
-        <div className="p-3 rounded-md bg-canvas border border-line space-y-2">
+        <div className="p-3 rounded-xl bg-canvas border border-line space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-ink flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-amber-accent" />
+              <Activity className="w-3.5 h-3.5 text-subtle shrink-0" aria-hidden="true" />
               Force-Travel Telemetry Overlay
             </span>
             <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
@@ -49,12 +49,12 @@ export function NerdTriviaDataPanel({
 
       <NerdTriviaVisualCharts spectrumOverlays={spectrumOverlays} radarOverlays={radarOverlays} bandBars={bandBars} />
 
-      <div className={`grid grid-cols-1 ${gridCols} gap-3`}>
+      <div className={`grid grid-cols-1 ${gridCols} gap-3 items-stretch`}>
         {subjects.map((sub) => (
-          <div key={sub.slotLabel} className="p-3 rounded-md bg-canvas border border-line space-y-2">
+          <div key={sub.slotLabel} className="h-full p-3 rounded-xl bg-canvas border border-line space-y-2">
             <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-line-soft">
-              <span className="text-xs font-bold text-ink">{sub.slotLabel}</span>
-              <span className="text-[11px] font-mono text-muted truncate">{sub.sw.brand === sub.slotLabel ? `${sub.sw.brand} catalog` : sub.sw.name}</span>
+              <span className="text-xs font-semibold text-ink">{sub.slotLabel}</span>
+              <span className="text-[11px] font-mono text-subtle truncate">{sub.sw.brand === sub.slotLabel ? `${sub.sw.brand} catalog` : sub.sw.name}</span>
             </div>
             <dl className="space-y-1.5 text-xs">
               {sub.metrics.map((m) => (

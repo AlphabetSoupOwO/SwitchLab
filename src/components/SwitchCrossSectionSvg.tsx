@@ -53,7 +53,12 @@ export function SwitchCrossSectionSvg({
   const clickBarPath = isClickSnap ? `M88 151 Q102 162 116 141` : `M88 151 L115 151`;
 
   return (
-    <svg viewBox="-10 -2 280 238" className="w-full h-full overflow-visible pointer-events-none select-none" aria-hidden="true">
+    <svg
+      viewBox={compact ? '22 2 224 220' : '-10 -2 280 238'}
+      preserveAspectRatio="xMidYMid meet"
+      className="w-full h-full overflow-visible pointer-events-none select-none"
+      aria-hidden="true"
+    >
       <SwitchCrossSectionDefs idPrefix={uid} sw={sw} p={p} />
 
       {/* Integrated left millimeter travel ruler aligned 1:1 with keycap skirt */}

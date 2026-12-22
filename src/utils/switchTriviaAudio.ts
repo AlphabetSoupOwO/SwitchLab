@@ -158,7 +158,7 @@ export function buildAudioEarQuestion(
   );
   if (sorted.length < clipCount + 2) return null;
 
-  // On easy tier, pick wide acoustic contrast; on harder tiers, pick tighter cluster!
+  // On easy tier, pick wide acoustic contrast; on harder tiers, pick a tighter cluster with clear separation.
   let selected: SwitchProfile[];
   if (tier <= 2) {
     const topPick = sorted[Math.floor(Math.random() * Math.min(4, sorted.length))];
@@ -166,8 +166,25 @@ export function buildAudioEarQuestion(
     const others = shuffleArray(bottomPool.filter((s) => s.id !== topPick.id)).slice(0, clipCount - 1);
     selected = [topPick, ...others];
   } else {
-    const startIdx = Math.floor(Math.random() * Math.max(1, sorted.length - clipCount - 3));
-    selected = sorted.slice(startIdx, startIdx + clipCount);
+    const metric = (s: SwitchProfile) =>
+      askThockiest
+        ? s.acousticSignature.thockBias * 200 - s.acousticSignature.fundamentalHz
+        : s.acousticSignature.bottomOutHz + s.acousticSignature.clickPresence * 1400;
+    const stride = Math.max(1, Math.floor(sorted.length / Math.max(clipCount * 3, 12)));
+    const startIdx = Math.floor(Math.random() * Math.max(1, sorted.length - clipCount * stride - 1));
+    selected = [sorted[startIdx]];
+    for (let i = startIdx + 1; i < sorted.length && selected.length < clipCount; i++) {
+      const prev = selected[selected.length - 1];
+      if (Math.abs(metric(prev) - metric(sorted[i])) >= (askThockiest ? 18 : 110)) {
+        selected.push(sorted[i]);
+      }
+    }
+    if (selected.length < clipCount) {
+      for (const s of sorted) {
+        if (selected.length >= clipCount) break;
+        if (!selected.some((p) => p.id === s.id)) selected.push(s);
+      }
+    }
   }
   const winner = selected[0];
   const shuffled = shuffleArray(selected);

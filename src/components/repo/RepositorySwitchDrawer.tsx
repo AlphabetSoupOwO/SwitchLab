@@ -208,11 +208,11 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
 
   const footerContent = (
     <div className="flex items-center justify-between gap-2 min-w-0">
-      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={() => props.onAudition(activeSwitch, activeProvider?.providerId)}
-          className="h-8 sm:h-auto px-2.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover flex items-center justify-center gap-1.5 whitespace-nowrap"
+          className="h-8 sm:h-9 px-2.5 sm:px-4 text-[11px] sm:text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <Volume2 className="w-3.5 h-3.5 shrink-0" />
           <span className="sm:hidden">Play</span>
@@ -222,7 +222,7 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
           <button
             type="button"
             onClick={() => props.onTypingBurst!(activeSwitch, activeProvider?.providerId)}
-            className="h-8 sm:h-auto px-2.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-2 hover:text-ink flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className="h-8 sm:h-9 px-2.5 sm:px-3 text-[11px] sm:text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-2 hover:text-ink inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <AudioLines className="w-3.5 h-3.5 shrink-0" />
             Burst
@@ -235,7 +235,7 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
           type="button"
           onClick={() => props.onToggleCompare(activeSwitch.id)}
           title={compareSlotLabel ? `Remove from Compare Lab (Slot ${compareSlotLabel})` : 'Push to Compare Lab'}
-          className={`h-8 sm:h-auto px-2 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-medium rounded-lg border whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors ${
+          className={`h-8 sm:h-9 px-2 sm:px-3 text-[11px] sm:text-xs font-medium rounded-lg border whitespace-nowrap inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors ${
             compareSlotLabel ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold' : 'border-line bg-surface text-muted hover:text-ink'
           }`}
         >
@@ -248,7 +248,7 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
           onClick={() => props.onRemoveWinner?.(activeSwitch.id)}
           aria-label={bracketWinCount > 0 ? `Remove ${activeSwitch.name} from bracket winners` : `${activeSwitch.name} has no saved bracket win`}
           title={bracketWinCount > 0 ? `Bracket winner (${bracketWinCount}) — click to remove` : 'Win a Bracket Shootout in Compare Lab to earn a trophy'}
-          className={`h-8 sm:h-auto min-w-[32px] sm:min-w-0 px-2 sm:px-2.5 sm:py-2 flex items-center justify-center gap-1 rounded-lg border transition-colors ${
+          className={`h-8 sm:h-9 min-w-[32px] sm:min-w-[36px] px-2 sm:px-2.5 inline-flex items-center justify-center gap-1 rounded-lg border shrink-0 transition-colors ${
             bracketWinCount > 0
               ? 'border-amber-mid bg-amber-soft text-amber-tint hover:border-rose-400 hover:text-rose-300'
               : 'border-line bg-surface text-subtle/55 cursor-default'
@@ -261,7 +261,7 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
           type="button"
           aria-label="Toggle favorite switch"
           onClick={() => props.onToggleFavorite(activeSwitch.id)}
-          className={`h-8 sm:h-auto min-w-[32px] sm:min-w-0 px-2 sm:px-2.5 sm:py-2 flex items-center justify-center rounded-lg border ${
+          className={`h-8 sm:h-9 min-w-[32px] sm:min-w-[36px] px-2 sm:px-2.5 inline-flex items-center justify-center rounded-lg border shrink-0 ${
             isFavorite ? 'border-amber-mid bg-amber-soft text-amber-tint' : 'border-line bg-surface text-muted hover:text-ink'
           }`}
         >
@@ -322,26 +322,27 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
 
           <SwitchRatingsPanel sw={activeSwitch} ratings={summary.ratings} intel={intel} percentiles={percentiles} complexity="pro" />
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl bg-canvas border border-line">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span>
-                State: <strong className="text-ink">{modsActive ? 'Active Mod (Simulated)' : 'Stock'}</strong> · {activeSwitch.actuationForce}g / {effectiveWeight}g
-                {!modsActive && <span className="hidden sm:inline text-subtle"> · See header badge for source provenance</span>}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-canvas border border-line-soft">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-subtle min-w-0">
+              <span className="leading-snug">
+                State: <span className="font-medium text-ink-2">{modsActive ? 'Active Mod (Simulated)' : 'Stock'}</span> · {activeSwitch.actuationForce}g / {effectiveWeight}g
+                {!modsActive && <span className="hidden sm:inline"> · See header badge for source provenance</span>}
               </span>
               {modsActive && (
                 <ProvenanceBadge
-                  kind="modeled"
+                  kind="curated"
                   label="Simulated · RBJ DSP"
                   title="Active lubing, foam, tape, plate, mount, and spring mods are simulated in real time via RBJ biquad DSP — not lab recordings of modded hardware."
+                  className="shrink-0 whitespace-nowrap"
                 />
               )}
             </div>
             <button
               type="button"
               onClick={() => setTab('modulator')}
-              className="w-full sm:w-auto justify-center px-3.5 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:border-amber-accent flex items-center gap-1.5"
+              className="w-full sm:w-auto justify-center px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-amber-mid inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
-              <Sliders className="w-3.5 h-3.5" />
+              <Sliders className="w-3.5 h-3.5 shrink-0" />
               Open Modulator Sliders
             </button>
           </div>

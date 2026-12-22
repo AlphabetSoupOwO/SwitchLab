@@ -89,10 +89,10 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
             showIcon={false}
           />
           <span aria-hidden="true" className="text-subtle">·</span>
-          <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-amber-accent">
+          <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-ink-2">
             <span>Tier</span>
-            <TierGradeBadge grade={grade} />
-            <span>({ratings.overall}/100)</span>
+            <TierGradeBadge grade={grade} neutral />
+            <span className="text-muted font-medium">({ratings.overall}/100)</span>
           </span>
           {sw.communityScore && (
             <>
@@ -109,7 +109,7 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
         {isStudioPlus && (
           <div
             title="Weighted from attached evidence signals (52% baseline + Curated Ref, Measured WAV FFT, Measured Force CSV, Community Scorecard, and non-placeholder Polymer Specs). Not a per-unit lab tolerance."
-            className="font-mono text-[11px] text-amber-tint tabular-nums"
+            className="font-mono text-[11px] text-muted tabular-nums"
           >
             {intel.confidencePct}% Evidence Confidence · {intel.evidenceSignals.join(' + ')}
           </div>
@@ -118,13 +118,13 @@ export function SwitchRatingsPanel({ sw, ratings, intel, percentiles, complexity
 
       <div className="grid grid-cols-2 @xl/workspace:grid-cols-3 @3xl/workspace:grid-cols-4 gap-3 text-xs">
         {categories.map((cat) => (
-          <div key={cat.label} className="space-y-1">
-            <div className="flex items-center justify-between gap-1 text-[11px]">
+          <div key={cat.label} className="space-y-1 min-w-0">
+            <div className="flex items-center justify-between gap-1 text-[11px] min-w-0">
               <span className="text-subtle truncate">{cat.label}</span>
-              <span className="font-mono tabular-nums text-ink font-semibold shrink-0">
+              <span className="font-mono tabular-nums text-ink font-semibold shrink-0 whitespace-nowrap">
                 {cat.val}
                 {isStudioPlus && cat.pctNote && (
-                  <span className="text-amber-tint font-normal ml-1">({cat.pctNote})</span>
+                  <span className="text-muted font-normal ml-1">({cat.pctNote})</span>
                 )}
               </span>
             </div>

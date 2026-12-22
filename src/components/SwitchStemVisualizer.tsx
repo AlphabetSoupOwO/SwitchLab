@@ -55,7 +55,7 @@ export function SwitchStemVisualizer({ sw, phase: propPhase, compact = false, on
         onBlur={releaseAllInputs}
         onKeyDown={handleKeyDown}
         onKeyUp={handleKeyUp}
-        className={`relative ${compact ? 'my-2 w-full max-w-[230px] h-[168px]' : 'my-2.5 sm:my-3 w-full flex-1 min-h-[214px] sm:min-h-[238px]'} flex items-center justify-center rounded-xl bg-canvas studio-grid-bg border focus-visible:outline-2 focus-visible:outline-amber-accent touch-none select-none cursor-pointer overflow-hidden transition-all duration-100 ${
+        className={`relative ${compact ? 'my-2 w-full h-[206px] sm:h-[222px]' : 'my-2.5 sm:my-3 w-full flex-1 min-h-[214px] sm:min-h-[238px]'} flex items-center justify-center rounded-xl bg-canvas studio-grid-bg border focus-visible:outline-2 focus-visible:outline-amber-accent touch-none select-none cursor-pointer overflow-hidden transition-all duration-100 ${
           isPressed
             ? 'scale-[0.985] border-amber-accent ring-2 ring-amber-mid'
             : 'border-line hover:border-line-strong'
@@ -68,7 +68,7 @@ export function SwitchStemVisualizer({ sw, phase: propPhase, compact = false, on
           {sw.actuationForce}gf act
         </span>
 
-        <div className={compact ? 'w-[192px] h-[156px]' : 'w-full max-w-[304px] h-[222px] sm:h-[234px] px-3 pt-4 pb-1'}>
+        <div className={compact ? 'w-full h-full px-2 pt-5 pb-1.5 flex items-center justify-center' : 'w-full max-w-[336px] h-[222px] sm:h-[236px] px-2 pt-4 pb-1 flex items-center justify-center'}>
           <SwitchCrossSectionSvg
             sw={sw}
             stemOffsetPx={m.stemOffsetPx}
@@ -83,8 +83,14 @@ export function SwitchStemVisualizer({ sw, phase: propPhase, compact = false, on
         </div>
       </div>
 
-      <div className="w-full flex items-center justify-between gap-3 pt-2.5 mt-0.5 border-t border-line text-[11px]">
-        <span className="text-muted leading-snug truncate">{m.phaseLabel}</span>
+      <div className="w-full flex items-center justify-between gap-2 pt-2 mt-0.5 border-t border-line text-[11px] min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0 truncate">
+          <span className="font-mono text-[10.5px] tabular-nums text-subtle whitespace-nowrap shrink-0">
+            {sw.preTravel.toFixed(1)}mm pre · {sw.bottomOutForce}gf bot
+          </span>
+          <span aria-hidden="true" className="text-subtle shrink-0">·</span>
+          <span className="text-muted leading-snug truncate">{m.phaseLabel}</span>
+        </div>
         <span className={`font-mono font-semibold shrink-0 tabular-nums ${m.isBottoming ? 'text-amber-accent' : m.isTactileBump || m.isClickSnap || m.isTopping ? 'text-amber-tint' : 'text-subtle'}`}>
           {phase === 'idle' ? 'IDLE' : phase.toUpperCase()}
         </span>

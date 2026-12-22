@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AudioLines, ChevronDown, RotateCcw, Sliders, Volume2 } from 'lucide-react';
+import { AudioLines, ChevronDown, FileText, RotateCcw, Sliders, Volume2 } from 'lucide-react';
 import { acousticEngine } from '../../audio/acousticEngine';
 import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../../data/switches';
 import { useIsDarkTheme } from '../../hooks/useThemeMode';
@@ -29,6 +29,8 @@ interface CompareSlotModEditorProps {
   onSavePreset?: (name: string, modsOverride?: ModRackState) => void;
   onDeletePreset?: (id: string) => void;
   onOpenVisualGuide?: (topic: VisualDemoTopic) => void;
+  onOpenDetails?: () => void;
+  detailsTooltip?: string;
 }
 
 function modsEqual(a: ModRackState, b: ModRackState): boolean {
@@ -65,6 +67,8 @@ export function CompareSlotModEditor({
   onSavePreset,
   onDeletePreset,
   onOpenVisualGuide,
+  onOpenDetails,
+  detailsTooltip,
 }: CompareSlotModEditorProps) {
   const [open, setOpen] = useState(false);
   const [showMobileMonitors, setShowMobileMonitors] = useState(false);
@@ -190,46 +194,66 @@ export function CompareSlotModEditor({
     </div>
   );
 
+  const compactModLabel = !modsOverride
+    ? 'Global Rack'
+    : modsOverride.bypassed
+      ? 'Stock'
+      : modSummary;
+
   return (
-    <div className="space-y-1.5 pt-2 border-t border-line-soft min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] min-w-0">
-        <span className="text-muted">Mod Setup ({slotLabel})</span>
+    <div className="space-y-1 min-w-0">
+      <div className="flex items-center justify-between gap-2 text-[11px] min-w-0">
+        <span className="text-muted shrink-0">Mod Setup</span>
         <span
-          className={`font-mono leading-snug break-words min-w-0 ${modsOverride ? '' : 'text-muted'}`}
+          title={modSummary}
+          className={`font-mono text-[10px] leading-tight truncate min-w-0 max-w-[165px] ${modsOverride ? '' : 'text-subtle'}`}
           style={modsOverride ? { color: slotColor } : undefined}
         >
-          {modSummary}
+          {compactModLabel}
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5 min-w-0">
-        <select
-          aria-label={`Mod setup for Slot ${slotLabel}`}
-          value={selectValue}
-          onChange={(e) => handleSelectChange(e.target.value)}
-          className="flex-1 max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 text-base sm:text-xs bg-canvas border border-line rounded-lg text-ink-3 truncate"
-        >
-          <option value="__global__">Follow Global Sound Modulator</option>
-          <option value="__stock__">Stock (Unmodded / Bypassed)</option>
-          {BUILT_IN_MOD_PRESETS.filter((p) => !p.mods.bypassed).map((p) => (
-            <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>
-          ))}
-          {savedPresets.map((p) => (
-            <option key={p.id} value={`saved:${p.id}`}>Saved: {p.name}</option>
-          ))}
-          {selectValue === '__custom__' && <option value="__custom__">Custom Slot Mods</option>}
-        </select>
+      <select
+        aria-label={`Mod setup for Slot ${slotLabel}`}
+        value={selectValue}
+        onChange={(e) => handleSelectChange(e.target.value)}
+        className="w-full max-w-full min-w-0 h-9 sm:h-8 px-2.5 text-base sm:text-xs bg-canvas border border-line rounded-lg text-ink-2 truncate"
+      >
+        <option value="__global__">Follow Global Sound Modulator</option>
+        <option value="__stock__">Stock (Unmodded / Bypassed)</option>
+        {BUILT_IN_MOD_PRESETS.filter((p) => !p.mods.bypassed).map((p) => (
+          <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>
+        ))}
+        {savedPresets.map((p) => (
+          <option key={p.id} value={`saved:${p.id}`}>Saved: {p.name}</option>
+        ))}
+        {selectValue === '__custom__' && <option value="__custom__">Custom Slot Mods</option>}
+      </select>
 
+      <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`px-3 sm:px-2.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-            modsOverride ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold' : 'border-line bg-canvas text-ink-3 hover:border-amber-accent hover:text-ink'
+          className={`flex-1 h-9 sm:h-8 px-2.5 text-xs font-medium rounded-lg border flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+            modsOverride ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold' : 'border-line bg-canvas text-ink-2 hover:border-line-strong hover:text-ink'
           }`}
         >
           <Sliders className="w-3 h-3 shrink-0" />
           Tune
         </button>
+
+        {onOpenDetails && (
+          <button
+            type="button"
+            onClick={onOpenDetails}
+            title={detailsTooltip || `Full notes, materials & caveats for ${sw.name}`}
+            aria-label={`Notes and details for ${sw.name}`}
+            className="flex-1 h-9 sm:h-8 px-2.5 text-xs font-medium rounded-lg border border-line bg-canvas text-muted hover:border-line-strong hover:text-ink flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+          >
+            <FileText className="w-3 h-3 shrink-0" />
+            Details
+          </button>
+        )}
       </div>
 
       {open && (

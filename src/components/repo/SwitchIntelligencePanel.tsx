@@ -39,12 +39,12 @@ export function SwitchIntelligencePanel({
             showIcon={false}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-muted">
-          <span className="text-amber-accent font-medium" title="Modeled acoustic loudness estimate (not SPL-meter measured)">~{intel.estDba} dBA est. ({intel.roomVerdict})</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-subtle">
+          <span title="Modeled acoustic loudness estimate (not SPL-meter measured)">~{intel.estDba} dBA est. ({intel.roomVerdict})</span>
           {isStudioPlus && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-amber-tint">{intel.curveShapeLabel}</span>
+              <span>{intel.curveShapeLabel}</span>
               <span aria-hidden="true">·</span>
               <span>{intel.fatigueClass} ({intel.energyPer1000KeysJ} J / 1k keys)</span>
             </>
@@ -75,7 +75,7 @@ export function SwitchIntelligencePanel({
           <div key={uc.id} className="p-2 rounded bg-surface border border-line-soft space-y-1">
             <div className="flex items-center justify-between gap-1 text-[11px]">
               <span className="font-medium text-ink truncate">{uc.label}</span>
-              <span className="font-mono tabular-nums font-semibold text-amber-accent">{uc.score}</span>
+              <span className="font-mono tabular-nums font-semibold text-ink-2 shrink-0">{uc.score}</span>
             </div>
             <div className="text-[10px] text-subtle leading-snug">{uc.note}</div>
           </div>
@@ -92,7 +92,7 @@ export function SwitchIntelligencePanel({
               <div className="space-y-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
                   <span className="font-semibold text-ink leading-snug">{rx.title}</span>
-                  <span className="font-mono text-[10px] text-amber-tint">{rx.impactLabel}</span>
+                  <span className="font-mono text-[10px] text-subtle">{rx.impactLabel}</span>
                 </div>
                 <p className="text-[11px] text-muted leading-snug">{rx.reason}</p>
               </div>

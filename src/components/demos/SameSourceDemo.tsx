@@ -54,6 +54,7 @@ export function SameSourceDemo() {
   const waveB = buildOscilloscopePath(6, 174, 24, phase * 1.4 + 0.15, matched ? 0.08 : 0.9, matched ? 12 : 17, 34);
 
   return (
+    <div className="space-y-3 min-w-0">
     <DemoShell
       title="Same-Source Matching"
       subtitle="Why comparing two switches on identical mics and plates reveals real differences"
@@ -186,5 +187,20 @@ export function SameSourceDemo() {
       audioLabel={playingSlot ? `Playing ${playingSlot}...` : 'Hear A vs B'}
       onPlayAudio={() => { stopAuto(); playAbComparison(); }}
     />
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] leading-snug min-w-0">
+      <div className="p-2.5 rounded-lg bg-canvas border border-line-soft space-y-0.5 min-w-0">
+        <div className="font-mono text-[10px] font-semibold text-ink-2">Scraped Audio</div>
+        <p className="text-muted">Shared single-rig mic &amp; board WAV recording. Best for real A/B comparisons, though rigs are non-lab.</p>
+      </div>
+      <div className="p-2.5 rounded-lg bg-canvas border border-line-soft space-y-0.5 min-w-0">
+        <div className="font-mono text-[10px] font-semibold text-ink-2">Curated Ref</div>
+        <p className="text-muted">Curated spec reference: no raw WAV attached, so playback uses SwitchLab Physical DSP. Different archives (e.g., SwitchDB vs. Keybumps) count separately.</p>
+      </div>
+      <div className="p-2.5 rounded-lg bg-canvas border border-line-soft space-y-0.5 min-w-0">
+        <div className="font-mono text-[10px] font-semibold text-amber-tint">DSP · No WAV</div>
+        <p className="text-muted">SwitchLab Physical DSP is an engine fallback used when no shared WAV rig exists—not a mismatched recording archive.</p>
+      </div>
+    </div>
+    </div>
   );
 }

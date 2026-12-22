@@ -11,10 +11,13 @@ const TIER_TONES: Record<TierGrade, string> = {
   C: 'bg-canvas text-ink-2 border-line-strong',
 };
 
-export function TierGradeBadge({ grade }: { grade: TierGrade }) {
+export function TierGradeBadge({ grade, neutral = false }: { grade: TierGrade; neutral?: boolean }) {
+  const tone = neutral
+    ? 'bg-surface-active text-ink-2 border-line-strong'
+    : TIER_TONES[grade];
   return (
     <span
-      className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded border font-mono text-[11px] font-bold leading-none tabular-nums shrink-0 ${TIER_TONES[grade]}`}
+      className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded border font-mono text-[11px] font-bold leading-none tabular-nums shrink-0 ${tone}`}
     >
       {grade}
     </span>

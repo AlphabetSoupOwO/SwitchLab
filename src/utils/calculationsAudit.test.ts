@@ -187,3 +187,67 @@ test('dry/wet mix sums <= 100%, curated curve provenance ignores stale csv refs,
   assert.ok(!/measured 18ms/i.test(staleSummary.shortDesc));
 });
 
+test('compare slot copy deduplicates boilerplate, caps at 18 words, and preserves notes/materials/caveats for detail view', async () => {
+  const { buildCompareSlotCopy } = await import('./compareSlotCopy');
+  const { deriveSwitchIntelligence } = await import('./switchIntelligence');
+  const { getSwitchQuickSummary } = await import('./switchSummary');
+
+  const templated = {
+    ...INITIAL_SWITCHES[1],
+    id: 'tpl-1',
+    name: 'Test Aqua Linear',
+    type: 'linear' as const,
+    soundProfile: 'clack' as const,
+    stemMaterial: 'PC',
+    topHousing: 'PC',
+    bottomHousing: 'PC',
+    factoryLubed: false,
+    communityScore: 81,
+    description:
+      'Balanced mid-weight linear (50g/62g) with focused 272 Hz mid-high clack, 4.0mm full travel, and clean stock glide in a PC / All-PC build. Raw community score 81/100 (uncalibrated).',
+  };
+  const copy = buildCompareSlotCopy(templated, getSwitchQuickSummary(templated), deriveSwitchIntelligence(templated), {
+    catalogLabel: 'ThereminGoat CSV',
+    modsActive: true,
+  });
+  assert.ok(copy.cardLine.split(/\s+/).length <= 15, `cardLine too long: ${copy.cardLine}`);
+  assert.ok(!/clean stock glide/i.test(copy.cardLine));
+  assert.ok(!/raw community score|uncalibrated|benchmark index/i.test(copy.cardLine));
+  assert.ok(!/best for:/i.test(copy.cardLine));
+  assert.ok(!/\(\d+g\/\d+g\)|\b\d+\.\d+mm\b/i.test(copy.cardLine));
+  assert.ok(/81\/100/.test(copy.caveats.join(' ')));
+  assert.ok(/PC/.test(copy.fullMaterials));
+  assert.ok(/Raw community score 81\/100/i.test(copy.fullNotes));
+  assert.ok(/Raw community score 81\/100/i.test(copy.tooltipText));
+  assert.ok(/Catalog: ThereminGoat CSV/.test(copy.tooltipText));
+  assert.ok(/Mod Sim:/.test(copy.tooltipText));
+
+  const unspecSilent = {
+    ...INITIAL_SWITCHES[0],
+    id: 'silent-unspec',
+    name: 'Test Silent',
+    type: 'silent' as const,
+    soundProfile: 'muted' as const,
+    stemMaterial: 'Unspecified',
+    topHousing: 'Unspecified',
+    bottomHousing: 'Unspecified',
+    factoryLubed: false,
+    description:
+      'Nimble light-weight dampened silent (45g/55g) with quiet 137 Hz muted thud, 3.7mm full travel, and clean stock glide in a Unspecified / All-Unspecified build.',
+  };
+  const silentCopy = buildCompareSlotCopy(unspecSilent, getSwitchQuickSummary(unspecSilent), deriveSwitchIntelligence(unspecSilent));
+  assert.ok(!/unspecified/i.test(silentCopy.cardLine), `unexpected Unspecified in ${silentCopy.cardLine}`);
+  assert.ok(!/clean stock glide/i.test(silentCopy.cardLine));
+  assert.ok(silentCopy.cardLine.split(/\s+/).length <= 15);
+
+  const curated = {
+    ...INITIAL_SWITCHES[0],
+    id: 'curated-long',
+    description: 'Deep, muted nylon-ink bottom-out with smooth factory lube and minimal top-out chatter. Raw community score 78/100 (uncalibrated).',
+    communityScore: 78,
+  };
+  const curatedCopy = buildCompareSlotCopy(curated, getSwitchQuickSummary(curated), deriveSwitchIntelligence(curated));
+  assert.ok(/nylon-ink bottom-out/i.test(curatedCopy.cardLine));
+  assert.ok(!/raw community score|uncalibrated/i.test(curatedCopy.cardLine));
+  assert.ok(curatedCopy.cardLine.split(/\s+/).length <= 15);
+});

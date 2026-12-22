@@ -41,7 +41,7 @@ export function SwitchTriviaGame({ switches }: SwitchTriviaGameProps) {
   const markQuestionUsed = (q: SwitchTriviaQuestion | null) => {
     if (!q) return;
     usedIdsRef.current.add(q.id);
-    if (!q.archetype.startsWith('General Knowledge') && q.audioClips[0]?.sw.id) {
+    if (!q.archetype.startsWith('Modding') && !q.archetype.startsWith('Blind-Test') && q.audioClips[0]?.sw.id) {
       usedIdsRef.current.add(q.audioClips[0].sw.id);
     }
   };
@@ -113,8 +113,9 @@ export function SwitchTriviaGame({ switches }: SwitchTriviaGameProps) {
   if (phase === 'menu') {
     return (
       <TriviaDifficultyMenu
-        kind="switch-trivia" title="Switch Ear & Spec Trivia"
-        subtitle="Test your ear on lubed vs dry strokes, stabilizer wire rattle, 2-to-4-switch thock/clack showdowns, keyboard history (Cherry/Topre/Hall Effect), and spec deduction."
+        kind="switch-trivia"
+        title="Ear Checks & Modding Trade-Offs"
+        subtitle="Test your ear on lubed vs dry strokes, stabilizer rattle, and thock/clack showdowns alongside housing/plate pairings, lube/film caveats, stem-pole geometry, and blind-test traps."
         onStart={startRun}
       />
     );
@@ -134,19 +135,19 @@ export function SwitchTriviaGame({ switches }: SwitchTriviaGameProps) {
   const isEndlessEnd = difficulty === 'endless' && isAnswered && selectedOpt !== question.correctAnswer;
 
   return (
-    <div className="pt-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line text-xs font-mono tabular-nums">
+    <div className="pt-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line-soft text-xs font-mono tabular-nums">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-ink">Round {roundIdx + 1}{diffCfg.rounds ? `/${diffCfg.rounds}` : ' (Endless)'}</span>
+          <span className="font-semibold text-ink">Round {roundIdx + 1}{diffCfg.rounds ? `/${diffCfg.rounds}` : ' (Endless)'}</span>
           <span className="text-subtle">·</span>
-          <span className="text-amber-accent">{difficulty === 'endless' ? getEndlessTierLabel(question.tier, 'switch-trivia') : diffCfg.label}</span>
+          <span className="text-amber-tint">{difficulty === 'endless' ? getEndlessTierLabel(question.tier, 'switch-trivia') : diffCfg.label}</span>
           <span className="text-subtle">·</span>
           <span className="text-muted">{question.archetype}</span>
         </div>
-        <div className="flex items-center gap-4">
-          <span className="text-amber-accent font-semibold">Score {score}</span>
-          <span className="text-ink">Streak {streak}</span>
-          <button type="button" onClick={() => setPhase('menu')} className="text-muted hover:text-ink underline">Quit</button>
+        <div className="flex items-center gap-3.5">
+          <span className="text-ink-2">Score <strong className="text-ink">{score}</strong></span>
+          <span className="text-muted">Streak <strong className="text-ink-2">{streak}</strong></span>
+          <button type="button" onClick={() => setPhase('menu')} className="text-subtle hover:text-ink transition-colors">Quit</button>
         </div>
       </div>
 
@@ -156,33 +157,39 @@ export function SwitchTriviaGame({ switches }: SwitchTriviaGameProps) {
         onUseHint={() => { setHintsLeft((h) => h - 1); setHintOpen(true); }}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
         {question.options.map((opt) => {
           const isPicked = selectedOpt === opt;
           const isTrue = opt === question.correctAnswer;
           const style = !isAnswered
-            ? 'border-line bg-canvas hover:border-amber-mid text-ink'
-            : isTrue ? 'border-emerald-500/70 bg-emerald-soft text-emerald-accent'
-              : isPicked ? 'border-rose-500/70 bg-rose-soft text-rose-accent' : 'border-line bg-canvas/50 text-muted opacity-70';
+            ? 'border-line bg-canvas hover:border-line-strong text-ink-2 hover:text-ink'
+            : isTrue
+              ? 'border-amber-accent bg-amber-soft text-amber-tint'
+              : isPicked
+                ? 'border-rose-500/60 bg-rose-soft text-rose-accent'
+                : 'border-line-soft bg-canvas/60 text-subtle opacity-75';
           return (
             <button
-              key={opt} type="button" disabled={isAnswered} onClick={() => handleSelectAnswer(opt)}
-              className={`p-3.5 min-h-[46px] rounded-lg border text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${style}`}
+              key={opt}
+              type="button"
+              disabled={isAnswered}
+              onClick={() => handleSelectAnswer(opt)}
+              className={`h-full p-3.5 min-h-[48px] rounded-xl border text-left text-xs font-medium flex items-center justify-between gap-2 transition-colors ${style}`}
             >
-              <span>{opt}</span>
-              {isAnswered && isTrue && <CheckCircle2 className="w-4 h-4 shrink-0" />}
-              {isAnswered && isPicked && !isTrue && <XCircle className="w-4 h-4 shrink-0" />}
+              <span className="leading-snug">{opt}</span>
+              {isAnswered && isTrue && <CheckCircle2 className="w-4 h-4 shrink-0 text-amber-accent" aria-hidden="true" />}
+              {isAnswered && isPicked && !isTrue && <XCircle className="w-4 h-4 shrink-0 text-rose-accent" aria-hidden="true" />}
             </button>
           );
         })}
       </div>
 
       {isAnswered && (
-        <div className="p-3.5 rounded-xl border border-line-strong bg-surface-active flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 rounded-xl border border-line bg-surface-active flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-xs text-ink-2 leading-relaxed">{question.explanation}</p>
           <button
             type="button" onClick={handleNext}
-            className="px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
+            className="h-9 px-4 text-xs font-semibold rounded-lg bg-cta text-cta-ink hover:bg-cta-hover flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
           >
             {isEndlessEnd || (diffCfg.rounds !== null && roundIdx + 1 >= diffCfg.rounds) ? 'View Scorecard' : 'Next Round'}
             <ArrowRight className="w-3.5 h-3.5" />

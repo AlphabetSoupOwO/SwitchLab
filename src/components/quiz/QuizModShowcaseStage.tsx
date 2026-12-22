@@ -25,14 +25,16 @@ export function QuizModShowcaseStage({
   onApplySwitchAndMods,
 }: QuizModShowcaseStageProps) {
   return (
-    <div className="pt-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-canvas border border-amber-mid">
+    <div className="pt-5 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-canvas border border-line">
         <div className="flex items-center gap-3.5 min-w-0">
-          <SwitchGlyph sw={chosenSwitch} size={44} />
-          <div className="min-w-0">
-            <div className="text-xs font-mono text-amber-accent">PART 2 OF 2 · MOD SHOWCASE FOR SELECTED SWITCH</div>
-            <h3 className="text-base font-bold text-ink leading-snug">{chosenSwitch.name}</h3>
-            <p className="text-xs text-muted leading-relaxed">
+          <div className="p-1.5 rounded-lg bg-surface border border-line shrink-0">
+            <SwitchGlyph sw={chosenSwitch} size={40} detailed={false} />
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-[11px] font-mono text-subtle">Part 2 of 2 · Mod showcase</div>
+            <h3 className="text-base font-semibold text-ink leading-snug">{chosenSwitch.name}</h3>
+            <p className="text-xs text-muted font-mono tabular-nums">
               {chosenSwitch.brand} · <span className="capitalize">{chosenSwitch.type}</span> · {chosenSwitch.actuationForce}g / {chosenSwitch.bottomOutForce}g · {chosenSwitch.stemMaterial}
             </p>
           </div>
@@ -41,40 +43,40 @@ export function QuizModShowcaseStage({
         <button
           type="button"
           onClick={onChangeSwitch}
-          className="px-3.5 py-2 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink-3 hover:text-ink flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0"
+          className="h-9 sm:h-8 px-3 text-xs font-medium rounded-lg border border-line bg-surface text-ink-2 hover:text-ink hover:border-line-strong flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Change Switch
         </button>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-0.5">
         <h4 className="text-sm font-semibold text-ink">
-          Audition Typical Mods Applicable to {chosenSwitch.name} — Pick the Sound You Like Best
+          Audition mod stacks on {chosenSwitch.name}
         </h4>
         <p className="text-xs text-muted">
-          Every button below plays <strong className="text-ink">{chosenSwitch.name}</strong> through that exact mod stack so you can choose your optimal setup.
+          Every preview plays <strong className="font-medium text-ink-2">{chosenSwitch.name}</strong> through that exact DSP mod chain.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 @lg/workspace:grid-cols-2 @3xl/workspace:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 @lg/workspace:grid-cols-2 @3xl/workspace:grid-cols-3 gap-3.5 items-stretch">
         {modShowcases.map((sc) => {
           const isSelected = activeModShowcase.id === sc.id;
           return (
             <article
               key={sc.id}
-              className={`p-4 rounded-xl border flex flex-col justify-between gap-4 transition-colors ${
+              className={`h-full p-4 rounded-xl border flex flex-col justify-between gap-3.5 transition-colors ${
                 isSelected ? 'bg-surface-active border-amber-accent' : 'bg-canvas border-line hover:border-line-strong'
               }`}
             >
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                  <span className={sc.recommendedForGoal ? 'text-amber-accent font-semibold' : 'text-subtle'}>
-                    {sc.recommendedForGoal ? 'Top Match for Goal' : sc.difficulty}
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                  <span className={sc.recommendedForGoal ? 'text-amber-tint font-medium' : 'text-subtle'}>
+                    {sc.recommendedForGoal ? 'Recommended for goal' : 'Alternative recipe'}
                   </span>
-                  <span className="text-muted">{sc.difficulty}</span>
+                  <span className="text-subtle">{sc.difficulty}</span>
                 </div>
                 <div>
-                  <h5 className="text-sm font-bold text-ink">{sc.name}</h5>
+                  <h5 className="text-sm font-semibold text-ink">{sc.name}</h5>
                   <p className="text-xs text-muted mt-0.5 leading-relaxed">{sc.tagline}</p>
                 </div>
                 <div className="pt-2 border-t border-line-soft grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-ink-3">
@@ -87,34 +89,34 @@ export function QuizModShowcaseStage({
                 </div>
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-line">
+              <div className="space-y-2 pt-2.5 border-t border-line-soft">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onAuditionShowcase(sc, 'key')}
-                    className="flex-1 py-2 sm:py-1.5 px-2.5 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink hover:border-amber-mid flex items-center justify-center gap-1"
+                    className="flex-1 h-8 px-2.5 text-xs font-medium rounded-lg border border-line bg-surface text-ink-2 hover:text-ink hover:border-line-strong flex items-center justify-center gap-1 transition-colors"
                   >
-                    <Volume2 className="w-3.5 h-3.5 text-amber-accent" /> Key
+                    <Volume2 className="w-3.5 h-3.5 shrink-0" /> Key
                   </button>
                   <button
                     type="button"
                     onClick={() => onAuditionShowcase(sc, 'burst')}
-                    className="flex-1 py-2 sm:py-1.5 px-2.5 text-xs font-medium rounded-lg border border-line-strong bg-surface text-ink hover:border-amber-mid flex items-center justify-center gap-1"
+                    className="flex-1 h-8 px-2.5 text-xs font-medium rounded-lg border border-line bg-surface text-ink-2 hover:text-ink hover:border-line-strong flex items-center justify-center gap-1 transition-colors"
                   >
-                    <AudioLines className="w-3.5 h-3.5 text-amber-accent" /> Typing Burst
+                    <AudioLines className="w-3.5 h-3.5 shrink-0" /> Burst
                   </button>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => onAuditionShowcase(sc, 'burst')}
-                  className={`w-full py-2 px-3 text-xs font-semibold rounded-lg transition-colors ${
+                  className={`w-full h-9 px-3 text-xs font-semibold rounded-lg transition-colors ${
                     isSelected
-                      ? 'bg-cta text-cta-ink shadow-xs'
-                      : 'bg-amber-soft border border-amber-mid text-amber-tint hover:opacity-90'
+                      ? 'bg-cta text-cta-ink hover:bg-cta-hover'
+                      : 'border border-line-strong bg-surface text-ink hover:border-amber-mid'
                   }`}
                 >
-                  {isSelected ? 'Selected Preferred Sound' : 'I Like This Sound'}
+                  {isSelected ? 'Selected Recipe' : 'Use This Recipe'}
                 </button>
               </div>
             </article>

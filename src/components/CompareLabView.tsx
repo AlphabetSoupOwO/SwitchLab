@@ -3,8 +3,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useCompareFft } from '../hooks/useCompareFft';
 import type { CompareSlotConfig, CompareState, ModRackState, SavedModPreset, SwitchProfile } from '../types/switch';
 import {
-  MAX_COMPARE_SLOTS, SLOT_COLORS, createSlotUid, normalizeCompareSlots,
-  resolveCompareSlots, syncCompareAligned, syncCompareWithSlots,
+  MAX_COMPARE_SLOTS, SLOT_COLORS, createSlotUid, findMatchingProvider, getStrictSourceKey, normalizeCompareSlots,
+  resolveCompareSlots, summarizeCompareSourceParity, syncCompareAligned, syncCompareWithSlots,
 } from '../utils/compareSlots';
 import { estimateSpectrumCurve } from '../utils/spectrumEstimate';
 import { pickRandomSwitches } from '../utils/surpriseRecipes';
@@ -69,19 +69,20 @@ export function CompareLabView({
   );
 
   const slotA = resolvedSlots[0];
-  const targetProviderId = slotA?.effectiveProvider?.providerId || '';
-  const targetHasAudio = Boolean(slotA?.effectiveProvider?.audioUrl);
+  const targetProvider = slotA?.effectiveProvider;
+  const targetProviderId = targetProvider?.providerId || '';
   const matchingSwitches = useMemo(() => {
-    if (!targetProviderId) return switches;
+    if (!targetProviderId || !targetProvider) return switches;
     const filtered = switches.filter((s) =>
-      s.providers.some(
-        (p) => p.providerId === targetProviderId && (targetProviderId === 'switchlab-dsp' || Boolean(p.audioUrl) === targetHasAudio)
-      )
+      targetProviderId === 'switchlab-dsp'
+        ? s.providers.some((p) => p.providerId === 'switchlab-dsp')
+        : Boolean(findMatchingProvider(s, targetProvider))
     );
     return filtered.length > 0 ? filtered : switches;
-  }, [switches, targetProviderId, targetHasAudio]);
+  }, [switches, targetProvider, targetProviderId]);
 
-  const isAllSameSource = resolvedSlots.every((s) => s.isSameSourceAsA);
+  const sourceParity = useMemo(() => summarizeCompareSourceParity(resolvedSlots), [resolvedSlots]);
+  const isAllSameSource = sourceParity.isExactMatch;
   const hasSameSwitchVariants = new Set(resolvedSlots.map((s) => s.sw.id)).size < resolvedSlots.length;
 
   const startNewBlindRound = (count = resolvedSlots.length) => {
@@ -159,7 +160,12 @@ export function CompareLabView({
       updateSlot(uid, { providerId });
       return;
     }
-    const allSupportProvider = resolvedSlots.every((s) => s.sw.providers.some((p) => p.providerId === providerId));
+    const targetSlot = resolvedSlots.find((s) => s.uid === uid);
+    const chosen = targetSlot?.sw.providers.find((p) => p.providerId === providerId);
+    const allSupportProvider =
+      providerId === 'switchlab-dsp'
+        ? resolvedSlots.every((s) => s.sw.providers.some((p) => p.providerId === 'switchlab-dsp'))
+        : Boolean(chosen && resolvedSlots.every((s) => Boolean(findMatchingProvider(s.sw, chosen))));
     if (allSupportProvider) {
       const next = rawSlots.map((s) => ({ ...s, providerId, vacant: false }));
       const extra = providerId === 'switchlab-dsp' ? { rejectDspFallback: false } : undefined;
@@ -197,43 +203,43 @@ export function CompareLabView({
     [resolvedSlots, liveFfts, liveFftModes]
   );
 
-  const handleRandomMix = (count: number) => {
+  const handleRandomMix = (requestedCount: number) => {
     stopSequence();
+    const count = Math.max(1, Math.min(requestedCount, switches.length, MAX_COMPARE_SLOTS));
     let picked: SwitchProfile[];
     let forcedProviderId = '';
 
     if (compare.lockSameProvider) {
-      const preferredPool = targetProviderId && targetProviderId !== 'switchlab-dsp'
-        ? switches.filter((s) =>
-            s.providers.some((p) => p.providerId === targetProviderId && Boolean(p.audioUrl) === targetHasAudio)
-          )
+      const preferredPool = targetProviderId && targetProviderId !== 'switchlab-dsp' && targetProvider
+        ? switches.filter((s) => Boolean(findMatchingProvider(s, targetProvider)))
         : [];
-      if (preferredPool.length >= 2) {
+      if (preferredPool.length >= count) {
         forcedProviderId = targetProviderId;
-        picked = pickRandomSwitches(preferredPool, Math.min(count, preferredPool.length));
+        picked = pickRandomSwitches(preferredPool, count);
       } else {
-        const providerBuckets = new Map<string, SwitchProfile[]>();
+        const providerBuckets = new Map<string, { providerId: string; list: SwitchProfile[] }>();
         for (const sw of switches) {
           for (const p of sw.providers) {
             if (p.providerId === 'switchlab-dsp' || p.providerId === 'keybumps-studio' || !p.audioUrl) continue;
-            const bucket = providerBuckets.get(p.providerId);
-            if (bucket) bucket.push(sw);
-            else providerBuckets.set(p.providerId, [sw]);
+            const key = getStrictSourceKey(p);
+            const bucket = providerBuckets.get(key);
+            if (bucket) {
+              if (!bucket.list.includes(sw)) bucket.list.push(sw);
+            } else {
+              providerBuckets.set(key, { providerId: p.providerId, list: [sw] });
+            }
           }
         }
-        const candidates = Array.from(providerBuckets.entries())
-          .filter(([, list]) => list.length >= Math.min(count, 2))
-          .sort((a, b) => {
-            const aEnough = a[1].length >= count ? 1 : 0;
-            const bEnough = b[1].length >= count ? 1 : 0;
-            if (aEnough !== bEnough) return bEnough - aEnough;
-            return b[1].length - a[1].length;
-          });
+        const candidates = Array.from(providerBuckets.values())
+          .filter((entry) => entry.list.length >= count)
+          .sort((a, b) => b.list.length - a.list.length);
         const fallback = candidates[0];
         if (fallback) {
-          forcedProviderId = fallback[0];
-          picked = pickRandomSwitches(fallback[1], Math.min(count, fallback[1].length));
+          forcedProviderId = fallback.providerId;
+          picked = pickRandomSwitches(fallback.list, count);
         } else {
+          // Never shrink active slots to a partial strict-source pool; keep all `count` slots on DSP fallback.
+          forcedProviderId = 'switchlab-dsp';
           picked = pickRandomSwitches(switches, count);
         }
       }
@@ -247,7 +253,8 @@ export function CompareLabView({
       providerId: forcedProviderId,
       modsOverride: null,
     }));
-    const updated = syncCompareAligned(compare, nextSlots, switches);
+    const extraCompare = forcedProviderId === 'switchlab-dsp' ? { rejectDspFallback: false } : undefined;
+    const updated = syncCompareAligned(compare, nextSlots, switches, extraCompare);
     onUpdateCompare(updated);
     if (blindMode) startNewBlindRound(nextSlots.length);
     if (picked[0]) {
@@ -305,7 +312,7 @@ export function CompareLabView({
         slotCount={resolvedSlots.length} maxSlots={MAX_COMPARE_SLOTS} lockSameProvider={compare.lockSameProvider}
         blindMode={blindMode} isAllSameSource={isAllSameSource} hasSameSwitchVariants={hasSameSwitchVariants}
         isSequencing={isSequencing} matchingCount={matchingSwitches.length} providerA={slotA.effectiveProvider}
-        sourcePlan={sourcePlan}
+        sourcePlan={sourcePlan} sourceParity={sourceParity}
         onAddSlot={() => setAddPickerOpen(true)} onRandomMix={handleRandomMix}
         onToggleLockSameProvider={() => {
           if (!compare.lockSameProvider) {
@@ -336,8 +343,10 @@ export function CompareLabView({
                 availableSwitches={switches} globalMods={mods}
                 effectiveMods={slot.effectiveMods} modsOverride={slot.modsOverride} modSummary={slot.modSummary}
                 savedPresets={savedPresets} effectiveProvider={slot.effectiveProvider}
+                targetProvider={slotA.effectiveProvider}
                 targetProviderId={targetProviderId} targetProviderName={slotA.effectiveProvider?.providerName}
                 lockSameProvider={compare.lockSameProvider} isSameSource={slot.isSameSourceAsA}
+                isDspFallback={Boolean(compare.lockSameProvider && sourcePlan?.mode === 'dsp-fallback')}
                 showCostPredictor={showCostPredictor}
                 onChangeSwitch={(switchId) => updateSlot(slot.uid, { switchId })}
                 onChangeProvider={(providerId) => handleChangeProvider(slot.uid, providerId)}

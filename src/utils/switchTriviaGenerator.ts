@@ -1,10 +1,13 @@
 import { GENERAL_SWITCH_TRIVIA } from '../data/generalSwitchTrivia';
+import { MODDING_TRADEOFF_TRIVIA } from '../data/moddingTriviaBank';
 import { DEFAULT_MOD_RACK } from '../data/modPresets';
 import type { SwitchProfile } from '../types/switch';
 import { buildAudioEarQuestion, type SwitchTriviaClue, type SwitchTriviaQuestion } from './switchTriviaAudio';
 import { getEndlessTier, shuffleArray, type TriviaDifficulty } from './triviaShared';
 
 export type { SwitchTriviaClue, SwitchTriviaQuestion };
+
+const COMBINED_TRIVIA_BANK = [...MODDING_TRADEOFF_TRIVIA, ...GENERAL_SWITCH_TRIVIA];
 
 function pickPool(switches: SwitchProfile[]): SwitchProfile[] {
   const curated = switches.filter((s) => s.sourceOrigin === 'curated');
@@ -20,6 +23,35 @@ function uniqueValues(items: string[], target: string, count = 4): string[] {
   return shuffleArray(Array.from(set));
 }
 
+function pickFactQuestion(
+  unusedFacts: typeof COMBINED_TRIVIA_BANK,
+  tier: 1 | 2 | 3 | 4,
+  demoSw: SwitchProfile
+): SwitchTriviaQuestion | null {
+  const tierMatched = unusedFacts.filter((f) => f.tier <= tier + 1);
+  const moddingFirst = tierMatched.filter((f) => f.category.startsWith('Modding') || f.category === 'Blind-Test Trap');
+  const pool =
+    moddingFirst.length > 0 && Math.random() < 0.78
+      ? moddingFirst
+      : tierMatched.length > 0
+        ? tierMatched
+        : unusedFacts;
+  if (pool.length === 0) return null;
+  const fact = pool[Math.floor(Math.random() * pool.length)];
+  return {
+    id: fact.id,
+    archetype: fact.category,
+    prompt: fact.prompt,
+    audioClips: [{ id: 'ref', label: 'Reference Sample', sw: demoSw, mods: DEFAULT_MOD_RACK, keyRole: 'alpha' }],
+    clues: fact.clues,
+    hintText: fact.hintText,
+    options: shuffleArray(fact.options),
+    correctAnswer: fact.correctAnswer,
+    explanation: fact.explanation,
+    tier,
+  };
+}
+
 export function generateSwitchTriviaQuestion(
   switches: SwitchProfile[],
   difficulty: TriviaDifficulty,
@@ -33,32 +65,19 @@ export function generateSwitchTriviaQuestion(
   const tier: 1 | 2 | 3 | 4 =
     difficulty === 'easy' ? 1 : difficulty === 'medium' ? 2 : difficulty === 'hard' ? 3 : getEndlessTier(roundIndex);
 
+  const unusedFacts = COMBINED_TRIVIA_BANK.filter((f) => !usedIds.has(f.id));
   const roll = Math.random();
-  if (roll < 0.44) {
+
+  // Prioritize practical modding trade-offs & blind-test traps (42%) + live ear tests (36%) + spec deduction (22%).
+  if (unusedFacts.length > 0 && (roll < 0.42 || (roundIndex === 0 && roll < 0.6))) {
+    const q = pickFactQuestion(unusedFacts, tier, unused[0]);
+    if (q) return q;
+  }
+
+  if (roll < 0.78) {
     const earTarget = unused[Math.floor(Math.random() * unused.length)];
     const earQ = buildAudioEarQuestion(pool, earTarget, tier, roundIndex);
     if (earQ) return earQ;
-  }
-
-  if (roll < 0.68) {
-    const tierFacts = GENERAL_SWITCH_TRIVIA.filter((f) => !usedIds.has(f.id) && f.tier <= tier + 1);
-    const anyFacts = tierFacts.length ? tierFacts : GENERAL_SWITCH_TRIVIA.filter((f) => !usedIds.has(f.id));
-    if (anyFacts.length > 0) {
-      const fact = anyFacts[Math.floor(Math.random() * anyFacts.length)];
-      const demoSw = unused[0];
-      return {
-        id: fact.id,
-        archetype: `General Knowledge · ${fact.category}`,
-        prompt: fact.prompt,
-        audioClips: [{ id: 'ref', label: 'Reference Audio', sw: demoSw, mods: DEFAULT_MOD_RACK, keyRole: 'alpha' }],
-        clues: fact.clues,
-        hintText: fact.hintText,
-        options: shuffleArray(fact.options),
-        correctAnswer: fact.correctAnswer,
-        explanation: fact.explanation,
-        tier,
-      };
-    }
   }
 
   const target = unused[Math.floor(Math.random() * unused.length)];
@@ -92,7 +111,7 @@ export function generateSwitchTriviaQuestion(
       { label: 'Switch', value: target.name },
       { label: 'Type & Sound', value: `${target.type} · ${target.soundProfile}` },
       { label: 'Top / Bottom Housing', value: `${target.topHousing} / ${target.bottomHousing}` },
-      ...(tier <= 2 ? [{ label: 'Fundamental Pitch', value: `${target.acousticSignature.fundamentalHz} Hz` }] : []),
+      ...(tier <= 2 ? [{ label: 'f₀ Fundamental', value: `${target.acousticSignature.fundamentalHz} Hz` }] : []),
     ];
     return {
       id: `st-mat-${roundIndex}-${target.id}`,
@@ -121,7 +140,7 @@ export function generateSwitchTriviaQuestion(
       prompt: 'Which switch manufacturer produces a switch with this exact build recipe?',
       audioClips: [{ id: target.id, label: 'Switch Audio', sw: target, mods: rawMods }],
       clues,
-      hintText: `Switch name starts with "${target.name.slice(0, 3)}..." and fundamental pitch is ${target.acousticSignature.fundamentalHz}Hz.`,
+      hintText: `Switch name starts with "${target.name.slice(0, 3)}..." and f₀ fundamental is ${target.acousticSignature.fundamentalHz}Hz.`,
       options: uniqueValues(pool.map((s) => s.brand), target.brand, 4),
       correctAnswer: target.brand,
       explanation: `This spec profile belongs to ${target.name}, manufactured by ${target.brand}.`,
@@ -142,7 +161,7 @@ export function generateSwitchTriviaQuestion(
       { label: 'Force & Travel', value: `${target.actuationForce}/${target.bottomOutForce}gf · ${target.preTravel}/${target.totalTravel}mm` },
       ...(tier <= 2 ? [{ label: 'Brand', value: target.brand }] : []),
     ],
-    hintText: `Made by ${target.brand} (${target.mountPins}) with ${target.springSpec} spring and ${target.acousticSignature.fundamentalHz}Hz fundamental.`,
+    hintText: `Made by ${target.brand} (${target.mountPins}) with ${target.springSpec} spring and ${target.acousticSignature.fundamentalHz}Hz f₀.`,
     options: uniqueValues(distractors, target.name, 4),
     correctAnswer: target.name,
     explanation: `Correct switch: ${target.name} (${target.brand} · ${target.type} · ${target.bottomOutForce}gf).`,

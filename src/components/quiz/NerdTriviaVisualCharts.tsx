@@ -29,10 +29,10 @@ export function NerdTriviaVisualCharts({ spectrumOverlays, radarOverlays, bandBa
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
       {spectrumOverlays && spectrumOverlays.length > 0 && (
-        <div className="p-3 rounded-md bg-canvas border border-line space-y-2">
+        <div className="p-3 rounded-xl bg-canvas border border-line space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-ink flex items-center gap-1.5">
-              <Radio className="w-3.5 h-3.5 text-cyan-accent" />
+              <Radio className="w-3.5 h-3.5 text-subtle shrink-0" aria-hidden="true" />
               Frequency Spectrum (80Hz – 7.5kHz)
             </span>
             <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
@@ -57,10 +57,10 @@ export function NerdTriviaVisualCharts({ spectrumOverlays, radarOverlays, bandBa
       )}
 
       {radarOverlays && radarOverlays.length > 0 && (
-        <div className="p-3 rounded-md bg-canvas border border-line space-y-2">
+        <div className="p-3 rounded-xl bg-canvas border border-line space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-ink flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-amber-accent" />
+              <Compass className="w-3.5 h-3.5 text-subtle shrink-0" aria-hidden="true" />
               6-Axis Mechanical &amp; Acoustic Radar
             </span>
             <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
@@ -91,13 +91,13 @@ export function NerdTriviaVisualCharts({ spectrumOverlays, radarOverlays, bandBa
       )}
 
       {bandBars && bandBars.length > 0 && (
-        <div className={`p-3 rounded-md bg-canvas border border-line space-y-2.5 ${(!spectrumOverlays?.length && !radarOverlays?.length) || (spectrumOverlays?.length && radarOverlays?.length) ? 'lg:col-span-2' : ''}`}>
+        <div className={`p-3 rounded-xl bg-canvas border border-line space-y-2.5 ${(!spectrumOverlays?.length && !radarOverlays?.length) || (spectrumOverlays?.length && radarOverlays?.length) ? 'lg:col-span-2' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-ink flex items-center gap-1.5">
-              <BarChart3 className="w-3.5 h-3.5 text-emerald-accent" />
+              <BarChart3 className="w-3.5 h-3.5 text-subtle shrink-0" aria-hidden="true" />
               4-Band Spectral Energy Distribution
             </span>
-            <span className="font-mono text-[10px] text-muted">Sub-Bass · Body · Presence · Air</span>
+            <span className="font-mono text-[10px] text-subtle">Sub-Bass · Body · Presence · Air</span>
           </div>
           <div className="space-y-2">
             {bandBars.map((b) => (
