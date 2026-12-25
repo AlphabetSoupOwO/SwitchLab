@@ -1,5 +1,6 @@
 import { getBaselineRef } from '../data/baselineProfiles';
 import type { BaselineId, SwitchDerivedRatings, SwitchProfile } from '../types/switch';
+import { isLegacyAutoDescription } from './switchDescriptionHelpers';
 import { buildAutonomousDescription, computeDerivedRatings, estimateSwitchDba } from './switchProfiler';
 
 export interface SwitchQuickSummary {
@@ -17,8 +18,6 @@ export function estimateSwitchLoudness(sw: SwitchProfile): number {
   const dba = estimateSwitchDba(sw);
   return Number(Math.max(1.0, Math.min(5.0, 1.0 + (dba - 38) / 7.2)).toFixed(1));
 }
-
-const LEGACY_SCRAPE_DESC = /^(Scraped |Community specification|Scored review|Measured switch|Real sound-pack|Imported public)/i;
 
 function sanitizeLegacyDescription(desc: string): string {
   return desc
@@ -71,7 +70,7 @@ export function getSwitchQuickSummary(sw: SwitchProfile): SwitchQuickSummary {
   const ratings = sw.ratings?.quietness !== undefined && sw.ratings?.tierGrade !== undefined
     ? sw.ratings
     : computeDerivedRatings(sw, sw.ratings?.source, sw.ratings?.basisNote);
-  const hasRichDesc = sw.description && sw.description.trim().length > 18 && !LEGACY_SCRAPE_DESC.test(sw.description.trim());
+  const hasRichDesc = Boolean(sw.description) && !isLegacyAutoDescription(sw.description);
   const shortDesc = hasRichDesc ? sanitizeLegacyDescription(sw.description) : buildAutonomousDescription(sw);
 
   const summary = { feelBadge, soundCue, loudnessScore, loudnessLabel, effortAnalogy, shortDesc, bestFor, ratings };

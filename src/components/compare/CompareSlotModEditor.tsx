@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { AudioLines, ChevronDown, FileText, RotateCcw, Sliders, Volume2 } from 'lucide-react';
+import { useId, useState } from 'react';
+import { AudioLines, ChevronDown, FileText, Play, RotateCcw, Sliders, Volume2 } from 'lucide-react';
 import { acousticEngine } from '../../audio/acousticEngine';
 import { BUILT_IN_MOD_PRESETS, DEFAULT_MOD_RACK } from '../../data/switches';
 import { useIsDarkTheme } from '../../hooks/useThemeMode';
@@ -31,6 +31,7 @@ interface CompareSlotModEditorProps {
   onOpenVisualGuide?: (topic: VisualDemoTopic) => void;
   onOpenDetails?: () => void;
   detailsTooltip?: string;
+  showAuditionRow?: boolean;
 }
 
 function modsEqual(a: ModRackState, b: ModRackState): boolean {
@@ -69,9 +70,11 @@ export function CompareSlotModEditor({
   onOpenVisualGuide,
   onOpenDetails,
   detailsTooltip,
+  showAuditionRow = false,
 }: CompareSlotModEditorProps) {
   const [open, setOpen] = useState(false);
   const [showMobileMonitors, setShowMobileMonitors] = useState(false);
+  const modSelectId = useId();
   const isDark = useIsDarkTheme();
   const slotColor = getReadableSlotColor(accent, isDark);
 
@@ -201,59 +204,103 @@ export function CompareSlotModEditor({
       : modSummary;
 
   return (
-    <div className="space-y-1 min-w-0">
-      <div className="flex items-center justify-between gap-2 text-[11px] min-w-0">
-        <span className="text-muted shrink-0">Mod Setup</span>
-        <span
-          title={modSummary}
-          className={`font-mono text-[10px] leading-tight truncate min-w-0 max-w-[165px] ${modsOverride ? '' : 'text-subtle'}`}
-          style={modsOverride ? { color: slotColor } : undefined}
-        >
-          {compactModLabel}
-        </span>
+    <div className="flex-1 flex flex-col gap-2 min-w-0">
+      <div className="grid grid-cols-[54px_minmax(0,1fr)] sm:grid-cols-[100px_minmax(0,1fr)] items-start gap-x-2.5 min-w-0">
+        <label htmlFor={modSelectId} className="h-9 sm:h-8 flex items-center text-[11px] font-medium text-muted whitespace-nowrap">
+          <span className="sm:hidden">Mods</span>
+          <span className="hidden sm:inline">Mod Setup</span>
+        </label>
+        <div className="min-w-0 space-y-1">
+          <select
+            id={modSelectId}
+            aria-label={`Mod setup for Slot ${slotLabel}`}
+            value={selectValue}
+            onChange={(e) => handleSelectChange(e.target.value)}
+            className="w-full max-w-full min-w-0 h-9 sm:h-8 px-2.5 text-base sm:text-xs bg-surface border border-line rounded-lg text-ink-2 hover:border-line-strong transition-colors truncate"
+          >
+            <option value="__global__">Follow Global Sound Modulator</option>
+            <option value="__stock__">Stock (Unmodded / Bypassed)</option>
+            {BUILT_IN_MOD_PRESETS.filter((p) => !p.mods.bypassed).map((p) => (
+              <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>
+            ))}
+            {savedPresets.map((p) => (
+              <option key={p.id} value={`saved:${p.id}`}>Saved: {p.name}</option>
+            ))}
+            {selectValue === '__custom__' && <option value="__custom__">Custom Slot Mods</option>}
+          </select>
+          <div
+            title={modSummary}
+            className={`font-mono text-[10.5px] leading-snug truncate min-w-0 ${modsOverride ? '' : 'text-subtle'}`}
+            style={modsOverride ? { color: slotColor } : undefined}
+          >
+            {compactModLabel}
+          </div>
+        </div>
       </div>
 
-      <select
-        aria-label={`Mod setup for Slot ${slotLabel}`}
-        value={selectValue}
-        onChange={(e) => handleSelectChange(e.target.value)}
-        className="w-full max-w-full min-w-0 h-9 sm:h-8 px-2.5 text-base sm:text-xs bg-canvas border border-line rounded-lg text-ink-2 truncate"
+      <div
+        className={`mt-auto pt-2 min-w-0 ${
+          showAuditionRow
+            ? 'flex flex-col gap-1.5 @[340px]/slot:flex-row @[340px]/slot:items-center'
+            : 'flex items-center gap-1.5'
+        }`}
       >
-        <option value="__global__">Follow Global Sound Modulator</option>
-        <option value="__stock__">Stock (Unmodded / Bypassed)</option>
-        {BUILT_IN_MOD_PRESETS.filter((p) => !p.mods.bypassed).map((p) => (
-          <option key={p.id} value={`preset:${p.id}`}>{p.name}</option>
-        ))}
-        {savedPresets.map((p) => (
-          <option key={p.id} value={`saved:${p.id}`}>Saved: {p.name}</option>
-        ))}
-        {selectValue === '__custom__' && <option value="__custom__">Custom Slot Mods</option>}
-      </select>
+        {showAuditionRow && (
+          <div className="flex items-center gap-1.5 min-w-0 @[340px]/slot:flex-1">
+            <button
+              type="button"
+              onClick={onAudition}
+              className="flex-1 h-9 sm:h-8 px-3 text-xs font-semibold rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:bg-cta hover:text-cta-ink hover:border-cta flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            >
+              <Play className="w-3 h-3 shrink-0" fill="currentColor" />
+              Play {slotLabel}
+            </button>
+            {onTypingBurst && (
+              <button
+                type="button"
+                onClick={onTypingBurst}
+                className="h-9 sm:h-8 px-2.5 text-xs font-medium rounded-lg border border-line bg-surface text-ink-2 hover:text-ink hover:border-line-strong flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <AudioLines className="w-3.5 h-3.5 shrink-0" />
+                Burst
+              </button>
+            )}
+          </div>
+        )}
 
-      <div className="flex items-center gap-1.5 pt-0.5 min-w-0">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className={`flex-1 h-9 sm:h-8 px-2.5 text-xs font-medium rounded-lg border flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
-            modsOverride ? 'border-amber-mid bg-amber-soft text-amber-tint font-semibold' : 'border-line bg-canvas text-ink-2 hover:border-line-strong hover:text-ink'
-          }`}
-        >
-          <Sliders className="w-3 h-3 shrink-0" />
-          Tune
-        </button>
+        {showAuditionRow && (
+          <span className="hidden @[340px]/slot:block w-px h-4 bg-line shrink-0 mx-0.5" aria-hidden="true" />
+        )}
 
-        {onOpenDetails && (
+        <div className={`flex items-center gap-1.5 min-w-0 ${showAuditionRow ? '@[340px]/slot:shrink-0' : 'flex-1'}`}>
           <button
             type="button"
-            onClick={onOpenDetails}
-            title={detailsTooltip || `Full notes, materials & caveats for ${sw.name}`}
-            aria-label={`Notes and details for ${sw.name}`}
-            className="flex-1 h-9 sm:h-8 px-2.5 text-xs font-medium rounded-lg border border-line bg-canvas text-muted hover:border-line-strong hover:text-ink flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            onClick={() => setOpen(true)}
+            className={`h-8 px-2.5 text-[11.5px] font-medium rounded-lg border flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
+              showAuditionRow ? 'flex-1 @[340px]/slot:flex-none' : 'flex-1'
+            } ${
+              modsOverride ? 'border-amber-mid bg-amber-soft/80 text-amber-tint font-semibold' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink'
+            }`}
           >
-            <FileText className="w-3 h-3 shrink-0" />
-            Details
+            <Sliders className="w-3 h-3 shrink-0" />
+            Tune
           </button>
-        )}
+
+          {onOpenDetails && (
+            <button
+              type="button"
+              onClick={onOpenDetails}
+              title={detailsTooltip || `Full notes, materials & caveats for ${sw.name}`}
+              aria-label={`Notes and details for ${sw.name}`}
+              className={`h-8 px-2.5 text-[11.5px] font-medium rounded-lg border border-line bg-surface text-muted hover:border-line-strong hover:text-ink flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
+                showAuditionRow ? 'flex-1 @[340px]/slot:flex-none' : 'flex-1'
+              }`}
+            >
+              <FileText className="w-3 h-3 shrink-0" />
+              Details
+            </button>
+          )}
+        </div>
       </div>
 
       {open && (

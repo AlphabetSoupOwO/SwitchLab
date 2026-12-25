@@ -1,4 +1,6 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface UseVirtualGridOptions {
   itemCount: number;
@@ -17,33 +19,39 @@ export function useVirtualGrid<T extends HTMLElement = HTMLDivElement>({
   scrollContainerRef,
   breakpoints = { twoCol: 560, threeCol: 920 },
 }: UseVirtualGridOptions) {
-  const containerRef = useRef<T | null>(null);
+  const nodeRef = useRef<T | null>(null);
+  const [containerEl, setContainerEl] = useState<T | null>(null);
+  const containerRef = useCallback((node: T | null) => {
+    nodeRef.current = node;
+    setContainerEl(node);
+  }, []);
+
   const [columns, setColumns] = useState(1);
   const [windowState, setWindowState] = useState({ startRow: 0, endRow: 10 });
   const windowRef = useRef(windowState);
   windowRef.current = windowState;
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+  useIsomorphicLayoutEffect(() => {
+    if (!containerEl) return;
     const updateCols = (width: number) => {
+      if (width <= 0) return;
       const next = width >= breakpoints.threeCol ? 3 : width >= breakpoints.twoCol ? 2 : 1;
       setColumns((prev) => (prev === next ? prev : next));
     };
-    updateCols(el.clientWidth);
+    updateCols(containerEl.clientWidth);
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) updateCols(entry.contentRect.width);
     });
-    ro.observe(el);
+    ro.observe(containerEl);
     return () => ro.disconnect();
-  }, [breakpoints.twoCol, breakpoints.threeCol]);
+  }, [containerEl, breakpoints.twoCol, breakpoints.threeCol]);
 
   const totalRows = Math.max(0, Math.ceil(itemCount / columns));
   const stride = estimatedRowHeight + gap;
 
   const computeVisibleRows = useCallback((forceReset = false) => {
-    const el = containerRef.current;
+    const el = nodeRef.current;
     if (!el || totalRows === 0) {
       if (windowRef.current.startRow !== 0 || windowRef.current.endRow !== 0) {
         setWindowState({ startRow: 0, endRow: 0 });
@@ -111,7 +119,7 @@ export function useVirtualGrid<T extends HTMLElement = HTMLDivElement>({
       target.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [computeVisibleRows, scrollContainerRef]);
+  }, [containerEl, computeVisibleRows, scrollContainerRef]);
 
   const startIndex = Math.min(itemCount, windowState.startRow * columns);
   const endIndex = Math.min(itemCount, windowState.endRow * columns);
@@ -127,6 +135,6 @@ export function useVirtualGrid<T extends HTMLElement = HTMLDivElement>({
       totalHeight,
       offsetY,
     }),
-    [columns, startIndex, endIndex, totalHeight, offsetY]
+    [containerRef, columns, startIndex, endIndex, totalHeight, offsetY]
   );
 }

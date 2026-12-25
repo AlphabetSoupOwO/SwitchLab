@@ -5,6 +5,7 @@ import {
   isProviderDifferentFromTarget, pickBestNonDspProviderId, resolveSameSourceHierarchy,
   summarizeCompareSourceParity, type SameSourceResolution, type SourceParitySummary,
 } from './compareSourceHierarchy';
+import { isQuarantinedSwitch } from './switchQuarantine';
 
 export {
   findMatchingProvider, getStrictSourceKey, isDspEngineProvider,
@@ -49,8 +50,11 @@ export function createSlotUid(): string {
 }
 
 export function normalizeCompareSlots(compare: CompareState, switches: SwitchProfile[]): CompareSlotConfig[] {
-  const fallbackA = switches[0]?.id || '';
-  const fallbackB = switches[1]?.id || fallbackA;
+  const activePool = switches.filter((sw) => !isQuarantinedSwitch(sw, switches));
+  const defaultPool = activePool.length > 0 ? activePool : switches;
+  const fallbackA = defaultPool[0]?.id || '';
+  const fallbackB = defaultPool[1]?.id || fallbackA;
+  const activeIdSet = new Set(activePool.map((sw) => sw.id));
   const base: CompareSlotConfig[] = compare.slots && compare.slots.length >= 2
     ? compare.slots.slice(0, MAX_COMPARE_SLOTS)
     : [
@@ -60,8 +64,9 @@ export function normalizeCompareSlots(compare: CompareState, switches: SwitchPro
   const usedIds = new Set(base.filter((s) => !s.vacant && s.switchId).map((s) => s.switchId));
   return base.map((slot, idx) => {
     let switchId = slot.switchId || (idx === 0 ? fallbackA : fallbackB);
-    if (slot.vacant && usedIds.has(switchId)) {
-      const alt = switches.find((sw) => !usedIds.has(sw.id));
+    const vacantIsQuarantined = Boolean(slot.vacant && activePool.length > 0 && !activeIdSet.has(switchId));
+    if ((slot.vacant && usedIds.has(switchId)) || vacantIsQuarantined) {
+      const alt = defaultPool.find((sw) => !usedIds.has(sw.id)) || defaultPool[0];
       if (alt) {
         switchId = alt.id;
         usedIds.add(alt.id);
@@ -188,7 +193,7 @@ export function resolveCompareSlots(
   rejectDspFallback = false
 ): { slots: ResolvedCompareSlot[]; sourcePlan: SameSourceResolution | null } {
   const slotSwitches = rawSlots.map((slot) => switches.find((s) => s.id === slot.switchId) || switches[0]);
-  const sourcePlan = lockSameProvider ? resolveSameSourceHierarchy(slotSwitches, rejectDspFallback) : null;
+  const sourcePlan = lockSameProvider ? resolveSameSourceHierarchy(slotSwitches, rejectDspFallback, switches) : null;
 
   const manualCommonTarget = (() => {
     if (!lockSameProvider || !sourcePlan || sourcePlan.mode !== 'common-scraped') return undefined;
@@ -228,6 +233,9 @@ export function resolveCompareSlots(
       }
     } else {
       effectiveProvider = sw.providers.find((p) => p.providerId === slot.providerId) || sw.providers[0];
+    }
+    if (!slot.providerId && !(lockSameProvider && rejectDspFallback) && isQuarantinedSwitch(sw, switches)) {
+      effectiveProvider = sw.providers.find((p) => isDspEngineProvider(p)) || effectiveProvider;
     }
     const modsOverride = allowPerSlotOverrides ? slot.modsOverride : null;
     const effectiveMods = modsOverride || globalMods;

@@ -1,5 +1,6 @@
 import type { ProviderSample, ScrapedRepoRecord, SwitchDerivedRatings, SwitchProfile } from '../types/switch';
 import { buildAutonomousDescription, computeDerivedRatings } from './switchProfiler';
+import { collectMergedVariantSpecs } from './switchVariants';
 
 const GENERIC_STEMS = new Set(['', 'unspecified', 'pom']);
 const GENERIC_TOPS = new Set(['', 'unspecified', 'polycarbonate']);
@@ -160,6 +161,7 @@ export function buildMergedWinner(
   const didInheritScore = !winnerIsCurated && winner.communityScore === undefined && bestScoreLoser?.communityScore !== undefined;
   const didInheritBreakdown = !winnerIsCurated && !winner.scrapedMetadata?.scorecardBreakdown?.length && Boolean(bestScoreLoser?.scrapedMetadata?.scorecardBreakdown?.length);
   const mergedAudioPackAssets = winner.scrapedMetadata?.audioPackAssets ?? losers.find((l) => Boolean(l.scrapedMetadata?.audioPackAssets))?.scrapedMetadata?.audioPackAssets;
+  const mergedVariants = collectMergedVariantSpecs(winner, losers);
 
   const baseMerged: SwitchProfile = {
     ...winner,
@@ -170,6 +172,7 @@ export function buildMergedWinner(
     topHousing,
     bottomHousing,
     factoryLubed: winnerIsCurated ? winner.factoryLubed : winner.factoryLubed || losers.some((l) => Boolean(l.factoryLubed)),
+    mergedVariants,
     type: useLoserCurve && bestMeasuredLoser ? bestMeasuredLoser.type : winner.type,
     actuationForce: useLoserCurve && bestMeasuredLoser ? bestMeasuredLoser.actuationForce : winner.actuationForce,
     bottomOutForce: useLoserCurve && bestMeasuredLoser ? bestMeasuredLoser.bottomOutForce : winner.bottomOutForce,
@@ -204,7 +207,8 @@ export function buildMergedWinner(
     },
   };
 
-  const didInherit = useLoserCurve || useLoserAudio || polymerDonorIds.size > 0 || didInheritScore || didInheritBreakdown;
+  const didMergeLube = (mergedVariants?.factoryLubedOptions.length ?? 0) > 1;
+  const didInherit = useLoserCurve || useLoserAudio || polymerDonorIds.size > 0 || didInheritScore || didInheritBreakdown || didMergeLube;
   let mergedWinner = baseMerged;
   if (didInherit && !winnerIsCurated) {
     const ratingSource: SwitchDerivedRatings['source'] | undefined = baseMerged.audioAnalyzed

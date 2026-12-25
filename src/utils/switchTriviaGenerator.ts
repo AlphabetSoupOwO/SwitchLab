@@ -3,6 +3,7 @@ import { MODDING_TRADEOFF_TRIVIA } from '../data/moddingTriviaBank';
 import { DEFAULT_MOD_RACK } from '../data/modPresets';
 import type { SwitchProfile } from '../types/switch';
 import { buildAudioEarQuestion, type SwitchTriviaClue, type SwitchTriviaQuestion } from './switchTriviaAudio';
+import { formatMountPinsLabel } from './switchVariants';
 import { getEndlessTier, shuffleArray, type TriviaDifficulty } from './triviaShared';
 
 export type { SwitchTriviaClue, SwitchTriviaQuestion };
@@ -119,7 +120,7 @@ export function generateSwitchTriviaQuestion(
       prompt: `Given ${target.name}'s housing pairing and acoustic profile, what is its stem material?`,
       audioClips: [{ id: target.id, label: 'Switch Audio', sw: target, mods: rawMods }],
       clues,
-      hintText: `Scratch factor is ${Math.round(target.acousticSignature.scratchFactor * 100)}% with ${target.mountPins} pins.`,
+      hintText: `Scratch factor is ${Math.round(target.acousticSignature.scratchFactor * 100)}% with ${formatMountPinsLabel(target)} mount.`,
       options: uniqueValues(pool.map((s) => s.stemMaterial), target.stemMaterial, 4),
       correctAnswer: target.stemMaterial,
       explanation: `${target.name} pairs a ${target.stemMaterial} stem with ${target.topHousing}/${target.bottomHousing} housings.`,
@@ -161,7 +162,7 @@ export function generateSwitchTriviaQuestion(
       { label: 'Force & Travel', value: `${target.actuationForce}/${target.bottomOutForce}gf · ${target.preTravel}/${target.totalTravel}mm` },
       ...(tier <= 2 ? [{ label: 'Brand', value: target.brand }] : []),
     ],
-    hintText: `Made by ${target.brand} (${target.mountPins}) with ${target.springSpec} spring and ${target.acousticSignature.fundamentalHz}Hz f₀.`,
+    hintText: `Made by ${target.brand} (${formatMountPinsLabel(target)}) with ${target.springSpec} spring and ${target.acousticSignature.fundamentalHz}Hz f₀.`,
     options: uniqueValues(distractors, target.name, 4),
     correctAnswer: target.name,
     explanation: `Correct switch: ${target.name} (${target.brand} · ${target.type} · ${target.bottomOutForce}gf).`,

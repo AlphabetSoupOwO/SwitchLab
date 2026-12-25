@@ -5,6 +5,7 @@ import { DEFAULT_MOD_RACK } from '../../data/switches';
 import { useModalA11y } from '../../hooks/useModalA11y';
 import { useVirtualGrid } from '../../hooks/useVirtualGrid';
 import type { ModRackState, SoundProfile, SwitchProfile, SwitchType } from '../../types/switch';
+import { isQuarantinedSwitch, sortActiveBeforeQuarantined } from '../../utils/switchQuarantine';
 import { SwitchPickerCard } from './SwitchPickerCard';
 import { SwitchPickerFilters, type PickerSortOption } from './SwitchPickerFilters';
 
@@ -13,6 +14,8 @@ interface SwitchPickerModalProps {
   title: string;
   subtitle?: string;
   switches: SwitchProfile[];
+  /** Full pool (incl. quarantined) searched only when query is non-empty. */
+  searchPool?: SwitchProfile[];
   selectedSwitchId: string;
   mods?: ModRackState;
   targetProviderId?: string;
@@ -23,7 +26,7 @@ interface SwitchPickerModalProps {
 }
 
 export function SwitchPickerModal({
-  open, title, subtitle, switches, selectedSwitchId, mods, targetProviderId, lockSameProvider, showCostPredictor = false, onSelect, onClose,
+  open, title, subtitle, switches, searchPool, selectedSwitchId, mods, targetProviderId, lockSameProvider, showCostPredictor = false, onSelect, onClose,
 }: SwitchPickerModalProps) {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<SwitchType | 'all'>('all');
@@ -38,29 +41,47 @@ export function SwitchPickerModal({
 
   useModalA11y(open, onClose, dialogRef);
 
+  const hasQuery = query.trim().length > 0;
+  const fullPool = searchPool && searchPool.length > 0 ? searchPool : switches;
+  const activePool = useMemo(() => switches.filter((sw) => !isQuarantinedSwitch(sw, fullPool)), [switches, fullPool]);
+  const totalQuarantinedCount = useMemo(
+    () => fullPool.filter((sw) => isQuarantinedSwitch(sw, fullPool)).length,
+    [fullPool]
+  );
+
   const pickerHaystack = useMemo(() => {
     const map = new Map<string, string>();
-    for (const sw of switches) {
+    for (const sw of fullPool) {
       map.set(sw.id, `${sw.name}\0${sw.brand}\0${sw.stemMaterial}\0${sw.topHousing}\0${sw.bottomHousing}\0${sw.soundProfile}`.toLowerCase());
     }
     return map;
-  }, [switches]);
+  }, [fullPool]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = switches.filter((sw) => {
+    const pool = q ? fullPool : activePool;
+    const list = pool.filter((sw) => {
       if (typeFilter !== 'all' && sw.type !== typeFilter) return false;
       if (soundFilter !== 'all' && sw.soundProfile !== soundFilter) return false;
       if (!q) return true;
       return (pickerHaystack.get(sw.id) || '').includes(q);
     });
-    if (sortBy === 'featured') return list;
+    if (sortBy === 'featured') {
+      return q ? sortActiveBeforeQuarantined(list) : list;
+    }
     return [...list].sort((a, b) =>
       sortBy === 'weight-light' ? a.bottomOutForce - b.bottomOutForce
         : sortBy === 'weight-heavy' ? b.bottomOutForce - a.bottomOutForce
           : a.acousticSignature.fundamentalHz - b.acousticSignature.fundamentalHz
     );
-  }, [switches, pickerHaystack, query, typeFilter, soundFilter, sortBy]);
+  }, [fullPool, activePool, pickerHaystack, query, typeFilter, soundFilter, sortBy]);
+
+  const searchQuarantinedCount = useMemo(() => {
+    if (!hasQuery) return 0;
+    let count = 0;
+    for (let i = 0; i < filtered.length; i++) if (isQuarantinedSwitch(filtered[i], fullPool)) count++;
+    return count;
+  }, [hasQuery, filtered, fullPool]);
 
   const vGrid = useVirtualGrid<HTMLDivElement>({
     itemCount: open ? filtered.length : 0,
@@ -97,8 +118,10 @@ export function SwitchPickerModal({
 
         <div className="px-3.5 sm:px-5 pt-2.5 pb-1.5 border-b border-line-soft min-w-0">
           <SwitchPickerFilters
-            switches={switches} query={query} typeFilter={typeFilter} soundFilter={soundFilter} sortBy={sortBy}
-            filteredCount={filtered.length} onQueryChange={setQuery} onTypeChange={setTypeFilter}
+            switches={activePool} query={query} typeFilter={typeFilter} soundFilter={soundFilter} sortBy={sortBy}
+            filteredCount={filtered.length}
+            quarantinedCount={hasQuery ? searchQuarantinedCount : totalQuarantinedCount}
+            onQueryChange={setQuery} onTypeChange={setTypeFilter}
             onSoundChange={setSoundFilter} onSortChange={setSortBy}
           />
         </div>
@@ -122,14 +145,20 @@ export function SwitchPickerModal({
               >
                 {visibleItems.map((sw) => {
                   const hasShared = !targetProviderId || sw.providers.some((p) => p.providerId === targetProviderId);
-                  const sourceNote = targetProviderId && targetProviderId !== 'switchlab-dsp' && !hasShared
-                    ? (lockSameProvider ? 'Differs from Slot A · Compare will auto-match or use DSP' : 'Different recording source from Slot A')
-                    : undefined;
+                  const isQuarantined = isQuarantinedSwitch(sw, fullPool);
+                  const sourceNote = isQuarantined
+                    ? 'DSP-first fallback'
+                    : targetProviderId && targetProviderId !== 'switchlab-dsp' && !hasShared
+                      ? (lockSameProvider ? 'Source differs · auto-matched or DSP' : 'Different source from Slot A')
+                      : undefined;
                   return (
                     <SwitchPickerCard
                       key={sw.id} sw={sw} isSelected={sw.id === selectedSwitchId} sourceNote={sourceNote}
                       showCostPredictor={showCostPredictor}
-                      onPreviewSound={() => acousticEngine.playAuditionCycle(sw, previewMods, sw.providers[0])}
+                      onPreviewSound={() => {
+                        const dspProv = isQuarantined ? sw.providers.find((p) => p.providerId === 'switchlab-dsp') : undefined;
+                        acousticEngine.playAuditionCycle(sw, previewMods, dspProv || sw.providers[0]);
+                      }}
                       onSelect={() => { onSelect(sw.id); onClose(); }}
                     />
                   );

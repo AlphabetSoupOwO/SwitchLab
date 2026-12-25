@@ -9,6 +9,7 @@ interface SourcesScraperViewProps {
   switches: SwitchProfile[];
   rawCount?: number;
   culledCount?: number;
+  quarantinedCount?: number;
   snapshotBuiltAt?: string | null;
   syncNotice?: string | null;
   onScrapeSource: (sourceId: string, tier?: 'default' | 'extended') => Promise<void>;
@@ -17,7 +18,7 @@ interface SourcesScraperViewProps {
 }
 
 export function SourcesScraperView({
-  sources, switches, rawCount, culledCount = 0, snapshotBuiltAt, syncNotice, onScrapeSource, onImportPack, onOpenCredits,
+  sources, switches, rawCount, culledCount = 0, quarantinedCount = 0, snapshotBuiltAt, syncNotice, onScrapeSource, onImportPack, onOpenCredits,
 }: SourcesScraperViewProps) {
   const [syncingKey, setSyncingKey] = useState<string | null>(null);
 
@@ -63,7 +64,9 @@ export function SourcesScraperView({
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
             <span className="font-mono text-xs tabular-nums text-muted whitespace-nowrap">
-              {switches.length} unique{rawCount && rawCount > switches.length ? ` (${rawCount} raw · ${culledCount} merged)` : ` (${scrapedCount} snapshot)`}
+              {quarantinedCount > 0
+                ? `${switches.length} active · ${quarantinedCount} quarantined${rawCount ? ` (${rawCount} raw · ${culledCount} merged)` : ''}`
+                : `${switches.length} unique${rawCount && rawCount > switches.length ? ` (${rawCount} raw · ${culledCount} merged)` : ` (${scrapedCount} snapshot)`}`}
             </span>
             <button
               type="button"

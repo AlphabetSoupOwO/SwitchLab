@@ -20,6 +20,7 @@ export interface BlindTestEntry {
 interface CompareBlindTestPanelProps {
   entries: BlindTestEntry[];
   blindPick: string | null;
+  excludedQuarantinedCount?: number;
   onStartNewRound: () => void;
   onPick: (uid: string) => void;
   onAudition: (sw: SwitchProfile, providerId?: string, modsOverride?: ModRackState) => void;
@@ -27,7 +28,7 @@ interface CompareBlindTestPanelProps {
 }
 
 export function CompareBlindTestPanel({
-  entries, blindPick, onStartNewRound, onPick, onAudition, onTypingBurst,
+  entries, blindPick, excludedQuarantinedCount = 0, onStartNewRound, onPick, onAudition, onTypingBurst,
 }: CompareBlindTestPanelProps) {
   const isDark = useIsDarkTheme();
   const gridCols = entries.length >= 3 ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1 md:grid-cols-2';
@@ -39,6 +40,11 @@ export function CompareBlindTestPanel({
           <h3 className="text-base font-bold text-ink">Blind Acoustic Ear Test ({entries.length} Samples)</h3>
           <p className="text-xs text-muted">
             Names, sources, and mod setups are hidden so your ears decide without bias. Audition all {entries.length} samples, then pick the winner.
+            {excludedQuarantinedCount > 0 && (
+              <span className="block text-[11px] text-amber-tint mt-1">
+                {excludedQuarantinedCount} quarantined {excludedQuarantinedCount === 1 ? 'slot was' : 'slots were'} excluded from this blind test.
+              </span>
+            )}
           </p>
         </div>
         <button

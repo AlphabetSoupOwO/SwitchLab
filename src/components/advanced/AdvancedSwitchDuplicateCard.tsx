@@ -42,18 +42,36 @@ export function AdvancedSwitchDuplicateCard({ sw, allSwitches, cluster, onSelect
       </div>
 
       {cluster && cluster.culled.length > 0 ? (
-        <div className="space-y-1.5">
-          <div className="text-[11px] text-muted">
-            Culled <strong className="text-ink font-mono">{cluster.culled.length}</strong> obvious duplicate record{cluster.culled.length > 1 ? 's' : ''} into this card:
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
+            <span>
+              Culled <strong className="text-ink font-mono">{cluster.culled.length}</strong> duplicate record{cluster.culled.length > 1 ? 's' : ''} into this card.
+            </span>
+            {cluster.variantSummary.length > 0 && (
+              <span className="font-mono text-amber-tint">
+                Preserved: {cluster.variantSummary.join(' · ')}
+              </span>
+            )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {cluster.culled.map((d) => (
-              <div key={`${d.rawId}-${d.origin}`} className="px-2.5 py-1.5 rounded-lg bg-surface border border-line-soft text-[11px] flex flex-wrap items-center justify-between gap-1.5">
-                <span className="text-ink-2 font-medium">{d.rawName}</span>
-                <span className="font-mono text-muted">
-                  {d.scraper.label} ({d.scraper.score})
-                  {d.inheritedAssets.length > 0 ? ` · +${d.inheritedAssets.join(', ')}` : ''}
-                </span>
+              <div key={`${d.rawId}-${d.origin}`} className="px-2.5 py-2 rounded-lg bg-surface border border-line-soft text-[11px] space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-ink-2 font-medium">{d.rawName}</span>
+                  <span className="font-mono text-muted">
+                    {d.scraper.label} ({d.scraper.score})
+                  </span>
+                </div>
+                {(d.preservedSpecs.length > 0 || d.inheritedAssets.length > 0) && (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px]">
+                    {d.preservedSpecs.length > 0 && (
+                      <span className="text-amber-tint">Kept: {d.preservedSpecs.join(', ')}</span>
+                    )}
+                    {d.inheritedAssets.length > 0 && (
+                      <span className="text-muted">+{d.inheritedAssets.join(', ')}</span>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

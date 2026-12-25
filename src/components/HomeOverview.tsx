@@ -13,6 +13,7 @@ import { HomeNavigationIndex } from './home/HomeNavigationIndex';
 interface HomeOverviewProps {
   switches: SwitchProfile[];
   rawCount?: number;
+  quarantinedCount?: number;
   baselineId: BaselineId;
   onOpenPreferences: () => void;
   onAudition: (sw: SwitchProfile) => void;
@@ -26,6 +27,7 @@ interface HomeOverviewProps {
 export function HomeOverview({
   switches,
   rawCount,
+  quarantinedCount = 0,
   baselineId,
   onOpenPreferences,
   onAudition,
@@ -42,6 +44,7 @@ export function HomeOverview({
       <HomeHeroSection
         switches={switches}
         rawCount={rawCount}
+        quarantinedCount={quarantinedCount}
         onAudition={onAudition}
         onStemDown={onStemDown}
         onStemUp={onStemUp}

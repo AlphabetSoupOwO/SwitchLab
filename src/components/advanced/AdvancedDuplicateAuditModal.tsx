@@ -114,8 +114,8 @@ export function AdvancedDuplicateAuditModal({
             ) : (
               filteredClusters.map((c) => (
                 <div key={c.canonicalKey} className="p-3.5 rounded-xl bg-canvas border border-line space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-amber-accent shrink-0" />
                         <span className="text-sm font-semibold text-ink">{c.winnerName}</span>
@@ -124,10 +124,15 @@ export function AdvancedDuplicateAuditModal({
                       {c.winnerScraper.reasons.length > 0 && (
                         <div className="text-[11px] text-muted mt-0.5 pl-6">{c.winnerScraper.reasons.join(' · ')}</div>
                       )}
+                      {c.variantSummary.length > 0 && (
+                        <div className="text-[11px] font-mono text-amber-tint mt-0.5 pl-6 leading-snug">
+                          Preserved variants: {c.variantSummary.join(' · ')}
+                        </div>
+                      )}
                     </div>
                     <button
                       type="button" onClick={() => { onSelectSwitch(c.winnerId); onClose(); }}
-                      className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 whitespace-nowrap"
+                      className="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-amber-mid bg-amber-soft text-amber-tint hover:opacity-90 whitespace-nowrap shrink-0 self-start"
                     >
                       Inspect Winner
                     </button>
@@ -135,17 +140,24 @@ export function AdvancedDuplicateAuditModal({
 
                   <div className="pl-3 sm:pl-5 space-y-1.5">
                     {c.culled.map((d) => (
-                      <div key={`${d.rawId}-${d.origin}`} className="flex flex-wrap items-center justify-between gap-2 text-[11px] py-1 px-2.5 rounded-lg bg-surface border border-line-soft">
-                        <div className="min-w-0">
-                          <span className="text-ink-2 font-medium">{d.rawName}</span>
-                          <span className="text-subtle font-mono ml-2">({d.rawId})</span>
+                      <div key={`${d.rawId}-${d.origin}`} className="text-[11px] py-1.5 px-2.5 rounded-lg bg-surface border border-line-soft space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="text-ink-2 font-medium">{d.rawName}</span>
+                            <span className="text-subtle font-mono ml-2">({d.rawId})</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 font-mono text-muted">
+                            <span>{d.scraper.label} ({d.scraper.score})</span>
+                            {d.inheritedAssets.length > 0 && (
+                              <span className="text-amber-tint">+{d.inheritedAssets.join(', ')}</span>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-muted">
-                          <span>{d.scraper.label} ({d.scraper.score})</span>
-                          {d.inheritedAssets.length > 0 && (
-                            <span className="text-amber-tint">+{d.inheritedAssets.join(', ')}</span>
-                          )}
-                        </div>
+                        {d.preservedSpecs.length > 0 && (
+                          <div className="font-mono text-[10.5px] text-amber-tint">
+                            Kept specs: {d.preservedSpecs.join(' · ')}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

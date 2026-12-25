@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useIsDarkTheme } from '../../hooks/useThemeMode';
 import type { SwitchProfile, SwitchType } from '../../types/switch';
+import { getQuarantineInfo, isQuarantinedSwitch } from '../../utils/switchQuarantine';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { QuarantineBadge } from '../QuarantineBadge';
 
 const DARK_TYPE_COLORS: Record<SwitchType, string> = {
   linear: '#F59E0B',
@@ -49,7 +51,7 @@ export function CatalogAcousticMap({
       const hz = Math.max(110, Math.min(480, sw.acousticSignature.fundamentalHz));
       const x = padL + ((force - 35) / 55) * (w - padL - padR) + jx;
       const y = h - padB - ((hz - 110) / 370) * (h - padT - padB) + jy;
-      return { sw, x, y, color: palette[sw.type] };
+      return { sw, x, y, color: palette[sw.type], quarantined: isQuarantinedSwitch(sw) };
     });
   }, [switches, palette]);
 
@@ -97,14 +99,23 @@ export function CatalogAcousticMap({
           <text x="64" y="34" fill="var(--studio-subtle)" fontSize="9" fontFamily="JetBrains Mono, monospace">BRIGHT / CLACK</text>
           <text x="64" y="274" fill="var(--studio-subtle)" fontSize="9" fontFamily="JetBrains Mono, monospace">DEEP / THOCK</text>
 
-          {points.map(({ sw, x, y, color }) => {
+          {points.map(({ sw, x, y, color, quarantined }) => {
             const active = sw.id === activeSwitchId;
             const hovered = sw.id === hoveredId;
             return (
               <g key={sw.id} onMouseEnter={() => setHoveredId(sw.id)} onMouseLeave={() => setHoveredId(null)} onClick={() => onSelectSwitch(sw)} className="cursor-pointer">
                 <circle cx={x} cy={y} r={16} fill="transparent" />
                 {active && <circle cx={x} cy={y} r={10} fill="none" stroke={isDark ? '#F1F3F5' : '#111827'} strokeWidth="1.5" strokeOpacity="0.85" />}
-                <circle cx={x} cy={y} r={active || hovered ? 6.5 : 4.5} fill={color} fillOpacity={active || hovered ? 1 : 0.85} stroke={isDark ? '#0B0D10' : '#E2E7EE'} strokeWidth="1" />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={active || hovered ? 6.5 : 4.5}
+                  fill={quarantined ? 'transparent' : color}
+                  fillOpacity={active || hovered ? 1 : 0.85}
+                  stroke={quarantined ? color : isDark ? '#0B0D10' : '#E2E7EE'}
+                  strokeWidth={quarantined ? '1.5' : '1'}
+                  strokeDasharray={quarantined ? '2 1.5' : undefined}
+                />
               </g>
             );
           })}
@@ -115,6 +126,10 @@ export function CatalogAcousticMap({
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded bg-canvas border border-line text-xs">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="font-semibold text-ink">{inspected.name}</span>
+            {(() => {
+              const info = getQuarantineInfo(inspected);
+              return info ? <QuarantineBadge iconOnly reason={info.reason} detail={info.detail} score={info.anomalyScore} /> : null;
+            })()}
             <span className="text-muted capitalize">{inspected.type} · {inspected.soundProfile}</span>
             <span className="font-mono tabular-nums text-amber-accent">{inspected.bottomOutForce}gf</span>
             <span className="font-mono tabular-nums text-cyan-accent">{inspected.acousticSignature.fundamentalHz}Hz</span>

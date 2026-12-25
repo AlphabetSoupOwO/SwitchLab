@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react';
 import type { SoundProfile, SwitchProfile, SwitchType } from '../../types/switch';
+import { QuarantineBadge } from '../QuarantineBadge';
 
 export type PickerSortOption = 'featured' | 'weight-light' | 'weight-heavy' | 'pitch-low';
 
@@ -28,6 +29,7 @@ interface SwitchPickerFiltersProps {
   soundFilter: SoundProfile | 'all';
   sortBy: PickerSortOption;
   filteredCount: number;
+  quarantinedCount?: number;
   onQueryChange: (val: string) => void;
   onTypeChange: (val: SwitchType | 'all') => void;
   onSoundChange: (val: SoundProfile | 'all') => void;
@@ -41,6 +43,7 @@ export function SwitchPickerFilters({
   soundFilter,
   sortBy,
   filteredCount,
+  quarantinedCount = 0,
   onQueryChange,
   onTypeChange,
   onSoundChange,
@@ -121,8 +124,16 @@ export function SwitchPickerFilters({
         </div>
       </div>
 
-      <div className="text-[11px] font-mono text-subtle tabular-nums">
-        Showing {filteredCount} of {switches.length} switches
+      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-subtle tabular-nums">
+        <span>Showing {filteredCount} of {switches.length} switches</span>
+        {quarantinedCount > 0 && (
+          <QuarantineBadge
+            count={quarantinedCount}
+            detail={query.trim().length > 0
+              ? `${quarantinedCount} quarantined shown in search (DSP-first playback).`
+              : `${quarantinedCount} quarantined excluded from browsing (searchable by name).`}
+          />
+        )}
       </div>
     </div>
   );

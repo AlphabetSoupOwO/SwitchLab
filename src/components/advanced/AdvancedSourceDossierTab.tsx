@@ -5,6 +5,7 @@ import { safeExternalHttpUrl } from '../../utils/cdnUrl';
 import { estimateSwitchCostTier } from '../../utils/costPredictor';
 import type { DuplicateClusterInfo } from '../../utils/switchDeduplicator';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
+import { formatLubeOptionsLabel, formatMountPinsLabel } from '../../utils/switchVariants';
 import { CostTierBadge } from '../CostTierBadge';
 import { AdvancedSwitchDuplicateCard } from './AdvancedSwitchDuplicateCard';
 
@@ -149,8 +150,8 @@ export function AdvancedSourceDossierTab({ sw, allSwitches = [], cluster, showCo
                   ['topHousing', sw.topHousing],
                   ['bottomHousing', sw.bottomHousing],
                   ['springSpec', sw.springSpec],
-                  ['factoryLubed', String(sw.factoryLubed)],
-                  ['mountPins', sw.mountPins],
+                  ['factoryLubed', formatLubeOptionsLabel(sw)],
+                  ['mountPins', formatMountPinsLabel(sw)],
                 ]
             ).map(([k, v]) => (
               <div key={k} className="flex items-start justify-between gap-3 px-2.5 py-1.5">

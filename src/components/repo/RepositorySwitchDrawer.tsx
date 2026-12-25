@@ -10,8 +10,10 @@ import { computeCatalogPercentiles } from '../../utils/switchPercentiles';
 import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
 import { classifySwitchProvenance, isModRackActive } from '../../utils/provenance';
+import { getQuarantineInfo } from '../../utils/switchQuarantine';
 import { AcousticPhaseRibbon } from '../AcousticPhaseRibbon';
 import { ProvenanceBadge } from '../ProvenanceBadge';
+import { QuarantineBadge } from '../QuarantineBadge';
 import { BaselineDeltaStrip } from '../BaselineDeltaStrip';
 import { BuildCostStrip } from '../BuildCostStrip';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
@@ -83,6 +85,7 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
   const similarSwitches = useMemo(() => findSimilarSwitches(allSwitches, activeSwitch), [allSwitches, activeSwitch]);
   const bestScraper = useMemo(() => scoreSwitchCandidate(activeSwitch), [activeSwitch]);
   const provenance = useMemo(() => classifySwitchProvenance(activeSwitch), [activeSwitch]);
+  const quarantineInfo = useMemo(() => getQuarantineInfo(activeSwitch), [activeSwitch]);
   const modsActive = isModRackActive(mods);
   const springWeight = modsActive ? mods.springSwapWeight : null;
   const effectiveWeight = springWeight ?? activeSwitch.bottomOutForce;
@@ -142,11 +145,29 @@ function RepositorySwitchDrawerBody(props: RepositorySwitchDrawerProps) {
                 <span className="hidden sm:inline font-mono text-[11px]">{bestScraper.label}</span>
               </>
             )}
-            <span className="hidden sm:inline-flex ml-0.5">
+            <span className="hidden sm:inline-flex items-center gap-1.5 ml-0.5">
+              {quarantineInfo && (
+                <QuarantineBadge
+                  iconOnly
+                  sourceLabel={bestScraper.label}
+                  reason={quarantineInfo.reason}
+                  detail={quarantineInfo.detail}
+                  score={quarantineInfo.anomalyScore}
+                />
+              )}
               <ProvenanceBadge kind={provenance.kind} label={provenance.label} title={provenance.detail} showIcon={false} />
             </span>
           </div>
           <div className="sm:hidden mt-1 flex items-center gap-1.5 min-w-0">
+            {quarantineInfo && (
+              <QuarantineBadge
+                iconOnly
+                sourceLabel={bestScraper.label}
+                reason={quarantineInfo.reason}
+                detail={quarantineInfo.detail}
+                score={quarantineInfo.anomalyScore}
+              />
+            )}
             <ProvenanceBadge kind={provenance.kind} label={provenance.label} title={provenance.detail} showIcon={false} />
           </div>
           <p className="hidden sm:block text-xs text-muted mt-0.5 truncate" title="Estimated loudness is a modeled SwitchLab metric — not SPL-meter measured.">

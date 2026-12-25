@@ -130,6 +130,47 @@ export interface SwitchDerivedRatings {
   basisNote: string;
 }
 
+export interface MergedVariantSpecs {
+  mountPins: Array<'3-pin' | '5-pin'>;
+  factoryLubedOptions: boolean[];
+  springSpecs?: string[];
+  forcePairs?: string[];
+  travelPairs?: string[];
+  polymers?: {
+    stems: string[];
+    tops: string[];
+    bottoms: string[];
+  };
+  recordingNotes?: string[];
+  variantLabels?: string[];
+}
+
+export type QuarantineReason =
+  | 'source-quarantine'
+  | 'corrupt-audio'
+  | 'unplayable-audio'
+  | 'dead-audio'
+  | 'severe-clipping'
+  | 'severe-hiss'
+  | 'signal-failure'
+  | 'inverted-force-travel'
+  | 'extreme-force-ratio'
+  | 'multi-signal-anomaly';
+
+export interface SwitchAudioHealth {
+  status?: 'ok' | 'corrupt' | 'unplayable' | 'dead';
+  /** Fraction of PCM samples at or above clipping threshold (|s| >= 0.995). */
+  clipRatio?: number;
+  /** Estimated background/tail noise floor in dBFS. */
+  noiseFloorDb?: number;
+  /** Signal-to-noise ratio in dB. */
+  snrDb?: number;
+  /** Peak absolute PCM amplitude (0-1+). */
+  peakAmp?: number;
+  /** Explicit decoder or signal analysis failure detail. */
+  error?: string;
+}
+
 export interface SwitchProfile {
   id: string;
   name: string;
@@ -145,6 +186,7 @@ export interface SwitchProfile {
   springSpec: string;
   factoryLubed: boolean;
   mountPins: '3-pin' | '5-pin';
+  mergedVariants?: MergedVariantSpecs;
   soundProfile: SoundProfile;
   description: string;
   colors: SwitchVisualColors;
@@ -169,4 +211,10 @@ export interface SwitchProfile {
   audioAnalyzed?: boolean;
   acousticTelemetry?: AcousticTelemetry;
   scrapedMetadata?: ScrapedSourceMetadata;
+  /** Explicit upstream/source dealbreaker quarantine entry (true or note string). */
+  sourceQuarantine?: boolean | string;
+  /** Optional explicit quarantine reason classification. */
+  quarantineReason?: QuarantineReason;
+  /** Optional audio/signal health diagnostics for dealbreaker checks. */
+  audioHealth?: SwitchAudioHealth;
 }

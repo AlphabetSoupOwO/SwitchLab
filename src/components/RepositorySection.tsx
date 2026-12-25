@@ -2,13 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { ArrowUp, Trash2, Trophy } from 'lucide-react';
 import type { SurpriseModRecipe } from '../data/surpriseModPool';
 import { useVirtualGrid } from '../hooks/useVirtualGrid';
-import type { BaselineId, ModRackState, SavedModPreset, SoundProfile, SwitchProfile, SwitchType } from '../types/switch';
+import { DEFAULT_REPO_FILTERS, toggleArrayValue, type RepoFilterState, type SortOption } from '../types/filter';
+import type { BaselineId, ModRackState, SavedModPreset, SwitchProfile } from '../types/switch';
 import type { DedupeCatalogResult } from '../utils/switchDeduplicator';
-import { filterAndSortSwitches } from '../utils/switchFiltering';
+import { computeFacetCounts, filterAndSortSwitchesAdvanced } from '../utils/switchFiltering';
+import {
+  formatQuarantineReasonBreakdown,
+  getQuarantinedAuditEntries,
+  isQuarantinedSwitch,
+  resolveRepositoryPool,
+  sortActiveBeforeQuarantined,
+  summarizeQuarantineReasons,
+} from '../utils/switchQuarantine';
 import { AdvancedDuplicateAuditModal } from './advanced/AdvancedDuplicateAuditModal';
 import type { VisualDemoTopic } from './FeatureVisualDemos';
 import { CatalogAcousticMap } from './repo/CatalogAcousticMap';
-import { RepositoryFilterBar, type SortOption } from './repo/RepositoryFilterBar';
+import { QuarantineAuditModal } from './repo/QuarantineAuditModal';
+import { RepositoryFilterBar } from './repo/RepositoryFilterBar';
 import { RepositoryQuickShelf } from './repo/RepositoryQuickShelf';
 import { RepositorySwitchDrawer } from './repo/RepositorySwitchDrawer';
 import { SwitchGridCard } from './repo/SwitchGridCard';
@@ -59,35 +69,73 @@ interface RepositorySectionProps {
 }
 
 export function RepositorySection(props: RepositorySectionProps) {
-  const [query, setQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<SwitchType | 'all'>('all');
-  const [soundFilter, setSoundFilter] = useState<SoundProfile | 'all'>('all');
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<SortOption>('default');
-  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [filters, setFilters] = useState<RepoFilterState>(DEFAULT_REPO_FILTERS);
   const [unlocking, setUnlocking] = useState(false);
-  const [culledOnly, setCulledOnly] = useState(false);
-  const [showRawUnculled, setShowRawUnculled] = useState(false);
   const [auditModal, setAuditModal] = useState<{ open: boolean; query: string }>({ open: false, query: '' });
+  const [quarantineAuditOpen, setQuarantineAuditOpen] = useState(false);
   const catalogTopRef = useRef<HTMLElement | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
 
-  const activeShowRaw = showRawUnculled && Boolean(props.rawSwitches?.length);
-  const activeCulledOnly = culledOnly && !activeShowRaw;
+  const activeShowRaw = filters.showRawUnculled && Boolean(props.rawSwitches?.length);
+  const activeCulledOnly = filters.culledOnly && !activeShowRaw;
   const sourceCatalog = activeShowRaw && props.rawSwitches ? props.rawSwitches : props.switches;
+  const pool = useMemo(
+    () => resolveRepositoryPool(sourceCatalog, filters.includeQuarantined, filters.query),
+    [sourceCatalog, filters.includeQuarantined, filters.query]
+  );
+  const quarantineReasonBreakdown = useMemo(() => {
+    if (pool.quarantinedCount <= 0) return undefined;
+    return formatQuarantineReasonBreakdown(summarizeQuarantineReasons(sourceCatalog));
+  }, [pool.quarantinedCount, sourceCatalog]);
+  const quarantinedAuditEntries = useMemo(() => {
+    if (!quarantineAuditOpen && pool.quarantinedCount <= 0) return [];
+    return getQuarantinedAuditEntries(sourceCatalog);
+  }, [quarantineAuditOpen, pool.quarantinedCount, sourceCatalog]);
+  const activeOnlyCatalog = useMemo(
+    () => sourceCatalog.filter((sw) => !isQuarantinedSwitch(sw)),
+    [sourceCatalog]
+  );
   const favoritesSet = useMemo(() => new Set(props.favorites), [props.favorites]);
+  const clusterWinnerIds = useMemo(
+    () => (activeCulledOnly && props.dedupe ? new Set(props.dedupe.clusterByWinnerId.keys()) : null),
+    [activeCulledOnly, props.dedupe]
+  );
+
+  const effectiveFilters = useMemo<RepoFilterState>(
+    () => ({ ...filters, culledOnly: activeCulledOnly, showRawUnculled: activeShowRaw }),
+    [filters, activeCulledOnly, activeShowRaw]
+  );
+
+  const handleToggleFilter = useCallback(
+    <K extends keyof RepoFilterState>(key: K, value: RepoFilterState[K] extends Array<infer U> ? U : never) => {
+      setFilters((prev) => ({
+        ...prev,
+        [key]: toggleArrayValue(prev[key] as Array<typeof value>, value),
+      }));
+    },
+    []
+  );
+
+  const handleClearAllFilters = useCallback(() => {
+    setFilters((prev) => ({
+      ...DEFAULT_REPO_FILTERS,
+      viewMode: prev.viewMode,
+      showRawUnculled: prev.showRawUnculled,
+    }));
+    propsRef.current.onResetWinnersOnly?.();
+  }, []);
 
   const [confirmClearBanner, setConfirmClearBanner] = useState(false);
 
   const winnersCount = useMemo(() => {
     if (!props.bracketWinnerMap || props.bracketWinnerMap.size === 0) return 0;
     let count = 0;
-    for (const sw of sourceCatalog) {
+    for (const sw of pool.browsePool) {
       if ((props.bracketWinnerMap.get(sw.id) ?? 0) > 0) count++;
     }
     return count;
-  }, [sourceCatalog, props.bracketWinnerMap]);
+  }, [pool.browsePool, props.bracketWinnerMap]);
 
   const starredSwitches = useMemo(() => {
     if (props.favorites.length === 0) return [];
@@ -111,13 +159,41 @@ export function RepositorySection(props: RepositorySectionProps) {
   }, [props.winnersOnly, winnersCount]);
 
   const filteredSwitches = useMemo(() => {
-    let base = filterAndSortSwitches(sourceCatalog, query, typeFilter, soundFilter, favoritesOnly, props.favorites, sortBy);
-    if (props.winnersOnly) {
-      base = base.filter((sw) => (props.bracketWinnerMap?.get(sw.id) ?? 0) > 0);
+    const list = filterAndSortSwitchesAdvanced(
+      pool.queryPool,
+      effectiveFilters,
+      props.favorites,
+      props.bracketWinnerMap,
+      Boolean(props.winnersOnly),
+      clusterWinnerIds
+    );
+    if (effectiveFilters.sortBy === 'default' && pool.includesQuarantinedViaSearch) {
+      return sortActiveBeforeQuarantined(list);
     }
-    if (!activeCulledOnly || !props.dedupe) return base;
-    return base.filter((sw) => props.dedupe!.clusterByWinnerId.has(sw.id));
-  }, [sourceCatalog, query, typeFilter, soundFilter, favoritesOnly, props.favorites, sortBy, activeCulledOnly, props.dedupe, props.winnersOnly, props.bracketWinnerMap]);
+    return list;
+  }, [pool.queryPool, pool.includesQuarantinedViaSearch, effectiveFilters, props.favorites, props.bracketWinnerMap, props.winnersOnly, clusterWinnerIds]);
+
+  const searchQuarantinedMatchCount = useMemo(() => {
+    if (!pool.includesQuarantinedViaSearch) return 0;
+    let count = 0;
+    for (let i = 0; i < filteredSwitches.length; i++) {
+      if (isQuarantinedSwitch(filteredSwitches[i])) count++;
+    }
+    return count;
+  }, [pool.includesQuarantinedViaSearch, filteredSwitches]);
+
+  const facets = useMemo(
+    () =>
+      computeFacetCounts(
+        pool.queryPool,
+        effectiveFilters,
+        props.favorites,
+        props.bracketWinnerMap,
+        Boolean(props.winnersOnly),
+        clusterWinnerIds
+      ),
+    [pool.queryPool, effectiveFilters, props.favorites, props.bracketWinnerMap, props.winnersOnly, clusterWinnerIds]
+  );
 
   const vGrid = useVirtualGrid<HTMLDivElement>({
     itemCount: filteredSwitches.length,
@@ -175,24 +251,33 @@ export function RepositorySection(props: RepositorySectionProps) {
     <div className="space-y-4">
       <section ref={catalogTopRef} className="space-y-3 scroll-mt-20">
         <RepositoryFilterBar
-          query={query} typeFilter={typeFilter} soundFilter={soundFilter} favoritesOnly={favoritesOnly}
+          filters={effectiveFilters}
+          facets={facets}
           favoritesCount={props.favorites.length}
           winnersOnly={Boolean(props.winnersOnly)}
           winnersCount={winnersCount}
-          sortBy={sortBy} viewMode={viewMode}
-          filteredCount={filteredSwitches.length} totalCount={sourceCatalog.length}
+          filteredCount={filteredSwitches.length}
+          totalCount={pool.browsePool.length}
           rawCount={props.dedupe?.rawCount ?? sourceCatalog.length}
           culledCount={props.dedupe?.culledCount ?? 0}
-          culledOnly={activeCulledOnly}
-          showRawUnculled={activeShowRaw}
-          onQueryChange={setQuery} onTypeChange={setTypeFilter} onSoundChange={setSoundFilter}
-          onToggleFavoritesOnly={() => setFavoritesOnly((p) => !p)}
+          activePoolCount={pool.activeCount}
+          quarantinedCount={pool.quarantinedCount}
+          quarantineReasonBreakdown={quarantineReasonBreakdown}
+          searchQuarantinedMatchCount={searchQuarantinedMatchCount}
+          onQueryChange={(query) => setFilters((p) => ({ ...p, query }))}
+          onToggleFilter={handleToggleFilter}
+          onClearTypes={() => setFilters((p) => ({ ...p, types: [] }))}
+          onToggleFavoritesOnly={() => setFilters((p) => ({ ...p, favoritesOnly: !p.favoritesOnly }))}
           onToggleWinnersOnly={() => props.onToggleWinnersOnly?.()}
-          onSortChange={setSortBy}
-          onViewModeChange={setViewMode}
-          onToggleCulledOnly={() => setCulledOnly((p) => !p)}
-          onToggleShowRaw={() => setShowRawUnculled((p) => !p)}
+          onResetWinnersOnly={props.onResetWinnersOnly}
+          onSortChange={(sortBy: SortOption) => setFilters((p) => ({ ...p, sortBy }))}
+          onViewModeChange={(viewMode) => setFilters((p) => ({ ...p, viewMode }))}
+          onToggleCulledOnly={() => setFilters((p) => ({ ...p, culledOnly: !p.culledOnly }))}
+          onToggleShowRaw={() => setFilters((p) => ({ ...p, showRawUnculled: !p.showRawUnculled }))}
+          onToggleIncludeQuarantined={() => setFilters((p) => ({ ...p, includeQuarantined: !p.includeQuarantined }))}
           onOpenDuplicateAudit={() => setAuditModal({ open: true, query: '' })}
+          onOpenQuarantineAudit={() => setQuarantineAuditOpen(true)}
+          onClearAll={handleClearAllFilters}
           onSurpriseMe={() => {
             props.onSurpriseMe?.();
             props.onOpenDrawer();
@@ -202,14 +287,14 @@ export function RepositorySection(props: RepositorySectionProps) {
         <RepositoryQuickShelf
           starredSwitches={starredSwitches}
           winnerSwitches={winnerSwitches}
-          favoritesOnly={favoritesOnly}
+          favoritesOnly={filters.favoritesOnly}
           winnersOnly={Boolean(props.winnersOnly)}
           onJumpToSwitch={handleCardSelect}
           onAudition={handleCardAudition}
           onRemoveStar={handleCardFavorite}
           onRemoveWinner={(id) => props.onRemoveWinner?.(id)}
           onClearAllWinners={() => props.onClearAllWinners?.()}
-          onToggleFavoritesFilter={() => setFavoritesOnly((p) => !p)}
+          onToggleFavoritesFilter={() => setFilters((p) => ({ ...p, favoritesOnly: !p.favoritesOnly }))}
           onToggleWinnersFilter={() => props.onToggleWinnersOnly?.()}
           onOpenCompareLab={props.onOpenCompareLab}
         />
@@ -255,7 +340,7 @@ export function RepositorySection(props: RepositorySectionProps) {
         {(props.lockedExtendedCount ?? 0) > 0 && props.onUnlockExtended && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-xl bg-surface border border-line text-xs studio-card">
             <span className="text-muted">
-              <span className="font-mono tabular-nums text-ink">{props.switches.length}</span> unique switches loaded · <span className="font-mono tabular-nums text-ink-2">{props.lockedExtendedCount}</span> extended community archives available
+              <span className="font-mono tabular-nums text-ink">{pool.activeCount}</span> active switches loaded · <span className="font-mono tabular-nums text-ink-2">{props.lockedExtendedCount}</span> extended community archives available
             </span>
             <div className="flex items-center gap-2 shrink-0">
               {props.onOpenSources && (
@@ -292,20 +377,14 @@ export function RepositorySection(props: RepositorySectionProps) {
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setQuery('');
-                  setTypeFilter('all');
-                  setSoundFilter('all');
-                  setFavoritesOnly(false);
-                  props.onResetWinnersOnly?.();
-                }}
+                onClick={handleClearAllFilters}
                 className="px-3.5 py-2 text-xs font-medium rounded-lg bg-canvas border border-line-strong text-amber-accent hover:border-amber-accent"
               >
                 Reset Filters
               </button>
             </div>
           </div>
-        ) : viewMode === 'map' ? (
+        ) : filters.viewMode === 'map' ? (
           <CatalogAcousticMap
             switches={filteredSwitches}
             activeSwitchId={props.activeSwitch.id}
@@ -353,7 +432,7 @@ export function RepositorySection(props: RepositorySectionProps) {
         <RepositorySwitchDrawer
           open={props.drawerOpen}
           onClose={props.onCloseDrawer}
-          allSwitches={props.switches}
+          allSwitches={activeOnlyCatalog}
           activeSwitch={props.activeSwitch}
           activeProvider={activeProvider}
           dedupeCluster={props.dedupe?.clusterByWinnerId.get(props.activeSwitch.id)}
@@ -404,6 +483,26 @@ export function RepositorySection(props: RepositorySectionProps) {
           }}
           onComparePair={props.onComparePair}
           onClose={() => setAuditModal({ open: false, query: '' })}
+        />
+      )}
+
+      {quarantineAuditOpen && (
+        <QuarantineAuditModal
+          open={quarantineAuditOpen}
+          entries={quarantinedAuditEntries}
+          totalPoolCount={sourceCatalog.length}
+          includeQuarantined={filters.includeQuarantined}
+          onToggleIncludeQuarantined={() => setFilters((p) => ({ ...p, includeQuarantined: !p.includeQuarantined }))}
+          onAuditionDsp={(sw) => {
+            props.onSelectSwitch(sw.id);
+            props.onAudition(sw, 'switchlab-dsp');
+          }}
+          onInspectSwitch={(sw) => {
+            props.onSelectSwitch(sw.id);
+            props.onAudition(sw, 'switchlab-dsp');
+            props.onOpenDrawer();
+          }}
+          onClose={() => setQuarantineAuditOpen(false)}
         />
       )}
     </div>

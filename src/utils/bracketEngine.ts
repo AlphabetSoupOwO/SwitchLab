@@ -8,6 +8,7 @@ import { getMatchParticipants, getScoringModeLabel, getSeriesTargetWins, isMatch
 import { estimateSwitchCostTier } from './costPredictor';
 import { pickRandomSwitches } from './surpriseRecipes';
 import { computeDerivedRatings } from './switchProfiler';
+import { excludeQuarantinedSwitches } from './switchQuarantine';
 
 export const BRACKET_STORAGE_KEY = 'switchlab-compare-bracket-v1';
 
@@ -90,9 +91,10 @@ export function selectBracketSwitches(
   excludeIds: string[] = []
 ): SwitchProfile[] {
   const excluded = new Set(excludeIds);
-  const basePool = (seedMode === 'filter' ? getFilteredSeedPool(switches, filterType, filterSound) : switches)
+  const activeOnly = excludeQuarantinedSwitches(switches);
+  const basePool = (seedMode === 'filter' ? getFilteredSeedPool(activeOnly, filterType, filterSound) : activeOnly)
     .filter((sw) => !excluded.has(sw.id));
-  const fallbackPool = switches.filter((sw) => !excluded.has(sw.id));
+  const fallbackPool = activeOnly.filter((sw) => !excluded.has(sw.id));
   const usablePool = basePool.length >= size ? basePool : fallbackPool;
 
   if (lockSameProvider && usablePool.length >= size) {

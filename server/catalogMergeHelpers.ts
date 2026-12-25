@@ -1,4 +1,5 @@
 import type { ProviderSample, SwitchProfile } from '../src/types/switch.ts';
+import { collectMergedVariantSpecs, mergeVariantSpecs } from '../src/utils/switchVariants.ts';
 import {
   inferAcousticSignature,
   inferEstimatedPrice,
@@ -54,6 +55,8 @@ export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: Sw
   const providers = mergeProvidersList(existing.providers, incoming.providers, existingIsCurated);
   const scrapedMetadata = mergeScrapedMetadata(existing.scrapedMetadata, incoming.scrapedMetadata);
 
+  const mergedVariants = mergeVariantSpecs(existing.mergedVariants, collectMergedVariantSpecs(existing, [incoming]));
+
   if (existingIsCurated) {
     const curatedMeta = scrapedMetadata
       ? {
@@ -65,6 +68,7 @@ export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: Sw
     return {
       ...existing,
       providers,
+      mergedVariants,
       communityScore: existing.communityScore,
       scrapedMetadata: curatedMeta,
     };
@@ -160,6 +164,7 @@ export function mergeScrapedSwitchProfiles(existing: SwitchProfile, incoming: Sw
     totalTravel,
     springSpec,
     mountPins,
+    mergedVariants,
     stemMaterial,
     topHousing,
     bottomHousing,

@@ -18,6 +18,7 @@ import {
 } from './utils/bracketWinners';
 import { getCompareSlotLabelMap, normalizeCompareSlots, syncCompareAligned, toggleCompareSwitch } from './utils/compareSlots';
 import { cullDuplicateSwitches } from './utils/switchDeduplicator';
+import { partitionQuarantinedSwitches } from './utils/switchQuarantine';
 import { generateSurpriseModRecipe, pickRandomSwitches } from './utils/surpriseRecipes';
 import type { SurpriseModRecipe } from './data/surpriseModPool';
 import type { BracketWinnerRecord } from './types/bracket';
@@ -49,6 +50,10 @@ export default function App() {
   const { switches: rawSwitches, sources, snapshotBuiltAt, syncNotice, handleScrapeSource, handleImportPack } = useCatalogSync(s.setActiveSwitchId);
   const dedupe = useMemo(() => cullDuplicateSwitches(rawSwitches), [rawSwitches]);
   const switches = dedupe.switches;
+  const { active: activeSwitches, quarantined: quarantinedSwitches } = useMemo(
+    () => partitionQuarantinedSwitches(switches),
+    [switches]
+  );
   const bracketWinnerMap = useMemo(() => buildBracketWinnerWinMap(bracketWinners), [bracketWinners]);
 
   useEffect(() => {
@@ -101,7 +106,7 @@ export default function App() {
     return (redirectedId ? switches.find((sw) => sw.id === redirectedId) : undefined) || switches[0];
   }, [switches, rawSwitches, dedupe.idRedirectMap, s.activeSwitchId]);
 
-  const compareSlotMap = useMemo(() => getCompareSlotLabelMap(s.compare, switches), [s.compare, switches]);
+  const compareSlotMap = useMemo(() => getCompareSlotLabelMap(s.compare, activeSwitches), [s.compare, activeSwitches]);
   const audio = useStudioAudio(activeSwitch, s.activeProviderId, s.mods, s.activeTab, s.setActiveSwitchId, s.setActiveProviderId);
   const isStudioWorkspace = s.activeTab === 'repository' || s.activeTab === 'compare' || s.activeTab === 'playground';
 
@@ -143,8 +148,9 @@ export default function App() {
 
         {s.activeTab === 'home' && (
           <HomeOverview
-            switches={switches}
+            switches={activeSwitches}
             rawCount={dedupe.rawCount}
+            quarantinedCount={quarantinedSwitches.length}
             baselineId={s.baselineId}
             onOpenPreferences={() => s.setPreferencesOpen(true)}
             onAudition={(sw) => audio.handleAudition(sw)}
@@ -198,7 +204,7 @@ export default function App() {
                     s.setActiveTab('compare');
                   }}
                   onSurpriseMe={() => {
-                    const randomSw = pickRandomSwitches(switches, 1, [activeSwitch.id])[0] || activeSwitch;
+                    const randomSw = pickRandomSwitches(activeSwitches, 1, [activeSwitch.id])[0] || activeSwitches[0] || activeSwitch;
                     applySurpriseRecipe(randomSw, generateSurpriseModRecipe(), false);
                   }}
                   onSaveSurprisePreset={(recipe) => s.handleSavePreset(`${activeSwitch.name.split(' ')[0]} · ${recipe.name}`, recipe.mods)}
@@ -219,7 +225,8 @@ export default function App() {
 
               {s.activeTab === 'compare' && (
                 <CompareLabView
-                  switches={switches}
+                  switches={activeSwitches}
+                  allSwitches={switches}
                   compare={s.compare}
                   mods={s.mods}
                   savedPresets={s.savedPresets}
@@ -238,7 +245,7 @@ export default function App() {
 
               {s.activeTab === 'playground' && (
                 <TypingPlaygroundView
-                  switches={switches}
+                  switches={activeSwitches}
                   playgroundIds={s.playgroundIds}
                   activeSwitch={activeSwitch}
                   mods={s.mods}
@@ -262,7 +269,7 @@ export default function App() {
 
               {s.activeTab === 'quiz' && (
                 <FindYourSwitchQuiz
-                  switches={switches}
+                  switches={activeSwitches}
                   onAudition={(sw) => audio.handleAudition(sw)}
                   onTypingBurst={(sw) => audio.handleTypingBurst(sw)}
                   onApplySwitchAndMods={(sw, suggestedMods, options) => {
@@ -288,7 +295,7 @@ export default function App() {
 
               {s.activeTab === 'wiki' && (
                 <WikiView
-                  switches={switches}
+                  switches={activeSwitches}
                   onNavigate={s.setActiveTab}
                   onOpenVisualGuide={s.openVisualGuide}
                 />
@@ -297,7 +304,8 @@ export default function App() {
               {s.activeTab === 'sources' && (
                 <SourcesScraperView
                   sources={sources}
-                  switches={switches}
+                  switches={activeSwitches}
+                  quarantinedCount={quarantinedSwitches.length}
                   rawCount={dedupe.rawCount}
                   culledCount={dedupe.culledCount}
                   snapshotBuiltAt={snapshotBuiltAt}

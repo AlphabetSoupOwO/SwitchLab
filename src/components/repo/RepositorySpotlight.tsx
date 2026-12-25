@@ -9,6 +9,7 @@ import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { computeCatalogPercentiles } from '../../utils/switchPercentiles';
 import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { formatMountPinsLabel, summarizeMergedVariants } from '../../utils/switchVariants';
 import { AdvancedSwitchDossier } from '../advanced/AdvancedSwitchDossier';
 import { BaselineDeltaStrip } from '../BaselineDeltaStrip';
 import { BuildCostStrip } from '../BuildCostStrip';
@@ -76,7 +77,12 @@ export function RepositorySpotlight(props: RepositorySpotlightProps) {
         <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
           <div className="p-2 sm:p-2.5 rounded-xl bg-canvas border border-line flex flex-col items-center gap-1 shrink-0">
             <SwitchGlyph sw={activeSwitch} size={56} detailed />
-            <span className="font-mono text-[10px] text-subtle">{activeSwitch.mountPins}</span>
+            <span
+              className="font-mono text-[10px] text-subtle whitespace-nowrap"
+              title={summarizeMergedVariants(activeSwitch.mergedVariants).join(' · ') || activeSwitch.mountPins}
+            >
+              {formatMountPinsLabel(activeSwitch, true)}
+            </span>
           </div>
           <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">

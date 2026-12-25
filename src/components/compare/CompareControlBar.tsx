@@ -32,6 +32,7 @@ export function CompareControlBar({
   onRejectDspFallback, onAllowDspFallback, onToggleBlindMode, onPlaySequence, onOpenVisualGuide,
 }: CompareControlBarProps) {
   const isDspFallback = Boolean(lockSameProvider && sourcePlan?.mode === 'dsp-fallback');
+  const isQuarantinedDspOverride = Boolean(isDspFallback && sourcePlan?.mode === 'dsp-fallback' && sourcePlan.reason === 'quarantined-override');
   const isDspRejected = Boolean(lockSameProvider && sourcePlan?.mode === 'mixed' && sourcePlan.reason === 'dsp-rejected');
   const isDspUnavailable = Boolean(lockSameProvider && sourcePlan?.mode === 'mixed' && sourcePlan.reason === 'dsp-unavailable');
   const parityMatched = sourceParity ? sourceParity.isExactMatch : isAllSameSource;
@@ -102,6 +103,8 @@ export function CompareControlBar({
           <span className="leading-snug min-w-0">
             {hasSameSwitchVariants ? (
               <>Same-switch comparison — {parityMatched ? 'matched audio, varying mods' : sourceParity?.isAllDspPlayback ? 'spec refs or mods (DSP playback)' : 'varying sources and/or mods'}.</>
+            ) : isQuarantinedDspOverride ? (
+              <>DSP-first override · quarantined switch loaded (reject DSP to compare scraped sources).</>
             ) : isDspFallback ? (
               <>Curated DSP fallback · no shared source across all {slotCount} slots.</>
             ) : sourceParity?.kind === 'all-dsp' ? (
@@ -136,6 +139,7 @@ export function CompareControlBar({
             <button
               type="button"
               onClick={onRejectDspFallback}
+              title={isQuarantinedDspOverride ? 'Reject DSP-first override and use matched scraped sources for Same Source' : 'Reject DSP fallback'}
               className="px-2 py-0.5 rounded border border-amber-mid/60 bg-surface text-amber-tint hover:border-amber-accent text-[10px] font-medium whitespace-nowrap"
             >
               Reject DSP

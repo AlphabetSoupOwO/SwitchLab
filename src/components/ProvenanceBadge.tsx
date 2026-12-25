@@ -10,10 +10,10 @@ interface ProvenanceBadgeProps {
 }
 
 const KIND_STYLES: Record<ProvenanceKind, string> = {
-  measured: 'border-line-strong bg-surface-active text-ink-2',
-  modeled: 'border-amber-mid/70 bg-amber-soft/55 text-amber-tint',
-  curated: 'border-line bg-canvas text-muted',
-  mixed: 'border-amber-mid bg-amber-soft/75 text-amber-tint',
+  measured: 'border-line bg-canvas/60 text-ink-3',
+  modeled: 'border-amber-mid/30 bg-amber-soft/20 text-muted',
+  curated: 'border-line-soft bg-canvas/40 text-subtle',
+  mixed: 'border-dashed border-amber-mid/40 bg-amber-soft/20 text-muted',
 };
 
 const KIND_ICONS: Record<ProvenanceKind, typeof Database> = {

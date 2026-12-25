@@ -1,6 +1,7 @@
 import { Eye, Lock } from 'lucide-react';
 import type { SwitchProfile } from '../types/switch';
 import { maskSwitchName } from '../utils/switchleEngine';
+import { formatMountPinsLabel } from '../utils/switchVariants';
 import { ForceCurveChart } from './ForceCurveChart';
 
 interface SwitchleHintsPanelProps {
@@ -38,7 +39,7 @@ export function SwitchleHintsPanel({ target, revealedHints, finished, onRevealNe
           <div><span className="text-[10px] text-subtle block">STEM</span><span className="text-ink font-semibold">{target.stemMaterial}</span></div>
           <div><span className="text-[10px] text-subtle block">TOP HOUSING</span><span className="text-ink font-semibold">{target.topHousing}</span></div>
           <div><span className="text-[10px] text-subtle block">BOTTOM</span><span className="text-ink font-semibold">{target.bottomHousing}</span></div>
-          <div><span className="text-[10px] text-subtle block">PINS</span><span className="text-ink font-semibold">{target.mountPins}</span></div>
+          <div><span className="text-[10px] text-subtle block">PINS</span><span className="text-ink font-semibold">{formatMountPinsLabel(target)}</span></div>
         </div>
       ),
     },

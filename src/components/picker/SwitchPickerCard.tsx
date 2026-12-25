@@ -4,7 +4,9 @@ import type { SwitchProfile } from '../../types/switch';
 import { estimateSwitchCostTier } from '../../utils/costPredictor';
 import { scoreSwitchCandidate } from '../../utils/switchScraperRank';
 import { getSwitchQuickSummary } from '../../utils/switchSummary';
+import { getQuarantineInfo } from '../../utils/switchQuarantine';
 import { CostTierBadge } from '../CostTierBadge';
+import { QuarantineBadge } from '../QuarantineBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
 import { TierGradeBadge } from '../repo/TierGradeBadge';
 
@@ -28,13 +30,16 @@ export const SwitchPickerCard = memo(function SwitchPickerCard({
   const quick = getSwitchQuickSummary(sw);
   const bestScraper = scoreSwitchCandidate(sw);
   const costTier = showCostPredictor ? estimateSwitchCostTier(sw) : null;
+  const quarantineInfo = getQuarantineInfo(sw);
 
   return (
     <div
       className={`h-[214px] virtual-card-contain rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 transition-colors min-w-0 ${
         isSelected
           ? 'bg-surface-active border-amber-accent ring-1 ring-amber-accent/35'
-          : 'bg-canvas border-line hover:border-line-strong'
+          : quarantineInfo
+            ? 'bg-canvas/90 border-dashed border-rose-500/45 hover:border-rose-400/75'
+            : 'bg-canvas border-line hover:border-line-strong'
       }`}
     >
       <div className="space-y-2 min-w-0 min-h-0">
@@ -47,7 +52,18 @@ export const SwitchPickerCard = memo(function SwitchPickerCard({
               <h4 className="text-sm font-bold text-ink leading-snug line-clamp-2 break-words" title={sw.name}>
                 {sw.name}
               </h4>
-              {isSelected && <Check className="w-4 h-4 text-amber-accent shrink-0 mt-0.5" />}
+              <div className="flex items-center gap-1 shrink-0 mt-0.5">
+                {quarantineInfo && (
+                  <QuarantineBadge
+                    iconOnly
+                    sourceLabel={bestScraper.label}
+                    reason={quarantineInfo.reason}
+                    detail={quarantineInfo.detail}
+                    score={quarantineInfo.anomalyScore}
+                  />
+                )}
+                {isSelected && <Check className="w-4 h-4 text-amber-accent shrink-0" />}
+              </div>
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-muted leading-snug mt-0.5 min-w-0">
               <span className="truncate min-w-0">
@@ -79,7 +95,9 @@ export const SwitchPickerCard = memo(function SwitchPickerCard({
         </div>
 
         {sourceNote && (
-          <div className="text-[11px] text-amber-accent truncate leading-snug">{sourceNote}</div>
+          <div className="text-[11px] text-subtle truncate leading-snug" title={sourceNote}>
+            {sourceNote}
+          </div>
         )}
       </div>
 

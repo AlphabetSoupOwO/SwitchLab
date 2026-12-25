@@ -6,6 +6,7 @@ import { predictBuildCost } from '../../utils/costPredictor';
 import { computeMechanicalCalculus } from '../../utils/mechanicalMath';
 import { deriveSwitchIntelligence } from '../../utils/switchIntelligence';
 import { computeDerivedRatings } from '../../utils/switchProfiler';
+import { formatMountPinsLabel } from '../../utils/switchVariants';
 
 export interface MetricsSlotItem {
   uid: string;
@@ -43,6 +44,7 @@ export function CompareMetricsTable({ items, isAdvanced = false, showCostPredict
     },
     { label: 'Fundamental Pitch', values: items.map((it) => `${it.sw.acousticSignature.fundamentalHz} Hz`), mono: true },
     { label: 'Total Travel', values: items.map((it) => `${it.sw.totalTravel.toFixed(1)} mm`), mono: true },
+    { label: 'Mount & Pins', values: items.map((it) => formatMountPinsLabel(it.sw)), mono: true },
     { label: 'Housing / Stem', values: items.map((it) => `${it.sw.stemMaterial} / ${it.sw.bottomHousing}`) },
   ];
 

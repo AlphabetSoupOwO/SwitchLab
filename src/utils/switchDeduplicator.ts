@@ -2,6 +2,7 @@ import type { SwitchProfile } from '../types/switch';
 import { buildMergedWinner } from './switchDedupeMerge';
 import { buildCanonicalSwitchKey, hasNoiseNaming } from './switchDuplicateKey';
 import { compareDuplicateCandidates, scoreSwitchCandidate, type ScraperQualitySummary } from './switchScraperRank';
+import { describePreservedSpecs, pickClusterDisplayName, summarizeMergedVariants } from './switchVariants';
 
 export interface CulledDuplicateEntry {
   rawId: string;
@@ -10,6 +11,7 @@ export interface CulledDuplicateEntry {
   origin: SwitchProfile['sourceOrigin'];
   scraper: ScraperQualitySummary;
   inheritedAssets: string[];
+  preservedSpecs: string[];
 }
 
 export interface DuplicateClusterInfo {
@@ -17,6 +19,7 @@ export interface DuplicateClusterInfo {
   winnerId: string;
   winnerName: string;
   winnerScraper: ScraperQualitySummary;
+  variantSummary: string[];
   culled: CulledDuplicateEntry[];
 }
 
@@ -57,11 +60,7 @@ export function cullDuplicateSwitches(rawSwitches: SwitchProfile[]): DedupeCatal
 
     culledCount += rest.length;
     const losers = rest.map((r) => r.sw);
-    const cleanCandidate = winner.sourceOrigin !== 'curated' && hasNoiseNaming(winner.name)
-      ? losers.find((l) => !hasNoiseNaming(l.name) && l.name.length >= 4)
-      : undefined;
-    const displayName = cleanCandidate ? cleanCandidate.name : winner.name;
-    const displayBrand = cleanCandidate && cleanCandidate.brand ? cleanCandidate.brand : winner.brand;
+    const { displayName, displayBrand } = pickClusterDisplayName(winner, losers, hasNoiseNaming);
 
     const {
       mergedWinner, bestMeasuredLoser, bestAudioLoser, bestScoreLoser,
@@ -77,14 +76,24 @@ export function cullDuplicateSwitches(rawSwitches: SwitchProfile[]): DedupeCatal
       if (loser.id === bestScoreLoser?.id && didInheritScore) inheritedAssets.push('Scorecard');
       if (polymerDonorIds.has(loser.id)) inheritedAssets.push('Polymers');
       if (rawSpecDonorIds.has(loser.id)) inheritedAssets.push('Specs');
-      return { rawId: loser.id, rawName: loser.name, brand: loser.brand, origin: loser.sourceOrigin, scraper: rank, inheritedAssets };
+      const preservedSpecs = describePreservedSpecs(loser, mergedWinner);
+      return {
+        rawId: loser.id,
+        rawName: loser.name,
+        brand: loser.brand,
+        origin: loser.sourceOrigin,
+        scraper: rank,
+        inheritedAssets,
+        preservedSpecs,
+      };
     });
 
     const cluster: DuplicateClusterInfo = {
       canonicalKey,
       winnerId: winner.id,
-      winnerName: displayName,
+      winnerName: mergedWinner.name,
       winnerScraper: best.rank,
+      variantSummary: summarizeMergedVariants(mergedWinner.mergedVariants),
       culled: culledEntries,
     };
     clusterByWinnerId.set(winner.id, cluster);

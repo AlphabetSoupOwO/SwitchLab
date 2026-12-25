@@ -2,9 +2,11 @@ import { HelpCircle } from 'lucide-react';
 import type { ProviderSample, SwitchProfile } from '../../types/switch';
 import type { VisualDemoTopic } from '../FeatureVisualDemos';
 import { classifyProviderProvenance } from '../../utils/provenance';
+import { formatMountPinsLabel } from '../../utils/switchVariants';
 import { ForceCurveChart } from '../ForceCurveChart';
 import { ProvenanceBadge } from '../ProvenanceBadge';
 import { SwitchGlyph } from '../SwitchGlyph';
+import { MergedVariantsPanel } from './MergedVariantsPanel';
 
 interface RepositoryTechMatrixProps {
   activeSwitch: SwitchProfile;
@@ -35,7 +37,7 @@ export function RepositoryTechMatrix({
     ['Actuation Force', `${activeSwitch.actuationForce} gf`, true],
     ['Bottom-Out Force', `${springSwapWeight ?? activeSwitch.bottomOutForce} gf${springSwapWeight ? ` (sim; stock ${activeSwitch.bottomOutForce}g)` : ''}`, true],
     ['Pre-Travel / Total', `${activeSwitch.preTravel.toFixed(1)} / ${activeSwitch.totalTravel.toFixed(1)} mm`, true],
-    ['Mount & Pins', activeSwitch.mountPins, true],
+    ['Mount & Pins', formatMountPinsLabel(activeSwitch), true],
     ['Stem Polymer', activeSwitch.stemMaterial, false],
     ['Spring Spec', activeSwitch.springSpec, false],
     ['Top Housing', activeSwitch.topHousing, false],
@@ -52,6 +54,8 @@ export function RepositoryTechMatrix({
           </div>
         ))}
       </div>
+
+      <MergedVariantsPanel sw={activeSwitch} />
 
       <div className="grid grid-cols-1 @3xl/tech:grid-cols-12 gap-4 items-stretch min-w-0">
         <div className="@3xl/tech:col-span-7 bg-canvas border border-line rounded-xl p-3 min-w-0">

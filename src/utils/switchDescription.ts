@@ -1,5 +1,11 @@
-import type { AcousticSignature, ForceCurvePoint, SoundProfile, SwitchProfile, SwitchType } from '../types/switch';
-import { findTactileBumpMetrics } from './curveSanitizer.ts';
+import type { AcousticSignature, SoundProfile, SwitchProfile, SwitchType } from '../types/switch';
+import {
+  type DescriptionSwitchInput,
+  detectMeasuredTactileShape,
+  extractScorecardCue,
+  formatBuildPhrase,
+  hashSeed,
+} from './switchDescriptionHelpers.ts';
 
 export function estimateSwitchDba(
   sw: Pick<SwitchProfile, 'type' | 'acousticSignature' | 'totalTravel'>
@@ -13,68 +19,128 @@ export function estimateSwitchDba(
   return Math.max(38, Math.min(72, Math.round(raw)));
 }
 
-function detectTactileProfile(forceCurve?: ForceCurvePoint[]): 'p-bump' | 'd-bump' {
-  if (!Array.isArray(forceCurve) || forceCurve.length < 6) return 'd-bump';
-  const maxMm = forceCurve[forceCurve.length - 1]?.mm ?? 4;
-  const bump = findTactileBumpMetrics(forceCurve, maxMm);
-  return bump.dropPct >= 20 ? 'p-bump' : 'd-bump';
+function pick<T>(arr: readonly T[], seed: number): T {
+  return arr[(seed >>> 0) % arr.length];
 }
 
-export function buildAutonomousDescription(
-  sw: Pick<
-    SwitchProfile,
-    | 'name' | 'type' | 'soundProfile' | 'actuationForce' | 'bottomOutForce'
-    | 'preTravel' | 'totalTravel' | 'stemMaterial' | 'topHousing' | 'bottomHousing'
-    | 'factoryLubed' | 'acousticSignature' | 'audioAnalyzed' | 'communityScore' | 'forceCurve'
-  >,
-  extraNote?: string
-): string {
-  const sig = sw.acousticSignature;
-  const nameLow = (sw.name || '').toLowerCase();
-  const isHe = /\bhe\b|magnetic|hall[- ]?effect|lekker/.test(nameLow);
-  const isClickBar = /box|bar|clickiez/.test(nameLow);
-  const weightAdj = sw.bottomOutForce <= 50 ? 'Feather-light' : sw.bottomOutForce <= 58 ? 'Nimble light-weight' : sw.bottomOutForce <= 65 ? 'Balanced mid-weight' : 'Firm, cushioned';
+function getWeightWord(bottomOutForce: number, seed: number): string {
+  if (bottomOutForce <= 50) return pick(['Feather-light', 'Airy light'], seed);
+  if (bottomOutForce <= 58) return pick(['Light', 'Nimble'], seed);
+  if (bottomOutForce <= 65) return pick(['Balanced', 'Mid-weight'], seed);
+  if (bottomOutForce <= 74) return pick(['Firm', 'Substantial'], seed);
+  return pick(['Heavy', 'Stiff'], seed);
+}
 
-  let typeLabel: string;
+function getSoundNoun(
+  sw: Pick<DescriptionSwitchInput, 'type' | 'soundProfile' | 'audioAnalyzed'>,
+  isClickBar: boolean,
+  seed: number
+): string {
+  const analyzed = Boolean(sw.audioAnalyzed);
+  if (sw.soundProfile === 'thock') {
+    return analyzed
+      ? pick(['deep thocky bottom-out', 'warm low-end thock'], seed)
+      : pick(['warm thock-leaning tone', 'deeper low-end character'], seed);
+  }
+  if (sw.soundProfile === 'clack') {
+    return analyzed
+      ? pick(['focused mid-high clack', 'crisp woody clack'], seed)
+      : pick(['focused clack-leaning tone', 'bright mid-high edge'], seed);
+  }
+  if (sw.soundProfile === 'marbly') {
+    return pick(['poppy marbly character', 'rounded marble-like snap'], seed);
+  }
+  if (sw.soundProfile === 'crisp') {
+    if (sw.type === 'clicky') {
+      return isClickBar
+        ? pick(['sharp dual-click pop', 'snappy bar-driven pop'], seed)
+        : pick(['bright treble snap', 'crisp top-end click'], seed);
+    }
+    return pick(['bright upper snap', 'crisp lively top-out'], seed);
+  }
+  if (sw.soundProfile === 'muted') {
+    return pick(['soft cushioned impact', 'quiet muffled thud'], seed);
+  }
+  return pick(['rounded creamy profile', 'smooth everyday tone'], seed);
+}
+
+export function buildAutonomousDescription(sw: DescriptionSwitchInput, extraNote?: string): string {
+  const seed = hashSeed(sw.id || sw.name || 'switch');
+  const nameLow = (sw.name || '').toLowerCase();
+  const stemLow = (sw.stemMaterial || '').toLowerCase();
+  const isHe = /\bhe\b|magnetic|hall[- ]?effect|lekker/.test(nameLow);
+  const isClickBar = sw.type === 'clicky' && /box|bar|clickiez/.test(nameLow);
+  const isMeasuredCsv = sw.scrapedMetadata?.csvSourceFormat === 'csv-measured';
+  const explicitLongPole = /long[- ]?pole|\blp\b/.test(stemLow) || /long[- ]?pole/.test(nameLow);
+  const isShortTravel = sw.totalTravel <= 3.65;
+  const isEarlyTrigger = sw.preTravel <= 1.55;
+  const isDeepTravel = sw.totalTravel >= 4.15;
+
+  const weight = getWeightWord(sw.bottomOutForce, seed);
+  const sound = getSoundNoun(sw, isClickBar, seed >>> 3);
+  const build = formatBuildPhrase(sw);
+  const scorecard = extractScorecardCue(sw, seed >>> 5);
+  const tactileShape = sw.type === 'tactile' ? detectMeasuredTactileShape(isMeasuredCsv, sw.forceCurve) : null;
+  const travelTag = explicitLongPole ? 'long-pole' : isShortTravel ? 'short-travel' : isEarlyTrigger ? 'early-trigger' : isDeepTravel ? 'deep-travel' : '';
+
+  let kind: string;
   if (isHe) {
-    typeLabel = 'magnetic Hall-Effect linear';
+    kind = isEarlyTrigger ? 'early-trigger Hall-Effect linear' : 'magnetic Hall-Effect linear';
   } else if (sw.type === 'clicky') {
-    typeLabel = isClickBar ? 'click-bar clicky' : 'click-jacket clicky';
+    kind = isClickBar ? 'click-bar clicky' : 'click-jacket clicky';
   } else if (sw.type === 'tactile') {
-    typeLabel = detectTactileProfile(sw.forceCurve) === 'p-bump' ? 'sharp P-bump tactile' : 'rounded D-bump tactile';
+    const shapePrefix = tactileShape === 'p-bump' ? 'P-bump ' : tactileShape === 'd-bump' ? 'D-bump ' : '';
+    kind = `${travelTag ? `${travelTag} ` : ''}${shapePrefix}tactile`;
   } else if (sw.type === 'silent') {
-    typeLabel = 'dampened silent';
+    kind = 'dampened silent';
   } else {
-    typeLabel = 'linear';
+    kind = `${travelTag ? `${travelTag} ` : ''}linear`;
   }
 
-  let tonePhrase: string;
-  if (sw.soundProfile === 'thock') tonePhrase = `deep ${sig.fundamentalHz} Hz thocky resonance`;
-  else if (sw.soundProfile === 'clack') tonePhrase = `focused ${sig.fundamentalHz} Hz mid-high clack`;
-  else if (sw.soundProfile === 'marbly') tonePhrase = `poppy ${sig.fundamentalHz} Hz marbly attack`;
-  else if (sw.soundProfile === 'crisp') {
-    tonePhrase = sw.type === 'clicky'
-      ? `sharp ${sig.clickHz} Hz ${isClickBar ? 'click-bar' : 'click-jacket'} snap`
-      : `bright ${sig.clickHz} Hz upper snap`;
-  } else if (sw.soundProfile === 'muted') tonePhrase = `quiet ${sig.fundamentalHz} Hz muted thud`;
-  else tonePhrase = `rounded ${sig.fundamentalHz} Hz creamy tone`;
+  const lubeSet = sw.mergedVariants?.factoryLubedOptions;
+  const hasBothLubes = Boolean(lubeSet && lubeSet.includes(true) && lubeSet.includes(false));
+  const lubeTag = isHe
+    ? 'contactless'
+    : hasBothLubes
+      ? ''
+      : sw.factoryLubed
+        ? 'factory-lubed'
+        : isMeasuredCsv || sw.acousticSignature.scratchFactor >= 0.25
+          ? 'dry'
+          : '';
 
-  const travelTag = sw.totalTravel <= 3.65 ? `shortened ${sw.totalTravel.toFixed(1)}mm long-pole travel` : `${sw.totalTravel.toFixed(1)}mm full travel`;
-  const lubePhrase = isHe
-    ? 'contactless contactless-stem glide'
-    : sw.factoryLubed
-      ? 'factory-lubed glide'
-      : sig.scratchFactor >= 0.25
-        ? 'crisp dry stock texture'
-        : 'clean stock glide';
-  const cleanLubePhrase = lubePhrase.replace('contactless contactless-stem', 'contactless stem');
-  const housingSummary = sw.topHousing.toLowerCase() === sw.bottomHousing.toLowerCase()
-    ? `${sw.stemMaterial} / All-${sw.bottomHousing}`
-    : `${sw.stemMaterial} / ${sw.topHousing} + ${sw.bottomHousing}`;
-  const signalTag = sw.audioAnalyzed ? ` Analyzed ${sig.decayMs}ms decay from scraped single-rig WAV.` : '';
-  const scoreTag = sw.communityScore ? ` Raw community score ${sw.communityScore}/100 (uncalibrated).` : '';
-  const tail = extraNote ? ` ${extraNote}` : '';
-  return `${weightAdj} ${typeLabel} (${sw.actuationForce}g/${sw.bottomOutForce}g) with ${tonePhrase}, ${travelTag}, and ${cleanLubePhrase} in a ${housingSummary} build.${signalTag}${scoreTag}${tail}`.trim();
+  const leadHasLube = Boolean(lubeTag) && (seed & 1) === 1;
+  const lead = leadHasLube ? `${weight} ${lubeTag} ${kind}` : `${weight} ${kind}`;
+  const buildPart = build ? ` in ${build}` : '';
+  const tailFeel = isHe
+    ? 'contactless glide'
+    : hasBothLubes
+      ? 'dry & lubed options'
+      : sw.factoryLubed
+        ? 'factory-lubed feel'
+        : 'dry stock feel';
+  let sentence: string;
+
+  if (scorecard) {
+    sentence = `${lead}${buildPart} with a ${sound}; ${scorecard.phrase}.`;
+  } else if (sw.audioAnalyzed) {
+    sentence = `${lead}${buildPart} with a ${sound} from analyzed audio.`;
+  } else if (build && !leadHasLube) {
+    sentence = `${lead}${buildPart} with a ${sound} and ${tailFeel}.`;
+  } else if (build) {
+    sentence = `${lead}${buildPart} with a ${sound}.`;
+  } else if (isMeasuredCsv) {
+    sentence = leadHasLube
+      ? `${lead} with a ${sound} and a measured force curve.`
+      : `${lead} with a ${sound}, ${tailFeel}, and measured curve.`;
+  } else {
+    sentence = leadHasLube
+      ? `${lead} with a ${sound}.`
+      : `${lead} with a ${sound} and ${tailFeel}.`;
+  }
+
+  const cleaned = sentence.replace(/\s+/g, ' ').replace(/\s+([.,;])/g, '$1').trim();
+  return extraNote ? `${cleaned} ${extraNote.trim()}` : cleaned;
 }
 
 export function inferSoundFromMetrics(type: SwitchType, sig: AcousticSignature): SoundProfile {

@@ -10,6 +10,7 @@ interface GlideSheetProps {
   footerContent?: ReactNode;
   layout?: 'center' | 'side';
   maxWidthClass?: string;
+  fitContent?: boolean;
   focalGlow?: boolean;
   independentColumns?: boolean;
   scrollResetKey?: string | number;
@@ -24,6 +25,7 @@ export function GlideSheet({
   footerContent,
   layout = 'center',
   maxWidthClass,
+  fitContent = false,
   focalGlow = true,
   independentColumns = false,
   scrollResetKey,
@@ -46,7 +48,7 @@ export function GlideSheet({
   const isCenter = layout === 'center';
   const backdropAlign = isCenter ? 'items-end sm:items-center justify-center p-0 sm:p-5 lg:p-6' : 'items-end md:items-stretch justify-end';
   const panelSize = isCenter
-    ? `w-full ${maxWidthClass || 'max-w-5xl'} h-[97dvh] sm:h-[88dvh] rounded-t-2xl sm:rounded-2xl border`
+    ? `w-full ${maxWidthClass || 'max-w-5xl'} ${fitContent ? 'h-auto max-h-[92dvh] sm:max-h-[88dvh]' : 'h-[97dvh] sm:h-[88dvh]'} rounded-t-2xl sm:rounded-2xl border`
     : `w-full ${maxWidthClass || 'md:max-w-2xl'} h-[96dvh] md:h-full rounded-t-2xl md:rounded-none border-t md:border-t-0 md:border-l`;
 
   return (

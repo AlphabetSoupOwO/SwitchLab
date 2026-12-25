@@ -217,7 +217,7 @@ test('compare slot copy deduplicates boilerplate, caps at 18 words, and preserve
   assert.ok(!/\(\d+g\/\d+g\)|\b\d+\.\d+mm\b/i.test(copy.cardLine));
   assert.ok(/81\/100/.test(copy.caveats.join(' ')));
   assert.ok(/PC/.test(copy.fullMaterials));
-  assert.ok(/Raw community score 81\/100/i.test(copy.fullNotes));
+  assert.ok(!/raw community score|\bHz\b|\(\d+g\/\d+g\)/i.test(copy.fullNotes));
   assert.ok(/Raw community score 81\/100/i.test(copy.tooltipText));
   assert.ok(/Catalog: ThereminGoat CSV/.test(copy.tooltipText));
   assert.ok(/Mod Sim:/.test(copy.tooltipText));

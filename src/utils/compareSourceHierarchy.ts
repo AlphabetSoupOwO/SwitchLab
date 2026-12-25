@@ -1,9 +1,10 @@
 import type { CompareSlotConfig, CompareState, ProviderSample, SwitchProfile } from '../types/switch';
+import { isQuarantinedSwitch } from './switchQuarantine';
 import { rankCommonScrapedProvider } from './switchScraperRank';
 
 export type SameSourceResolution =
   | { mode: 'common-scraped'; providerId: string; providerName: string; strictKey?: string }
-  | { mode: 'dsp-fallback'; providerId: 'switchlab-dsp'; providerName: string }
+  | { mode: 'dsp-fallback'; providerId: 'switchlab-dsp'; providerName: string; reason?: 'no-common-source' | 'quarantined-override' }
   | { mode: 'mixed'; reason: 'dsp-rejected' | 'dsp-unavailable' };
 
 export interface SourceParitySummary {
@@ -181,10 +182,22 @@ export function summarizeCompareSourceParity(
 
 export function resolveSameSourceHierarchy(
   slotSwitches: SwitchProfile[],
-  rejectDspFallback = false
+  rejectDspFallback = false,
+  fullCatalog?: SwitchProfile[]
 ): SameSourceResolution {
   if (slotSwitches.length === 0) {
     return { mode: 'mixed', reason: 'dsp-unavailable' };
+  }
+
+  const allHaveDsp = slotSwitches.every((sw) => sw.providers.some((p) => p.providerId === 'switchlab-dsp'));
+  const hasQuarantined = slotSwitches.some((sw) => isQuarantinedSwitch(sw, fullCatalog));
+  if (hasQuarantined && !rejectDspFallback && allHaveDsp) {
+    return {
+      mode: 'dsp-fallback',
+      providerId: 'switchlab-dsp',
+      providerName: 'SwitchLab Physical DSP',
+      reason: 'quarantined-override',
+    };
   }
 
   const firstProviders = slotSwitches[0].providers || [];
@@ -216,12 +229,12 @@ export function resolveSameSourceHierarchy(
     return { mode: 'mixed', reason: 'dsp-rejected' };
   }
 
-  const allHaveDsp = slotSwitches.every((sw) => sw.providers.some((p) => p.providerId === 'switchlab-dsp'));
   if (allHaveDsp) {
     return {
       mode: 'dsp-fallback',
       providerId: 'switchlab-dsp',
       providerName: 'SwitchLab Physical DSP',
+      reason: 'no-common-source',
     };
   }
 
@@ -244,7 +257,7 @@ export function alignSlotsToSameSource(
 
   const rejectDsp = overrides?.rejectDspFallback ?? Boolean(compare.rejectDspFallback);
   const slotSwitches = nextSlots.map((slot) => switches.find((s) => s.id === slot.switchId) || switches[0]).filter(Boolean);
-  const plan = resolveSameSourceHierarchy(slotSwitches, rejectDsp);
+  const plan = resolveSameSourceHierarchy(slotSwitches, rejectDsp, switches);
 
   if (plan.mode === 'common-scraped' || plan.mode === 'dsp-fallback') {
     return nextSlots.map((slot) => ({ ...slot, providerId: plan.providerId }));

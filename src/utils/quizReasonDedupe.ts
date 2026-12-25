@@ -2,6 +2,7 @@ import type { QuizMatch, SwitchProfile } from '../types/switch';
 import { computeMechanicalCalculus } from './mechanicalMath';
 import { deriveSwitchIntelligence } from './switchIntelligence';
 import { computeDerivedRatings } from './switchProfiler';
+import { formatMountPinsLabel } from './switchVariants';
 
 function norm(text: string): string {
   return text.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -54,7 +55,7 @@ function buildSwitchSpecificFallbacks(sw: SwitchProfile): string[] {
   return [
     `${sw.topHousing} top / ${sw.bottomHousing} bottom with ${sw.stemMaterial} stem`,
     `${sw.actuationForce} gf actuation → ${sw.bottomOutForce} gf bottom-out (${calc.springRateGfPerMm} gf/mm)`,
-    `${sw.preTravel.toFixed(1)} mm pre-travel / ${sw.totalTravel.toFixed(1)} mm total (${sw.mountPins})`,
+    `${sw.preTravel.toFixed(1)} mm pre-travel / ${sw.totalTravel.toFixed(1)} mm total (${formatMountPinsLabel(sw)})`,
     `${sw.acousticSignature.fundamentalHz} Hz f₀ · ${sw.acousticSignature.decayMs} ms decay · ~${intel.estDba} dBA est.`,
     `${sw.factoryLubed ? 'Factory-lubed' : 'Dry stock'} · ${ratings.overall}/100 modeled overall`,
     `${sw.springSpec} spring · ${Math.round(sw.acousticSignature.thockBias * 100)}% thock bias`,
