@@ -59,6 +59,7 @@ export function WikiView({ switches, onNavigate, onOpenVisualGuide }: WikiViewPr
     'data', 'math', 'calculation', 'calculate', 'formula', 'rating', 'ratings', 'grade', 'tier', 'percentile', 'percentiles', 'prediction', 'predictions',
     'dba', 'loudness', 'cost', 'confidence', 'hysteresis', 'linearity', 'r2', 'spring rate', 'work', 'energy', 'kinetic', 'snapback',
     'fft', 'biquad', 'dsp', 'rbj', 'scratch', 'ping', 'decay', 'dedupe', 'deduplication', 'duplicate', 'duplicates', 'merge', 'jaccard',
+    'quarantine', 'quarantined', 'anomaly', 'outlier', 'mad', 'z-score', 'zscore', 'dealbreaker', 'clipping', 'hiss', 'dead', 'corrupt', 'unplayable', 'dsp-first', 'audit', 'inverted', 'noise floor', 'snr', 'crest', 'hnr', 'flatness',
     'scraper', 'authority', 'quiz', 'wildcard', 'wildcards', 'value pick', 'scorecard', 'methodology', 'pipeline', 'p-bump', 'd-bump',
     'smoothness', 'warmth', 'crispness', 'control', 'quietness', 'speed', 'comfort', 'readiness', 'radar', 'prescription', 'csv',
     'theremingoat', 'switchdb', 'switchesdb', 'mechvibes', 'klinkmac', 'monkeysounds', 'mechsim', 'wayclick', 'keyboard builder',

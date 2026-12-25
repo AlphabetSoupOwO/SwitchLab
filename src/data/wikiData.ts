@@ -38,7 +38,7 @@ export const WIKI_CHAPTERS: WikiChapterMeta[] = [
   { id: 'buying', title: '06. Buying & Compatibility', subtitle: 'Avoid socket mismatches, calculate switch counts, and what tools actually matter' },
   { id: 'troubleshooting', title: '07. Troubleshooting Guide', subtitle: 'Diagnose rattly spacebars, spring ping, hollow echo, mushy tactiles, and chatter' },
   { id: 'using-switchlab', title: '08. Mastering SwitchLab', subtitle: 'Get the most out of Quiz, Float & Glide Modulator, Same-Source Compare, and Playground' },
-  { id: 'data-math', title: '09. Data, Math & Ratings', subtitle: 'Exact pipeline, deduplication, physics calculus, FFT/DSP, ratings, predictions, and quiz formulas' },
+  { id: 'data-math', title: '09. Data, Math & Ratings', subtitle: 'Exact pipeline, deduplication, quarantine, physics calculus, FFT/DSP, ratings, predictions, and quiz formulas' },
 ];
 
 export const WIKI_SWITCH_TYPES: Array<{

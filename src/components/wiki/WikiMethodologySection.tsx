@@ -4,13 +4,15 @@ import { WikiLocalPrivacyPanel } from './WikiLocalPrivacyPanel';
 import { WikiPipelineDedupePanel, WikiPhysicsAudioPanel } from './WikiMethodologyCards';
 import { WikiProvenanceLegend } from './WikiProvenanceLegend';
 import { WikiPredictionsQuizPanel, WikiRatingsPanel } from './WikiRatingsPredictionsPanels';
+import { WikiQuarantinePanel } from './WikiQuarantinePanel';
 
-type MethodologyFilter = 'all' | 'provenance' | 'pipeline' | 'physics' | 'ratings' | 'predictions' | 'privacy';
+type MethodologyFilter = 'all' | 'provenance' | 'pipeline' | 'quarantine' | 'physics' | 'ratings' | 'predictions' | 'privacy';
 
 const FILTER_OPTIONS: Array<{ id: MethodologyFilter; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'provenance', label: 'Provenance' },
   { id: 'pipeline', label: 'Pipeline' },
+  { id: 'quarantine', label: 'Quarantine' },
   { id: 'physics', label: 'Physics & Audio' },
   { id: 'ratings', label: 'Ratings' },
   { id: 'predictions', label: 'Predictions & Quiz' },
@@ -63,6 +65,7 @@ export function WikiMethodologySection() {
 
       {(filter === 'all' || filter === 'provenance') && <WikiProvenanceLegend />}
       {(filter === 'all' || filter === 'pipeline') && <WikiPipelineDedupePanel />}
+      {(filter === 'all' || filter === 'quarantine') && <WikiQuarantinePanel />}
       {(filter === 'all' || filter === 'physics') && <WikiPhysicsAudioPanel />}
       {(filter === 'all' || filter === 'ratings') && <WikiRatingsPanel />}
       {(filter === 'all' || filter === 'predictions') && <WikiPredictionsQuizPanel />}
